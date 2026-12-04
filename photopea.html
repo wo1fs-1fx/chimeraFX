@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Add ChimeraFX to Photopea</title>
+  <!--
+    The bookmark builder for ChimeraFX in Photopea (docs/PHOTOPEA.md). scripts/photopea.mjs
+    copies it next to the hosted Studio as photopea.html, where it works out the Studio's
+    address by itself. It loads nothing from the network.
+  -->
+  <style>
+    :root { --bg: #0f1012; --panel: #17181b; --border: #26282d; --text: #e6e6e6; --muted: #8a8f98; --accent: #ff7a1a; --teal: #35c2c1; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 36px 24px 60px; }
+    h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.01em; }
+    h1 span { color: var(--accent); }
+    h2 { margin: 30px 0 8px; font-size: 15px; }
+    p { margin: 6px 0; color: var(--muted); }
+    label { display: block; margin: 14px 0 4px; font-size: 12px; color: var(--muted); }
+    input, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); font: 13px/1.4 ui-monospace, Menlo, monospace; }
+    textarea { min-height: 150px; resize: vertical; }
+    .row { display: flex; gap: 12px; }
+    .row > div { flex: 1; }
+    .btn { display: inline-block; margin: 10px 8px 0 0; padding: 9px 16px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; text-decoration: none; cursor: pointer; }
+    .btn-primary { border-color: var(--accent); background: var(--accent); color: #111; font-weight: 600; }
+    .warn { display: none; margin-top: 10px; padding: 8px 10px; border: 1px solid #6b4a1e; border-radius: 6px; color: #ffcf99; }
+    .warn.on { display: block; }
+    code { color: var(--teal); }
+    ol { color: var(--muted); padding-left: 20px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Chimera<span>FX</span> in Photopea</h1>
+    <p>Run ChimeraFX Studio as a Photopea plugin: build a look next to your document, then <b>Apply to Photopea</b> adds it as a new layer, with the look's strength as the layer opacity.</p>
+
+    <label for="studio">Address of the hosted Studio (the folder made by <code>npm run photopea</code>, on HTTPS)</label>
+    <input id="studio" type="url" spellcheck="false">
+    <div class="row">
+      <div><label for="w">Panel width</label><input id="w" type="number" min="320" max="4000" step="10" value="1240"></div>
+      <div><label for="h">Panel height</label><input id="h" type="number" min="240" max="3000" step="10" value="800"></div>
+    </div>
+    <div class="warn" id="warn">Photopea runs on HTTPS, so browsers block a plugin page served over plain http:// (local addresses only work in some browsers, after a local-network permission prompt).</div>
+
+    <h2>1. Bookmark this link</h2>
+    <p>It opens Photopea with ChimeraFX in the plugin bar on the right.</p>
+    <a class="btn btn-primary" id="open" target="_blank" rel="noopener">Open Photopea with ChimeraFX</a>
+    <button class="btn" id="copy" type="button">Copy link</button>
+    <label for="link">Link</label>
+    <input id="link" readonly>
+
+    <h2>2. Or add the plugin descriptor</h2>
+    <p>Save it as <code>chimerafx.json</code>, then drop it onto Photopea, or publish it in Photopea's plugin gallery (Window › Plugins › Add Plugin; needs a Photopea account).</p>
+    <button class="btn" id="download" type="button">Download chimerafx.json</button>
+    <label for="json">chimerafx.json</label>
+    <textarea id="json" readonly></textarea>
+
+    <h2>Using it</h2>
+    <ol>
+      <li>Open an image in Photopea and select the layer to grade (with a group, text or adjustment layer selected, ChimeraFX reads everything visible).</li>
+      <li>Click the ChimeraFX button in Photopea's plugin bar. The Studio reads the image.</li>
+      <li>Build a look, then click <b>Apply to Photopea</b>. Apply again for more passes; each lands on top of the last.</li>
+      <li>Switched documents or layers? Click <b>Reload</b>.</li>
+    </ol>
+  </main>
+  <script>
+    (function () {
+      'use strict';
+      var $ = function (id) { return document.getElementById(id); };
+      // Next to the hosted Studio this page is photopea.html; in the repository it is
+      // photopea/bookmark.html and the Studio is ../ui/index.html (scripts/serve.mjs).
+      function guessStudio() {
+        if (!/^https?:$/.test(location.protocol)) return 'https://YOUR-NAME.github.io/YOUR-REPO/index.html';
+        var inRepo = /\/photopea\/bookmark\.html$/.test(location.pathname);
+        return new URL(inRepo ? '../ui/index.html' : 'index.html', location.href).href;
+      }
+      function entry() {
+        var url = $('studio').value.trim();
+        try {
+          var u = new URL(url);
+          u.hash = '';
+          u.searchParams.set('host', 'photopea');
+          url = u.href;
+        } catch (e) { /* shown as typed */ }
+        var base = url.replace(/[^/]*$/, '');
+        return {
+          name: 'ChimeraFX',
+          url: url,
+          icon: '===' + base + 'icon.png',
+          w: Math.max(320, parseInt($('w').value, 10) || 1240),
+          h: Math.max(240, parseInt($('h').value, 10) || 800)
+        };
+      }
+      function update() {
+        var e = entry();
+        var link = 'https://www.photopea.com#' + encodeURIComponent(JSON.stringify({ environment: { plugins: [e] } }));
+        $('open').href = link;
+        $('link').value = link;
+        $('json').value = JSON.stringify(e, null, 2);
+        $('warn').classList.toggle('on', /^http:/i.test(e.url) && !/^http:\/\/(127\.0\.0\.1|localhost)[:/]/i.test(e.url));
+      }
+      $('studio').value = guessStudio();
+      ['studio', 'w', 'h'].forEach(function (id) { $(id).addEventListener('input', update); });
+      $('copy').addEventListener('click', function () {
+        var done = function () { $('copy').textContent = 'Copied'; setTimeout(function () { $('copy').textContent = 'Copy link'; }, 1500); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText($('link').value).then(done, function () { $('link').select(); });
+        else { $('link').select(); try { document.execCommand('copy'); done(); } catch (err) { /* selected for manual copy */ } }
+      });
+      $('download').addEventListener('click', function () {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([$('json').value + '\n'], { type: 'application/json' }));
+        a.download = 'chimerafx.json';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      });
+      update();
+    })();
+  </script>
+</body>
+</html>
