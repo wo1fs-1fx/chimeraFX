@@ -40,9 +40,10 @@
     <label for="studio">Address of the hosted Studio (the folder made by <code>npm run photopea</code>, on HTTPS)</label>
     <input id="studio" type="url" spellcheck="false">
     <div class="row">
-      <div><label for="w">Panel width</label><input id="w" type="number" min="320" max="4000" step="10" value="1240"></div>
-      <div><label for="h">Panel height</label><input id="h" type="number" min="240" max="3000" step="10" value="800"></div>
+      <div><label for="w">Panel width</label><input id="w" type="number" min="320" max="4000" step="10" value="1080"></div>
+      <div><label for="h">Panel height</label><input id="h" type="number" min="240" max="3000" step="10" value="760"></div>
     </div>
+    <p>Photopea opens the panel to the left of its plugin bar and doesn't keep it inside the window: 1080 × 760 fits a window at least 1714 × 864 px. In a smaller window ChimeraFX lays itself out in the part that shows; on a large screen you can make the panel bigger.</p>
     <div class="warn" id="warn">Photopea runs on HTTPS, so browsers block a plugin page served over plain http:// (local addresses only work in some browsers, after a local-network permission prompt).</div>
 
     <h2>1. Bookmark this link</h2>
@@ -90,8 +91,8 @@
           name: 'ChimeraFX',
           url: url,
           icon: '===' + base + 'icon.png',
-          w: Math.max(320, parseInt($('w').value, 10) || 1240),
-          h: Math.max(240, parseInt($('h').value, 10) || 800)
+          w: Math.max(320, parseInt($('w').value, 10) || 1080),
+          h: Math.max(240, parseInt($('h').value, 10) || 760)
         };
       }
       function update() {

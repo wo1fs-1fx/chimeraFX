@@ -1653,7 +1653,8 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     listening: false,
     target: null,   // where the Studio's image came from: Apply goes there
     job: null,      // the running Apply: { cancelled, sent, task }
-    prefs: null
+    prefs: null,
+    fit: null       // the panel's hidden edges and the padding that keeps the Studio in view (ppWatchVisible)
   };
 
   function ppPrefs() {
@@ -2012,10 +2013,93 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     });
   }
 
+  // --- the visible part of the panel -------------------------------------------
+  // Photopea right-aligns a plugin's floating panel to its plugin bar and puts its top below
+  // its toolbar, without keeping it inside its window, and the panel can't be dragged (seen in
+  // Photopea 2026-12-04). In a window narrower than the panel needs, the panel's left side is
+  // outside the window; in a short one, its bottom. IntersectionObserver measures a frame
+  // against the top-level window even across origins, so two 1-px probes, one along the
+  // panel's top edge and one down its right edge (the edges Photopea keeps in view), tell how
+  // much is hidden. The Studio then pads itself into the part that shows, down to PP_FIT_MIN
+  // (still usable there; below that the rest stays hidden on the left and at the bottom), and
+  // centres its dialogs, the Apply progress and the toasts there too.
+  var PP_FIT_MIN = { w: 860, h: 600 };
+  var PP_FIT_STEPS = 500; // observer thresholds: a change of about 2 px is reported
+  var PP_FIT_CSS =
+    'html.pp-fit body,html.pp-fit .modal-back,html.pp-fit .busy-back,html.pp-fit .drop-overlay{' +
+    'padding-left:var(--pp-fit-left,0px);padding-bottom:var(--pp-fit-bottom,0px);}' +
+    'html.pp-fit .toasts{margin:0 0 var(--pp-fit-bottom,0px) calc(var(--pp-fit-left,0px) / 2);' +
+    'max-width:calc(100vw - 32px - var(--pp-fit-left,0px));}';
+
+  /** The padding { left, bottom } (whole px) that keeps the Studio in the visible part. */
+  function ppFitPadding(hidden, vw, vh) {
+    return {
+      left: Math.max(0, Math.min(Math.ceil(hidden.left || 0), Math.floor(vw - PP_FIT_MIN.w))),
+      bottom: Math.max(0, Math.min(Math.ceil(hidden.bottom || 0), Math.floor(vh - PP_FIT_MIN.h)))
+    };
+  }
+
+  /**
+   * Starts watching which part of the panel Photopea shows (once, inside Photopea only). Does
+   * nothing without IntersectionObserver, so the DOM is never touched there.
+   */
+  function ppWatchVisible() {
+    var IO = window.IntersectionObserver;
+    if (pp.fit || typeof IO !== 'function') return;
+    var framed = false;
+    try { framed = !!(window.parent && window.parent !== window); } catch (e) { framed = true; }
+    var doc = window.document, body = framed && doc && doc.body, root = body && doc.documentElement;
+    if (!root) return;
+    var fit = pp.fit = { hidden: { left: 0, bottom: 0 }, left: 0, bottom: 0 };
+    var css = doc.createElement('style');
+    css.textContent = PP_FIT_CSS;
+    (doc.head || body).appendChild(css);
+    function probe(style) {
+      var d = doc.createElement('div');
+      d.className = 'pp-probe';
+      d.setAttribute('aria-hidden', 'true');
+      d.style.cssText = 'position:fixed;pointer-events:none;opacity:0;' + style;
+      body.appendChild(d);
+      return d;
+    }
+    var across = probe('left:0;right:0;top:0;height:1px;');
+    var down = probe('top:0;bottom:0;right:0;width:1px;');
+    function apply() {
+      var p = ppFitPadding(fit.hidden, window.innerWidth, window.innerHeight);
+      if (p.left === fit.left && p.bottom === fit.bottom) return;
+      fit.left = p.left;
+      fit.bottom = p.bottom;
+      // Everything is border-box (styles.css): the app shrinks into the visible part, and the
+      // viewer and the panels follow their own size (ResizeObserver).
+      root.style.setProperty('--pp-fit-left', p.left + 'px');
+      root.style.setProperty('--pp-fit-bottom', p.bottom + 'px');
+      root.classList.toggle('pp-fit', !!(p.left || p.bottom));
+    }
+    var steps = [];
+    for (var i = 0; i <= PP_FIT_STEPS; i++) steps.push(i / PP_FIT_STEPS);
+    var io = new IO(function (entries) {
+      for (var k = 0; k < entries.length; k++) {
+        var e = entries[k], b = e.boundingClientRect, r = e.intersectionRect;
+        // Not showing at all (another tab of the panel group is in front): keep the last fit.
+        if (!e.isIntersecting || !r || !(r.width > 0 && r.height > 0)) continue;
+        if (e.target === across) fit.hidden.left = Math.max(0, r.left - b.left);
+        else if (e.target === down) fit.hidden.bottom = Math.max(0, b.bottom - r.bottom);
+      }
+      apply();
+    }, { threshold: steps });
+    io.observe(across);
+    io.observe(down);
+    // A frame resized by Photopea leaves another minimum to keep (the observer reports the rest).
+    window.addEventListener('resize', apply, false);
+  }
+
   H.photopea = {
     LAYER_PREFIX: PP_LAYER_PREFIX,
     MAX_PIXELS: PP_MAX_PIXELS,
     timing: PP_TIMING,
+    FIT_MIN: PP_FIT_MIN,
+    /** The panel's hidden edges and the padding applied: { hidden: { left, bottom }, left, bottom } (null until watched). */
+    fit: function () { return pp.fit ? JSON.parse(JSON.stringify(pp.fit)) : null; },
     /** "Use all visible layers" (saved): read the composite even when a pixel layer is active. */
     allLayers: function () { return ppPrefs().allLayers; },
     setAllLayers: function (on) {
@@ -2052,6 +2136,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     } else if (H.kind === 'photopea') {
       // Storage is the iframe's own localStorage, as in the browser; the image comes from Photopea.
       ppListen();
+      try { ppWatchVisible(); } catch (e) { if (window.console) console.warn('[ChimeraFX] could not watch the visible part of the panel:', e && e.message); }
       initPromise = Promise.all([H.storage.get(H.KEYS.settings), H.storage.get(H.KEYS.session)]).then(function (r) {
         var session = r[1];
         H.settings = r[0] || {};
@@ -13995,6 +14080,51 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     UI.host.cancel().catch(function (err) { D.toast('Could not reach Photoshop: ' + errText(err), { kind: 'error' }); });
   };
 
+  // Esc in Photoshop. The Studio runs in a modal dialog that Esc closes like Cancel, which
+  // discards what isn't applied. An Esc the page uses (a pick, a popup, a menu, a dialog, a
+  // search, a rename) is default-prevented or stopped and never reaches onEscapeKey (it listens
+  // on window, after every other handler); one that does reach it would close the window. With
+  // unapplied changes it asks first: preventDefault keeps the dialog open (seen in Photoshop
+  // 2026 with 0.2.0: an Esc the eyedropper used left the Studio open). Without changes, Esc
+  // closes it as before. The window's own close button can't be asked about.
+  var closeBaseline = null; // LS.look.fingerprint of the look this Studio session started from
+  var closeAsking = false;
+  /** Remembers the current look as the one Esc may close without asking (at init). */
+  A.markCloseBaseline = function () {
+    try { closeBaseline = LS.look.fingerprint(S.look); } catch (err) { closeBaseline = null; }
+  };
+  /** True when the look renders differently from the one the session started from (names don't count). */
+  A.hasUnappliedChanges = function () {
+    if (closeBaseline === null) return false;
+    try { return LS.look.fingerprint(S.look) !== closeBaseline; } catch (err) { return true; }
+  };
+  /**
+   * An Esc that nothing in the page used (Photoshop only). Returns true when it kept the
+   * Studio open: during an Apply, or to ask "Close without applying?" when there are changes.
+   */
+  A.onEscape = function (e) {
+    if (UI.host.kind !== 'photoshop') return false;
+    if (applyBusy) { e.preventDefault(); return true; } // never close while an Apply is on its way
+    if (!A.hasUnappliedChanges()) return false;         // nothing to lose: Esc closes like Cancel
+    e.preventDefault();
+    if (closeAsking) return true;
+    closeAsking = true;
+    // danger: no primary button, so the focus starts on "Keep editing" and Enter keeps editing;
+    // Esc in the dialog keeps editing too.
+    D.confirm({
+      title: 'Close without applying?',
+      text: 'Your changes to “' + S.look.name + '” aren’t applied to the layer. Save look keeps a copy in My Looks.',
+      cancelLabel: 'Keep editing',
+      okLabel: 'Close without applying',
+      danger: true
+    }).then(function (ok) { closeAsking = false; if (ok) A.cancel(); }, function () { closeAsking = false; });
+    return true;
+  };
+  /** window keydown (bubble), registered at boot. */
+  A.onEscapeKey = function (e) {
+    if ((e.key === 'Escape' || e.key === 'Esc') && !e.defaultPrevented && !D.modalOpen()) A.onEscape(e);
+  };
+
   // ===========================================================================
   // Photopea actions (docs/PHOTOPEA.md): the Studio stays open next to the document, so
   // Apply can run again (one layer per pass) and Reload reads the image again.
@@ -14585,6 +14715,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
         D.toast('The saved look could not be restored: ' + errText(err), { kind: 'warn' });
       }
     }
+    A.markCloseBaseline(); // what Esc may close without asking (Photoshop)
     updateHostInfo();
     syncPassLayers();
     if (UI.host.kind === 'photoshop') {
@@ -14677,6 +14808,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     safeInit('My Looks', function () { UI.presets.init(document.getElementById('presets')); });
     S.installKeyboard();
     document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', A.onEscapeKey); // after every other Esc handler (Photoshop: ask before closing)
     safeInit('Drag and drop', setupDropAndPaste);
     UI.host.onStatus(onHostStatus);
     S.on('renderError', function (e) {
