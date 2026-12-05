@@ -152,6 +152,8 @@ native/build/cfx-render --tool jobs.json      # native spatial tools on raw line
 
 [test/lib.mjs](test/lib.mjs) reads and writes them. Every frame prints one JSON line with per-step timings, and steps that ran in the engine are marked `"native": false`. `--threads 1` runs everything on one thread. The `--blur` and `--tool` job formats are described at the top of [cli/cfx_render.cpp](cli/cfx_render.cpp).
 
+**The JavaScript files** come from `--engine PATH` and `--bridge PATH`. Without them, `cfx-render` looks next to itself (`chimerafx-engine.js`, `bridge.js`, as in the Blender add-on's `bin/`), then where this checkout keeps them as seen from `native/build/` (`../../dist/chimerafx-engine.js`, `../core/bridge.js`). No path of the build machine is compiled in, so a built `cfx-render` can be shared.
+
 ## After Effects
 
 **Install.** Run this after `npm run native:build`:

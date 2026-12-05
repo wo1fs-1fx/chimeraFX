@@ -66,11 +66,23 @@ exec "$NODE" "$DIR/craft/chimerafx-craft.mjs" "$@"
 `;
 }
 
+/**
+ * The shell code the app runs to find Node: the path found at build time, then the usual install
+ * places (as the command does), then a login shell's PATH (an app gets none of the user's PATH).
+ * Prints the path, or exits 127 when there is no Node.
+ */
+export function appNodeSearch(nodePath) {
+  return `if [ -x ${shq(nodePath)} ]; then echo ${shq(nodePath)}; exit 0; fi; ` +
+    'for n in /opt/homebrew/bin/node /usr/local/bin/node /usr/bin/node; do if [ -x "$n" ]; then echo "$n"; exit 0; fi; done; ' +
+    'n=$(/bin/zsh -lc \'command -v node\' 2>/dev/null); if [ -n "$n" ] && [ -x "$n" ]; then echo "$n"; exit 0; fi; exit 127';
+}
+
 /** The macOS app's AppleScript: a droplet for image files; double-click asks what to open. */
 export function appScript(nodePath) {
   return `-- ChimeraFX Studio for ArtCraft's Craft apps (docs/CRAFT.md).
 -- Written by scripts/build-craft.mjs: rebuild with "npm run craft" instead of editing.
 property nodePath : ${asq(nodePath)}
+property nodeSearch : ${asq(appNodeSearch(nodePath))}
 
 on run
 	set choice to button returned of (display dialog "Open ChimeraFX Studio on the active layer of the document open in PhotoCraft, or on an image file (Apply writes the look into the file)." & return & return & "To edit photos from LightCraft, choose this app in LightCraft › Settings › External Editor, then use Photo › Edit In › Edit in Other Editor." with title "ChimeraFX Studio" buttons {"Cancel", "Image File…", "PhotoCraft Layer"} default button "PhotoCraft Layer" cancel button "Cancel")
@@ -88,10 +100,20 @@ on open theItems
 	end repeat
 end open
 
+on findNode()
+	try
+		return do shell script nodeSearch
+	on error
+		display dialog "ChimeraFX Studio needs Node.js 20 or newer. Install it (nodejs.org or Homebrew), then open ChimeraFX Studio again." with title "ChimeraFX Studio" buttons {"OK"} default button "OK" with icon caution
+		error number -128
+	end try
+end findNode
+
 on startBridge(args)
+	set node to findNode()
 	set res to POSIX path of (path to me) & "Contents/Resources/chimerafx/"
 	set logDir to POSIX path of (path to library folder from user domain) & "Logs/ChimeraFX"
-	set cmd to "mkdir -p " & quoted form of logDir & "; " & quoted form of nodePath & " " & quoted form of (res & "craft/chimerafx-craft.mjs") & " --gui"
+	set cmd to "mkdir -p " & quoted form of logDir & "; " & quoted form of node & " " & quoted form of (res & "craft/chimerafx-craft.mjs") & " --gui"
 	repeat with a in args
 		set cmd to cmd & " " & quoted form of (a as text)
 	end repeat

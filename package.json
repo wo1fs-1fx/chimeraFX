@@ -13,6 +13,7 @@
     "package": "node scripts/package.mjs",
     "icons": "node scripts/icons.mjs",
     "photopea": "node scripts/photopea.mjs",
+    "release": "node scripts/release.mjs",
     "native:build": "node scripts/build.mjs --engine && cmake -S native -B native/build && cmake --build native/build",
     "native:test": "npm run native:build && node --test native/test/compare.test.mjs",
     "native:install": "sh native/ae/install.sh"

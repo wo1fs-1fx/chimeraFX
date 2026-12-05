@@ -51,9 +51,8 @@ set_target_properties(cfxcore PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBI
 # cfx-render: renders a look on a raw frame (tests, benchmarks).
 add_executable(cfx-render cli/cfx_render.cpp)
 target_link_libraries(cfx-render PRIVATE cfxcore)
-target_compile_definitions(cfx-render PRIVATE
-  CFX_DEFAULT_ENGINE="${CFX_REPO}/dist/chimerafx-engine.js"
-  CFX_DEFAULT_BRIDGE="${CMAKE_CURRENT_SOURCE_DIR}/core/bridge.js")
+# It finds chimerafx-engine.js and bridge.js from where it is (cli/cfx_render.cpp): no path of
+# this machine goes into the binary, so the Blender add-on's copy can be published.
 # JavaScriptCore only compiles to machine code (JIT) in a process that has the allow-jit
 # entitlement; without it the engine runs about 10x slower. After Effects has it.
 add_custom_command(TARGET cfx-render POST_BUILD

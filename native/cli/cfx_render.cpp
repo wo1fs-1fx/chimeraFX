@@ -15,18 +15,25 @@
 //
 // Options: --strength S (multiplies the look's strength), --js-only (every spatial tool in
 // the JS engine), --no-dither, --threads N, --lut-size N, --source-size WxH,
-// --engine PATH / --bridge PATH (default: this checkout's dist/chimerafx-engine.js and
-// native/core/bridge.js). Prints one JSON line per frame with timings.
+// --engine PATH / --bridge PATH (default: chimerafx-engine.js and bridge.js next to cfx-render,
+// as in the Blender add-on's bin/, else this checkout's dist/chimerafx-engine.js and
+// native/core/bridge.js, found from native/build/). No path of the build machine is compiled
+// in. Prints one JSON line per frame with timings.
 //
 // .cfxraw: a 32-byte little-endian header — "CFXRAW1\0", u32 width, u32 height, u32 depth
 // (8, 16 or 32), u32 flags (1 = ARGB order, 2 = premultiplied, 4 = linear), u32 full scale
 // (255, 32768 or 1), u32 reserved — then the pixels, 4 channels each, rows tightly packed.
 // 32-bit frames render with headroom above 1 (hdr), like Photoshop 32-bit documents.
+#include <mach-o/dyld.h>
+#include <sys/stat.h>
+
 #include <chrono>
+#include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -45,6 +52,29 @@ struct RawFrame {
   PixelBuffer buf;
   std::vector<unsigned char> data;
 };
+
+/** The folder that holds this program, symlinks resolved. */
+std::string programDir(const char* argv0) {
+  char path[PATH_MAX];
+  uint32_t size = sizeof path;
+  std::string p = _NSGetExecutablePath(path, &size) == 0 ? path : argv0;
+  char real[PATH_MAX];
+  if (realpath(p.c_str(), real)) p = real;
+  size_t slash = p.rfind('/');
+  return slash == std::string::npos ? "." : p.substr(0, slash);
+}
+
+bool fileExists(const std::string& p) {
+  struct stat st;
+  return stat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+}
+
+/** The first candidate that exists, else the first one (so that the error names it). */
+std::string firstExisting(std::initializer_list<std::string> candidates) {
+  for (const std::string& c : candidates)
+    if (fileExists(c)) return c;
+  return *candidates.begin();
+}
 
 uint32_t rd32(const unsigned char* p) { return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24; }
 void wr32(unsigned char* p, uint32_t v) { p[0] = v & 255; p[1] = (v >> 8) & 255; p[2] = (v >> 16) & 255; p[3] = v >> 24; }
@@ -255,7 +285,12 @@ void usage() {
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string enginePath = CFX_DEFAULT_ENGINE, bridgePath = CFX_DEFAULT_BRIDGE, batch, inspect, blurJobs, toolJobs;
+  // The JavaScript files: next to this program (a packaged cfx-render), else where this
+  // checkout keeps them, seen from native/build/.
+  const std::string dir = programDir(argv[0]);
+  std::string enginePath = firstExisting({dir + "/chimerafx-engine.js", dir + "/../../dist/chimerafx-engine.js"});
+  std::string bridgePath = firstExisting({dir + "/bridge.js", dir + "/../core/bridge.js"});
+  std::string batch, inspect, blurJobs, toolJobs;
   Job job;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];

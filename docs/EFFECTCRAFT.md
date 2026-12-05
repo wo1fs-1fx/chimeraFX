@@ -97,7 +97,13 @@ there, give Grain Seed an expression that changes every frame, such as `time * 1
    This builds `dist/effectcraft/` and checks that it starts. It finds Node now and writes its
    absolute path into the launcher, because apps opened from the Finder don't see your
    shell's PATH (Homebrew's `/opt/homebrew/bin` included). Use `--node /path/to/node` to pick
-   another Node.
+   another Node, and `--portable` for a copy that goes to another computer (it doesn't fall back
+   to this build folder).
+
+   Or download `ChimeraFX-EffectCraft-<version>.zip` from the
+   [Releases page](https://github.com/wo1fs-1fx/chimeraFX/releases) and unzip it: its
+   `chimerafx` folder is what step 3 copies. Its launcher looks for Node in `/opt/homebrew/bin`,
+   `/usr/local/bin` and `/usr/bin`, then on the PATH.
 2. Quit EffectCraft.
 3. Copy the folder to `helpers/` in EffectCraft's settings folder. The command prints the
    exact lines; on macOS:

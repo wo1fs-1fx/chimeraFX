@@ -3,14 +3,14 @@
 // rebuild replaces only its own entries and refuses a folder that holds other files.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 import { encodePNG } from '../craft/png.mjs';
-import { buildCraft, BRIDGE_FILES, LAUNCHER, APP_NAME, APP_EXECUTABLE, launcherScript, appScript } from '../scripts/build-craft.mjs';
+import { buildCraft, BRIDGE_FILES, LAUNCHER, APP_NAME, APP_EXECUTABLE, launcherScript, appScript, appNodeSearch } from '../scripts/build-craft.mjs';
 
 const MAC = process.platform === 'darwin' && existsSync('/usr/bin/osacompile');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -79,6 +79,22 @@ test('craft build: the command and the app script quote paths with spaces and qu
   assert.ok(as.includes('property nodePath : "/Apps/\\"Node\\"/node"'));
   assert.match(as, /on open theItems/);
   assert.match(as, /quoted form of/);
+});
+
+test('craft build: the app finds Node on another Mac too (the usual places, then a login shell), and says so when there is none', () => {
+  const as = appScript('/Users/builder/.nvm/node');
+  assert.match(as, /property nodeSearch : ".*\/opt\/homebrew\/bin\/node \/usr\/local\/bin\/node \/usr\/bin\/node/, 'the places the command also tries');
+  assert.match(as, /set node to findNode\(\)/, 'the bridge starts with the Node found then');
+  assert.match(as, /needs Node\.js 20 or newer/, 'no Node: a dialog, not a silent failure');
+  const run = (p) => spawnSync('/bin/sh', ['-c', appNodeSearch(p)], { encoding: 'utf8' });
+  // The build-time path first, quotes and all.
+  const here = run(process.execPath);
+  assert.equal(here.status, 0);
+  assert.equal(here.stdout.trim(), process.execPath);
+  // A path that is gone: another Node, or exit 127 (the app's dialog) when there is none.
+  const gone = run("/nowhere/o'neil/node");
+  if (gone.status === 0) assert.ok(statSync(gone.stdout.trim()).isFile(), 'prints a Node that exists: ' + gone.stdout);
+  else assert.equal(gone.status, 127);
 });
 
 test('craft build: ChimeraFX Studio.app is a signed droplet that carries the bridge and the Studio', { skip: !MAC && 'macOS only' }, () => {

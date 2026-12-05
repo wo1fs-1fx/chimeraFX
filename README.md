@@ -33,6 +33,7 @@ them.
 
 ## Contents
 
+- [Download](#download)
 - [What's inside](#whats-inside)
 - [Try it in a browser](#try-it-in-a-browser-no-photoshop-needed)
 - [Using the Studio](#using-the-studio)
@@ -42,6 +43,35 @@ them.
 - [Use it in other apps](#use-it-in-other-apps): Blender, ArtCraft's apps, Final Cut Pro
 - [Limits](#limits)
 - [Project layout](#project-layout)
+
+## Download
+
+Ready-made builds are on the [Releases page](https://github.com/wo1fs-1fx/chimeraFX/releases),
+from 0.2.7 on. Each release has these files:
+
+| File | What it is |
+|---|---|
+| `ChimeraFX-<version>.ccx` | The Photoshop plugin, for Photoshop 2025 (26.0) or newer on macOS or Windows ([install](#install-in-photoshop)) |
+| `ChimeraFX-AfterEffects-<version>-macOS.zip` | The After Effects effect, `ChimeraFX.plugin`, for After Effects 2026 on a Mac with Apple silicon ([install](#use-it-in-after-effects)) |
+| `ChimeraFX-Blender-<version>.zip` | The Blender add-on, for Blender 5.2 or newer on a Mac with Apple silicon ([install](docs/BLENDER.md#install)) |
+| `ChimeraFX-Craft-<version>-macOS.zip` | ChimeraFX Studio.app and the `chimerafx-craft` command, for ArtCraft's PhotoCraft, LightCraft, VectorCraft and linked images; needs Node.js 20 or newer ([install](docs/CRAFT.md#install)) |
+| `ChimeraFX-EffectCraft-<version>.zip` | The EffectCraft effect helper: a `chimerafx` folder for EffectCraft's `helpers` folder; needs Node.js 20 or newer ([install](docs/EFFECTCRAFT.md#install)) |
+| `SHA256SUMS.txt` | The SHA-256 checksums of the files |
+| `THIRD_PARTY_NOTICES.md` | What the builds hold that ChimeraFX didn't write: the Archivo font, under the SIL Open Font License |
+
+Photopea needs no download: open <https://wo1fs-1fx.github.io/chimeraFX/photopea.html>.
+
+**The builds aren't signed by a known developer.** Creative Cloud asks before installing the
+`.ccx` (it isn't from the Adobe Marketplace). The Mac builds are signed ad hoc only (no Apple
+Developer ID, not notarized), so macOS blocks ChimeraFX Studio.app the first time: open
+**System Settings › Privacy & Security** and click **Open Anyway**. The After Effects plug-in
+needs its quarantine flag removed (the install steps below do it). What you can check is that a
+download is exactly the file the release lists: in the folder you downloaded to, run
+`shasum -a 256 -c SHA256SUMS.txt --ignore-missing`.
+
+**Build them yourself:** `npm run release` (on a Mac with Apple silicon and the After Effects
+SDK) builds the same files into `dist/release/v<version>/` and checks that none of them holds a
+path of your Mac.
 
 ```
 Subject  →  Matte  →  Lens  →  Camera  →  Post
@@ -141,8 +171,9 @@ loads or adds it. Every action, with the keys of pass rows, cards and chips, is 
 
 ChimeraFX is a UXP plugin for **Photoshop 2025 (26.0) or newer**, on macOS or Windows.
 
-1. Build the installer: `npm run package` creates `dist/ChimeraFX-<version>.ccx` (the
-   version comes from `package.json`).
+1. Download `ChimeraFX-<version>.ccx` from the [Releases page](https://github.com/wo1fs-1fx/chimeraFX/releases),
+   or build it: `npm run package` creates `dist/ChimeraFX-<version>.ccx` (the version comes
+   from `package.json`).
 2. Double-click the `.ccx`. Creative Cloud warns that the plugin doesn't come from the
    Adobe Marketplace; confirm to install it. You can also use Adobe's installer agent
    (see [docs/PHOTOSHOP.md](docs/PHOTOSHOP.md#installing)).
@@ -252,7 +283,19 @@ npm run native:install
 ```
 
 The build needs Adobe's After Effects SDK (unpacked to `~/Developer/AfterEffectsSDK`) and
-Apple's Command Line Tools; Xcode isn't needed. Then apply **Effect › ChimeraFX › ChimeraFX**
+Apple's Command Line Tools; Xcode isn't needed.
+
+**From a release:** unzip `ChimeraFX-AfterEffects-<version>-macOS.zip`, then run this in
+Terminal in the folder that holds `ChimeraFX.plugin` (`sudo` asks for your password once, to
+make a ChimeraFX folder you own in After Effects' plug-in folder; later updates need no sudo):
+
+```bash
+D="/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore/ChimeraFX"
+[ -w "$D" ] || { sudo mkdir -p "$D" && sudo chown "$(id -un)" "$D"; }
+rm -rf "$D/ChimeraFX.plugin" && cp -R ChimeraFX.plugin "$D/" && xattr -dr com.apple.quarantine "$D/ChimeraFX.plugin"
+```
+
+Restart After Effects. Then apply **Effect › ChimeraFX › ChimeraFX**
 to a layer, click **Load Look…** and choose a look exported from the Studio (**Look › Export
 look…**). The look is saved in the project. Details:
 [docs/HOSTS.md](docs/HOSTS.md#after-effects-native-effect) and [native/README.md](native/README.md).

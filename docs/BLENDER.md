@@ -14,7 +14,9 @@ because it renders with `cfx-render` (see [native/README.md](../native/README.md
 
 ## Install
 
-1. Build the add-on: `npm run native:build` (once, for `cfx-render`), then `npm run blender`.
+1. Download `ChimeraFX-Blender-<version>.zip` from the
+   [Releases page](https://github.com/wo1fs-1fx/chimeraFX/releases) (Macs with Apple silicon), or
+   build the add-on: `npm run native:build` (once, for `cfx-render`), then `npm run blender`.
    This writes `dist/ChimeraFX-Blender-<version>.zip`.
 2. In Blender: **Edit › Preferences › Get Extensions › ⌄ (top right) › Install from Disk…** and pick
    the zip, or drop the zip onto a Blender window.

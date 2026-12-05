@@ -41,7 +41,9 @@ VectorCraft, linked images).
 
 ## Install
 
-Needs Node.js 20 or newer.
+Needs Node.js 20 or newer. Download `ChimeraFX-Craft-<version>-macOS.zip` from the
+[Releases page](https://github.com/wo1fs-1fx/chimeraFX/releases) and unzip it (it holds the
+folder this build makes), or build it:
 
 ```bash
 npm run craft
@@ -56,8 +58,11 @@ This builds `dist/craft/`:
 | `craft/`, `studio/` | the bridge with the engine, and ChimeraFX Studio |
 
 The command and the app call Node by the absolute path found at build time (apps opened from the
-Finder don't see your shell's PATH): rebuild after moving Node. The app is signed for this Mac
-only. Its log is `~/Library/Logs/ChimeraFX/Craft.log`. The first time it edits a photo in your
+Finder don't see your shell's PATH). When that Node is gone, as on another Mac, they look in
+`/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`; the app then asks a login shell, and says
+so in a dialog if there is no Node at all. The app is ad-hoc signed, not by a known developer:
+on a Mac that downloaded it (a release), macOS blocks it the first time, until you allow it in
+**System Settings › Privacy & Security › Open Anyway**. Its log is `~/Library/Logs/ChimeraFX/Craft.log`. The first time it edits a photo in your
 Desktop, Documents or Pictures folder, macOS asks whether **ChimeraFX Studio** may access files
 there: allow it, or it can't read the photo.
 

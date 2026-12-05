@@ -13,7 +13,10 @@
  * launcher calls Node by the absolute path found now. Rebuild after moving or removing Node.
  *
  *   node scripts/build-effectcraft.mjs [--out <dir>] [--node <path to node>]
- *                                      [--skip-engine-build] [--no-check]
+ *                                      [--skip-engine-build] [--no-check] [--portable]
+ *
+ * --portable writes a launcher for another computer (a release): it doesn't fall back to this
+ * build folder when the helper isn't next to it, so no path of this machine is written into it.
  *
  * A rebuild replaces only these four files; anything else in the folder stays. --out takes a new
  * or empty folder, or one an earlier build wrote: a folder that holds other files and no
@@ -68,7 +71,7 @@ export function resolveNode(explicit) {
 const shq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
 
 /** The launcher script: absolute Node first, then the usual install places, then PATH. */
-export function launcherScript(nodePath, builtDir) {
+export function launcherScript(nodePath, builtDir = null) {
   return `#!/bin/sh
 # ChimeraFX effect helper for EffectCraft (docs/EFFECTCRAFT.md).
 # Written by scripts/build-effectcraft.mjs: rebuild with "npm run effectcraft" instead of editing.
@@ -86,7 +89,7 @@ if [ -z "$NODE" ] || [ ! -x "$NODE" ]; then
   exit 127
 fi
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-if [ ! -f "$DIR/chimerafx-helper.mjs" ]; then DIR=${shq(builtDir)}; fi
+${builtDir ? `if [ ! -f "$DIR/chimerafx-helper.mjs" ]; then DIR=${shq(builtDir)}; fi` : 'if [ ! -f "$DIR/chimerafx-helper.mjs" ]; then echo "ChimeraFX helper: chimerafx-helper.mjs must be next to this launcher ($DIR)" >&2; exit 1; fi'}
 exec "$NODE" "$DIR/chimerafx-helper.mjs" "$@"
 `;
 }
@@ -147,7 +150,7 @@ export const HELPER_FILES = [LAUNCHER, 'chimerafx-helper.mjs', 'chimerafx-engine
  * anything else in the folder stays. A folder that holds other files but no launcher (so it isn't
  * an earlier build) is refused (scripts/build.mjs prepareOutDir).
  */
-export function buildEffectCraft({ out = join(ROOT, 'dist', 'effectcraft'), node, skipEngineBuild = false } = {}) {
+export function buildEffectCraft({ out = join(ROOT, 'dist', 'effectcraft'), node, skipEngineBuild = false, portable = false } = {}) {
   const engine = join(ROOT, 'dist', 'chimerafx-engine.js');
   if (!skipEngineBuild) buildEngine();
   if (!existsSync(engine)) throw new Error('dist/chimerafx-engine.js is missing (run: node scripts/build.mjs)');
@@ -157,7 +160,7 @@ export function buildEffectCraft({ out = join(ROOT, 'dist', 'effectcraft'), node
   copyFileSync(engine, join(out, 'chimerafx-engine.js'));
   copyFileSync(join(ROOT, 'effectcraft', 'README.md'), join(out, 'README.md'));
   const launcher = join(out, LAUNCHER);
-  writeFileSync(launcher, launcherScript(nodePath, resolve(out)));
+  writeFileSync(launcher, launcherScript(nodePath, portable ? null : resolve(out)));
   chmodSync(launcher, 0o755);
   return { out, launcher, node: nodePath };
 }
@@ -170,7 +173,7 @@ function settingsHelpersDir() {
 
 async function main(argv) {
   const out = arg(argv, '--out');
-  const r = buildEffectCraft({ out: out ? resolve(out) : undefined, node: arg(argv, '--node'), skipEngineBuild: argv.includes('--skip-engine-build') });
+  const r = buildEffectCraft({ out: out ? resolve(out) : undefined, node: arg(argv, '--node'), skipEngineBuild: argv.includes('--skip-engine-build'), portable: argv.includes('--portable') });
   const shown = relative(process.cwd(), r.out) || '.';
   console.log(`effectcraft: ${shown} (Node: ${r.node})`);
   if (process.platform === 'win32') {

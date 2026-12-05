@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeWebFolder } from '../scripts/photopea.mjs';
 import { buildEffectCraft, HELPER_FILES } from '../scripts/build-effectcraft.mjs';
+import { findLeaks, privateNeedles, releaseFiles, sha256Sums } from '../scripts/release.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILDER = join(ROOT, 'dist', 'builder');
@@ -124,6 +125,51 @@ test('npm run effectcraft: a rebuild keeps other files in the helper folder and 
   const run = spawnSync(process.execPath, [join(ROOT, 'scripts', 'build-effectcraft.mjs'), '--out', foreign, '--skip-engine-build', '--no-check'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
   assertRefused(run, 'build-effectcraft', foreign);
   assert.deepEqual(snapshot(foreign), before);
+}));
+
+test('npm run effectcraft --portable: the launcher holds no path of the build folder and still starts its helper from a copy', () => inTemp((tmp) => {
+  const out = join(tmp, 'build here', 'effectcraft');
+  mkdirSync(out, { recursive: true });
+  buildEffectCraft({ out, skipEngineBuild: true, portable: true });
+  const sh = readFileSync(join(out, 'effectcraft-helper-chimerafx'), 'utf8');
+  assert.ok(!sh.includes(tmp), 'no path of the build folder in the launcher');
+  assert.match(sh, /must be next to this launcher/);
+  // A copy elsewhere (a release, unzipped into EffectCraft's helpers folder) starts from where it is.
+  const copy = join(tmp, 'helpers', 'chimerafx');
+  mkdirSync(copy, { recursive: true });
+  for (const f of HELPER_FILES) copyFileSync(join(out, f), join(copy, f));
+  const v = spawnSync(join(copy, 'effectcraft-helper-chimerafx'), ['--version'], { encoding: 'utf8', timeout: 60000 });
+  assert.equal(v.status, 0, v.stderr);
+  assert.equal(v.stdout.trim(), JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version);
+  // Without the helper next to it, it says so instead of reaching for this machine's folders.
+  const lone = join(tmp, 'lone');
+  mkdirSync(lone);
+  copyFileSync(join(out, 'effectcraft-helper-chimerafx'), join(lone, 'effectcraft-helper-chimerafx'));
+  const missing = spawnSync(join(lone, 'effectcraft-helper-chimerafx'), ['--version'], { encoding: 'utf8', timeout: 60000 });
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /chimerafx-helper\.mjs must be next to this launcher/);
+  // The default build keeps its fallback to the build folder (for a launcher that is linked elsewhere).
+  buildEffectCraft({ out, skipEngineBuild: true });
+  assert.ok(readFileSync(join(out, 'effectcraft-helper-chimerafx'), 'utf8').includes(out));
+}));
+
+test('npm run release: the files, their checksums, and no path of this machine in them', () => inTemp((tmp) => {
+  assert.deepEqual(releaseFiles('9.8.7'), ['ChimeraFX-9.8.7.ccx', 'ChimeraFX-Blender-9.8.7.zip', 'ChimeraFX-AfterEffects-9.8.7-macOS.zip',
+    'ChimeraFX-Craft-9.8.7-macOS.zip', 'ChimeraFX-EffectCraft-9.8.7.zip', 'THIRD_PARTY_NOTICES.md', 'SHA256SUMS.txt']);
+  assert.deepEqual(privateNeedles('/Users/pat', 'pat'), ['/Users/pat', '/pat/'], 'the home folder, and the user name as a path part');
+  // A leak anywhere: in text, in a binary, in a nested folder.
+  mkdirSync(join(tmp, 'app', 'Contents', 'MacOS'), { recursive: true });
+  writeFileSync(join(tmp, 'app', 'launcher'), "#!/bin/sh\nNODE='/opt/homebrew/bin/node'\n");
+  writeFileSync(join(tmp, 'app', 'Contents', 'MacOS', 'tool'), Buffer.concat([Buffer.from([0, 1, 2]), Buffer.from('/Users/pat/project/dist/engine.js'), Buffer.from([0])]));
+  assert.deepEqual(findLeaks(join(tmp, 'app'), privateNeedles('/Users/pat', 'pat')), [
+    { file: join('Contents', 'MacOS', 'tool'), needle: '/Users/pat' }, { file: join('Contents', 'MacOS', 'tool'), needle: '/pat/' }]);
+  // shasum -a 256 -c reads these lines.
+  writeFileSync(join(tmp, 'b.txt'), 'b');
+  writeFileSync(join(tmp, 'a.txt'), 'a');
+  assert.equal(sha256Sums(tmp, ['b.txt', 'a.txt']),
+    'ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb  a.txt\n3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d  b.txt\n');
+  const check = spawnSync('shasum', ['-a', '256', '-c', '-'], { cwd: tmp, input: sha256Sums(tmp, ['a.txt', 'b.txt']), encoding: 'utf8' });
+  assert.equal(check.status, 0, check.stdout + check.stderr);
 }));
 
 test('npm run build and npm run photopea run from a project folder whose path has a space (or is reached through a link)', () => inTemp((tmp) => {
