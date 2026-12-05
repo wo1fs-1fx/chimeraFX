@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Draws the plugin's PNG icons into photoshop/icons/ from the ChimeraFX mark: the Chimera
-// family's 18 x 14 dot grid (three triangles) with the ChimeraFX node, split-tone, ice
-// over amber. MARK_ROWS is the same as UI.dom.MARK_ROWS in ui/src/00-dom.js (the Studio's
+// family's 18 x 14 dot grid (three triangles, Chimera's 8-bit block icon on an LED panel)
+// with the ChimeraFX node lit orange between their tips, as ChimeraLink lights its node
+// ice. MARK_ROWS is the same as UI.dom.MARK_ROWS in ui/src/00-dom.js (the Studio's
 // toolbar mark); tests/plugin.test.mjs checks that the two copies match and that the
-// PNGs in photoshop/icons are what this script draws.
+// PNGs in photoshop/icons and docs/images are what this script draws.
 //   node scripts/icons.mjs
 //
 //   plugin.png, plugin@1x.png   48 px: the Chimera tile (graphite gradient, a rim) with the
@@ -12,6 +13,8 @@
 //                               the node's glow
 //   panel-dark / panel-light    23 px (and @1x), @2x 46 px: the mark in solid blocks, one
 //                               colour per Photoshop theme (the panel tab icon)
+//   docs/images/icon.png        512 px: the app icon as macOS draws it (the tile on Apple's
+//                               icon grid, 824/1024, with its drop shadow), for the README
 import { mkdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +23,7 @@ import { writePNG } from '../tests/_img.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'photoshop/icons');
 
-/** '#' triangle dot · 'c' cool node dot · 'w' warm node dot · '.' empty (keep in step with ui/src/00-dom.js). */
+/** '#' triangle dot · 'o' node dot · '.' empty (keep in step with ui/src/00-dom.js). */
 export const MARK_ROWS = Object.freeze([
   '......######......',
   '.....########.....',
@@ -30,8 +33,8 @@ export const MARK_ROWS = Object.freeze([
   '.......####.......',
   '.##.....##.....##.',
   '#####........#####',
-  '######..cc..######',
-  '#######.ww.#######',
+  '######..oo..######',
+  '#######.oo.#######',
   '#######....#######',
   '######......######',
   '#####........#####',
@@ -54,10 +57,13 @@ function litColor(bx, by) {
   const i = Math.min(LIT.length - 2, Math.floor(t));
   return mix(LIT[i], LIT[i + 1], t - i);
 }
-const NODE = { c: hex('#8ecde6'), w: hex('#e2b062') };
+/** The node's LED: ChimeraFX orange (UI.dom markSvg paints it the same). */
+const NODE = { o: hex('#fc8c45') };
 const TILE_TOP = hex('#2c3137'), TILE_BOTTOM = hex('#14171a'), RIM = hex('#3f464d'), UNLIT = hex('#30353b');
+/** The rim's light along the top of a large tile (the glass edge). */
+const GLASS = hex('#6b747d');
 
-/** The mark's cell at block (x, y): '#', 'c', 'w' or '' (outside or empty). */
+/** The mark's cell at block (x, y): '#', 'o' or '' (outside or empty). */
 function cell(x, y) {
   if (y < 0 || y >= MARK_H || x < 0 || x >= MARK_W) return '';
   const k = MARK_ROWS[y].charAt(x);
@@ -101,16 +107,26 @@ function roundRect(px, py, x0, y0, x1, y1, r) {
  * dots at a 4 px pitch (lit 3.1 px, unlit 2 px) and a soft glow round the node.
  */
 export function pluginIcon(size) {
+  return render(size, tileShader(size));
+}
+
+/**
+ * The tile with the mark, as a function of a point in a size x size square (see pluginIcon).
+ * From 256 px the rim grows with the tile and is lit along the top, like the glass edge
+ * macOS 26 draws round an app icon.
+ */
+function tileShader(size) {
   const round = size >= 96;
   const pitch = Math.round(size / 24); // 4 px at 96, 2 px at 48: whole pixels
   const ox = (size - MARK_W * pitch) / 2, oy = (size - MARK_H * pitch) / 2;
-  const radius = 0.225 * size, rim = round ? 0.75 : 0.5, inset = 0.059 * size;
+  const radius = 0.225 * size, rim = round ? Math.max(0.75, (size * 1.5) / 412) : 0.5, inset = 0.059 * size;
+  const glass = size >= 256;
   const glowSigma = 0.45 * pitch, nodes = [];
-  if (round) MARK_ROWS.forEach((row, y) => [...row].forEach((k, x) => { if (k === 'c' || k === 'w') nodes.push({ k, cx: ox + (x + 0.5) * pitch, cy: oy + (y + 0.5) * pitch }); }));
-  return render(size, (px, py) => {
+  if (round) MARK_ROWS.forEach((row, y) => [...row].forEach((k, x) => { if (k === 'o') nodes.push({ k, cx: ox + (x + 0.5) * pitch, cy: oy + (y + 0.5) * pitch }); }));
+  return (px, py) => {
     const d = roundRect(px, py, 0, 0, size, size, radius);
     if (d >= 0) return [0, 0, 0, 0];
-    let c = d > -rim ? RIM.concat(1) : mix(TILE_TOP, TILE_BOTTOM, py / size).concat(1);
+    let c = d > -rim ? (glass ? mix(GLASS, RIM, clamp01(py / size)) : RIM).concat(1) : mix(TILE_TOP, TILE_BOTTOM, py / size).concat(1);
     const bx = Math.floor((px - ox) / pitch), by = Math.floor((py - oy) / pitch);
     const x0 = ox + bx * pitch, y0 = oy + by * pitch, k = cell(bx, by);
     if (!k) {
@@ -127,7 +143,36 @@ export function pluginIcon(size) {
     }
     if (k && (!round || Math.hypot(px - (x0 + pitch / 2), py - (y0 + pitch / 2)) < pitch * 0.3875)) c = over(c, cellColor(k, bx, by).concat(1));
     return c;
+  };
+}
+
+/** erfc(x), for the drop shadow's edge (Abramowitz & Stegun 7.1.26, error below 1.5e-7). */
+function erfc(x) {
+  const z = Math.abs(x), t = 1 / (1 + 0.3275911 * z);
+  const r = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-z * z);
+  return x >= 0 ? r : 2 - r;
+}
+
+/**
+ * The app icon as macOS draws it (docs/images/icon.png, the README's): the tile on Apple's
+ * icon grid (824/1024 of the canvas, centred) over a soft drop shadow, the shadow a
+ * Gaussian blur of the tile moved down (its edge is erfc of the distance to the tile).
+ */
+export function appIcon(size) {
+  const body = Math.round((size * 824) / 1024), o = (size - body) / 2;
+  const radius = 0.225 * body, dy = (size * 12.5) / 1024, sigma = (size * 14) / 1024;
+  const tile = tileShader(body);
+  return render(size, (px, py) => {
+    const ds = roundRect(px, py - dy, o, o, o + body, o + body, radius);
+    const shadow = [0, 0, 0, 0.45 * 0.5 * erfc(ds / (sigma * Math.SQRT2))];
+    const c = tile(px - o, py - o);
+    return c[3] ? over(shadow, c) : shadow;
   });
+}
+
+/** The README's icon: [{ path (project-relative), size, data }]. */
+export function readmeFiles() {
+  return [{ path: 'docs/images/icon.png', size: 512, data: appIcon(512) }];
 }
 
 /** The panel tab icon: the mark in solid blocks of one colour on transparent (1 px a block at 23 px, 2 px at 46 px). */
@@ -165,4 +210,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   mkdirSync(OUT, { recursive: true });
   for (const f of iconFiles()) writePNG(join(OUT, f.name), f.data, f.size, f.size);
   console.log('icons written to', OUT);
+  for (const f of readmeFiles()) {
+    mkdirSync(dirname(join(ROOT, f.path)), { recursive: true });
+    writePNG(join(ROOT, f.path), f.data, f.size, f.size);
+    console.log('README icon written to', f.path);
+  }
 }

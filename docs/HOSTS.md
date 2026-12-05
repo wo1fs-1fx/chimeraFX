@@ -9,7 +9,7 @@ doesn't exist yet. Last checked: December 2026.
 | App | Status | How | What carries over |
 |---|---|---|---|
 | **Photoshop** 2025 (26.0)+ | Full support | The UXP plugin ([PHOTOSHOP.md](PHOTOSHOP.md)), checked in Photoshop 2026 with 0.1.x and 0.2.0 (passes, Top, the built-in LUTs, Apply at 8 and 16 bit, Re-edit) | Everything, at 8, 16 or 32 bit, with Re-edit Look |
-| **Photopea** | Works; checked in Photopea's own plugin panel | The Studio runs as a Photopea plugin, hosted at <https://wo1fs-1fx.github.io/chimerafx/> ([PHOTOPEA.md](PHOTOPEA.md)) | Every tool, every pass and Top; 8-bit round trip; no Re-edit |
+| **Photopea** | Works; checked in Photopea's own plugin panel | The Studio runs as a Photopea plugin, hosted at <https://wo1fs-1fx.github.io/chimeraFX/> ([PHOTOPEA.md](PHOTOPEA.md)) | Every tool, every pass and Top; 8-bit round trip; no Re-edit |
 | **Blender** 5.2+ (macOS) | Works for stills; checked in Blender 5.2.2 on 2026-12-05 | A **ChimeraFX** compositor node, installed from `npm run blender`'s zip ([BLENDER.md](BLENDER.md)) | Everything (every tool, passes, Top, Strength), rendered by `cfx-render` on the frame after each render; Edit Look… opens the Studio on a preview render, Apply stores the look in the node. Not yet for animation or command-line renders |
 | **EffectCraft** (ArtCraft) | Works; checked in EffectCraft 0.26.0 on 2026-12-05 | An effect helper with 39 effects: "ChimeraFX Look", plus one for every tool except Curves and LUT (38) ([EFFECTCRAFT.md](EFFECTCRAFT.md)) | Whole looks, every tool included (passes, Top and built-in LUTs too), as "ChimeraFX Look"; every tool except Curves and LUT also as a single effect |
 | **After Effects** 2026 (26.0) | Full support, built from source (first version) | A native effect, **Effect › ChimeraFX › ChimeraFX** ([native/README.md](../native/README.md)); checked in After Effects 2026 on 2026-12-04. Or export the look as a `.cube` LUT | Everything (every tool, passes, Top, Strength) at 8, 16 and 32 bpc; the look is saved in the project |
@@ -152,9 +152,9 @@ source layer with the strength as its opacity. A look with tools in Top and a St
 would fade Top too (as in Photoshop). Stacking several applies is supported, and so is a
 look whose passes are stacked in the Studio.
 
-This project's Studio is hosted at <https://wo1fs-1fx.github.io/chimerafx/> (public
-repository `wo1fs-1fx/chimerafx`, GitHub Pages). To use it, open
-<https://wo1fs-1fx.github.io/chimerafx/photopea.html> and bookmark **Open Photopea with
+This project's Studio is hosted at <https://wo1fs-1fx.github.io/chimeraFX/> (the `gh-pages`
+branch of the public repository `wo1fs-1fx/chimeraFX`, GitHub Pages). To use it, open
+<https://wo1fs-1fx.github.io/chimeraFX/photopea.html> and bookmark **Open Photopea with
 ChimeraFX**: Photopea opens with a ChimeraFX button in its plugin bar. To host another copy
 (or to publish an update), build the folder with its address:
 

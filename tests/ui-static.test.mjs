@@ -232,19 +232,20 @@ test('styles: the Chimera tokens, no old accents, no :has()/color-mix(), one ban
   const root = /:root\s*\{([\s\S]*?)\n\}/.exec(css)[1];
   const token = (name) => { const m = new RegExp('--' + name + ':\\s*([^;]+);').exec(root); return m && m[1].trim(); };
   const palette = { graphite: '#1b1e21', header: '#1d2024', well: '#15181a', edge: '#30353a', 'edge-soft': '#292d32', silver: '#dadde0',
-    pewter: '#8f969d', lead: '#636a71', ice: '#93d4ee', amber: '#e2b062', brick: '#dc7462', 'st-top': '#e58fb5' };
+    pewter: '#8f969d', lead: '#636a71', orange: '#ff964f', amber: '#e2b062', brick: '#e36b67', 'st-top': '#e58fb5' };
   for (const [k, v] of Object.entries(palette)) assert.equal(token(k), v, '--' + k);
-  for (const [k, v] of Object.entries({ bg: 'graphite', text: 'silver', muted: 'pewter', faint: 'lead', accent: 'ice', danger: 'brick', warn: 'amber' })) {
+  for (const [k, v] of Object.entries({ bg: 'graphite', text: 'silver', muted: 'pewter', faint: 'lead', accent: 'orange', danger: 'brick', warn: 'amber' })) {
     assert.equal(token(k), 'var(--' + v + ')', '--' + k + ' (the Studio name) follows the palette');
   }
   for (const st of ['subject', 'matte', 'lens', 'camera', 'post', 'top']) assert.ok(token('st-' + st), '--st-' + st + ' (stage hue)');
   const wroot = /:root\s*\{([\s\S]*?)\n\}/.exec(wcss)[1];
-  assert.match(wroot, /--gx-accent:\s*#93d4ee;/, 'the widgets use the same accent');
+  assert.match(wroot, /--gx-accent:\s*#ff964f;/, 'the widgets use the same accent');
   assert.match(wroot, /--gx-field:\s*#15181a;/);
   for (const [name, withComments] of [['ui/styles.css', css], ['ui/widgets.css', wcss]]) {
     const text = withComments.replace(/\/\*[\s\S]*?\*\//g, '');
-    const old = /#ff7a1a|#ff9a4d|#ffb067|#f06d10|255,\s*122,\s*26|53,\s*194,\s*193|#ff5a52|#ff5c5c|#ff8079|255,\s*90,\s*82|#ffc14d|#4fd18b/i.exec(text);
-    assert.ok(!old, name + ' still uses the old accent ' + (old && old[0]) + ' (use the tokens: ice, amber, brick)');
+    // The pre-Chimera oranges, teal, reds, yellow and green, and ChimeraLink's ice (ChimeraFX's accent before 0.2.7).
+    const old = /#ff7a1a|#ff9a4d|#ffb067|#f06d10|255,\s*122,\s*26|53,\s*194,\s*193|#ff5a52|#ff5c5c|#ff8079|255,\s*90,\s*82|#ffc14d|#4fd18b|#93d4ee|#8ecde6|147,\s*212,\s*238|--ice\b/i.exec(text);
+    assert.ok(!old, name + ' still uses the old accent ' + (old && old[0]) + ' (use the tokens: orange, amber, brick)');
     assert.ok(!/:has\(|color-mix\(/.test(text), name + ': no :has() or color-mix() (Safari 16 / WKWebView)');
   }
   const banners = [...css.matchAll(/^\/\* ===== (.+?) ===== \*\/$/gm)].map((m) => m[1]);
@@ -343,20 +344,25 @@ test('the brand: the ChimeraFX mark comes from UI.dom.MARK_ROWS (the same rows a
     assert.deepEqual(rows, Array.from(MARK_ROWS), 'ui/src/00-dom.js and scripts/icons.mjs draw the same mark');
     assert.ok(Object.isFrozen(D.MARK_ROWS));
     assert.equal(rows.length, 14);
-    rows.forEach((r, y) => { assert.equal(r.length, 18, 'row ' + y); assert.match(r, /^[.#cw]+$/, 'row ' + y); });
-    assert.deepEqual(rows.slice(8, 10).map((r) => r.slice(8, 10)), ['cc', 'ww'], 'the node: ice over amber, between the triangles');
-    assert.equal(rows.join('').replace(/[^cw]/g, '').length, 4);
+    rows.forEach((r, y) => { assert.equal(r.length, 18, 'row ' + y); assert.match(r, /^[.#o]+$/, 'row ' + y); });
+    assert.deepEqual(rows.slice(8, 10).map((r) => r.slice(8, 10)), ['oo', 'oo'], 'the node: 2 x 2 orange dots, between the triangles');
+    assert.equal(rows.join('').replace(/[^o]/g, '').length, 4);
     const svg = D.markSvg();
     assert.match(svg, /^<svg [^>]*viewBox="0 0 18 14"[^>]*width="36" height="28"/, '2 px a block by default');
     assert.equal((svg.match(/<circle /g) || []).length, rows.join('').replace(/\./g, '').length, 'one dot per block of the mark');
     assert.match(svg, /<g fill="url\(#cfx-lit\)">/);
-    assert.match(svg, /<g fill="#8ecde6">/);
-    assert.match(svg, /<g fill="#e2b062">/);
+    assert.match(svg, /<g fill="#fc8c45">/, 'the node is lit orange');
+    assert.equal((svg.match(/<g fill=/g) || []).length, 2, 'two paints: the triangles\' light and the node');
     assert.equal((svg.match(/filter="url\(#cfx-glow\)"/g) || []).length, 4, 'each node dot glows');
     const dim = D.markSvg({ dim: true, width: 72, height: 56, className: 'empty-mark' });
     assert.ok(!/cfx-lit|cfx-glow/.test(dim), 'the dim mark needs no paints');
     assert.match(dim, /class="empty-mark"[^>]*width="72" height="56"/);
     assert.deepEqual(env.domAccess, [], 'markSvg builds a string: no DOM');
+    // The Photopea bookmark page (it runs no Studio script) holds the same mark inline, with its paints.
+    const bookmark = read(join(ROOT, 'photopea', 'bookmark.html'));
+    assert.ok(bookmark.includes(D.markSvg({ className: 'mark', width: 54, height: 42 })),
+      'photopea/bookmark.html holds the mark as markSvg({ className: \'mark\', width: 54, height: 42 }) writes it');
+    assert.match(bookmark, /<svg class="sprite"[^>]*>\s*<defs><linearGradient id="cfx-lit"[\s\S]*?<filter id="cfx-glow"/);
   } finally { env.dispose(); }
   const html = read(join(UI_DIR, 'index.html'));
   const sprite = /<svg class="sprite"[^>]*>[\s\S]*?<\/svg>/.exec(html);

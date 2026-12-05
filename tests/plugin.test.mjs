@@ -1321,12 +1321,28 @@ test('the plugin and panel icons are the ChimeraFX mark, exactly as scripts/icon
     for (let i = 3; i < d.length; i += 4) if (d[i] === 255) opaque++;
     assert.equal(opaque, dots, name + ': one opaque pixel per block of the mark');
   }
-  // The plugin icon's node is split-tone: ice above amber (48 px: 2 px blocks, the mark at 6, 10).
+  // The plugin icon's node is lit orange, all four dots (48 px: 2 px blocks, the mark at 6, 10).
   const p48 = files.find((f) => f.name === 'plugin.png').data;
   const px = (x, y) => Array.from(p48.subarray((y * 48 + x) * 4, (y * 48 + x) * 4 + 3));
-  const blue = px(6 + 8 * 2, 10 + 8 * 2), amber = px(6 + 8 * 2, 10 + 9 * 2);
-  assert.ok(blue[2] > blue[0] + 40, 'the upper node dots are ice: ' + blue);
-  assert.ok(amber[0] > amber[2] + 60, 'the lower node dots are amber: ' + amber);
+  for (const [bx, by] of [[8, 8], [9, 8], [8, 9], [9, 9]]) {
+    const [r, g, b] = px(6 + bx * 2, 10 + by * 2);
+    assert.ok(r > g + 60 && g > b + 40 && r > 200, 'node dot ' + bx + ',' + by + ' is orange: ' + [r, g, b]);
+  }
+});
+
+test('the README icon is the app icon as scripts/icons.mjs draws it', async () => {
+  const { readmeFiles } = await import('../scripts/icons.mjs');
+  for (const f of readmeFiles()) {
+    const png = decodePNG(readFileSync(join(ROOT, f.path)));
+    assert.deepEqual([png.width, png.height], [f.size, f.size], f.path);
+    let worst = 0;
+    for (let i = 0; i < f.data.length; i++) worst = Math.max(worst, Math.abs(png.data[i] - f.data[i]));
+    assert.ok(worst <= 1, f.path + ' is not what scripts/icons.mjs draws (run: node scripts/icons.mjs)');
+    // Transparent corners (the shadow fades out), an opaque tile in the middle with the lit node.
+    assert.equal(png.data[3], 0, 'top-left corner is transparent');
+    const mid = (f.size / 2) * f.size * 4 + (f.size / 2) * 4;
+    assert.equal(png.data[mid + 3], 255, 'the tile is opaque');
+  }
 });
 
 test('the Studio window opens on the Studio page\'s own background; the panel keeps the host font', () => {

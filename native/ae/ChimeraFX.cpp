@@ -640,7 +640,7 @@ extern "C" DllExport PF_Err PluginDataEntryFunction2(PF_PluginDataPtr inPtr, PF_
   PF_Err result = PF_Err_INVALID_CALLBACK;
   // The SDK's macro assigns `result` itself.
   PF_REGISTER_EFFECT_EXT2(inPtr, inPluginDataCallBackPtr, CFX_NAME, CFX_MATCH_NAME, CFX_CATEGORY, AE_RESERVED_INFO,
-                          "EffectMain", "https://wo1fs-1fx.github.io/chimerafx/");
+                          "EffectMain", "https://github.com/wo1fs-1fx/chimeraFX");
   return result;
 }
 

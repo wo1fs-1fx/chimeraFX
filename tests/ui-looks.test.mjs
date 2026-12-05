@@ -1613,7 +1613,7 @@ test('styles: meta text in My Looks, menus and the toolbar is pewter (≥ 4.5:1)
   const lum = (c) => { const l = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const over = (fg, a, bg) => fg.map((v, i) => Math.round(v * a + bg[i] * (1 - a)));
-  const pewter = rgb(token('pewter')), text2 = rgb(token('text-2')), ice = rgb(token('ice'));
+  const pewter = rgb(token('pewter')), text2 = rgb(token('text-2')), orange = rgb(token('orange'));
   const surfaces = {
     '.look-label': [token('header')],
     '.tab-badge': [token('well'), token('raised-2')],
@@ -1628,9 +1628,9 @@ test('styles: meta text in My Looks, menus and the toolbar is pewter (≥ 4.5:1)
     assert.match(rule(sel), /color: var\(--pewter\)/, sel + ' uses pewter, not lead');
     for (const bg of bgs) assert.ok(ratio(pewter, rgb(bg)) >= 4.5, sel + ' on ' + bg + ': ' + ratio(pewter, rgb(bg)).toFixed(2));
   }
-  // Tinted states take text-2: the current card (ice .07) and a hovered menu item (white .07).
+  // Tinted states take text-2: the current card (orange .07) and a hovered menu item (white .07).
   assert.match(rule('.preset.is-current .preset-meta'), /color: var\(--text-2\)/);
-  assert.ok(ratio(text2, over(ice, 0.07, rgb('#23272b'))) >= 4.5);
+  assert.ok(ratio(text2, over(orange, 0.07, rgb('#23272b'))) >= 4.5);
   assert.match(rule('.menu-item:hover .menu-hint, .menu-item:focus-visible .menu-hint'), /color: var\(--text-2\)/);
   assert.ok(ratio(text2, over([255, 255, 255], 0.07, rgb(token('pop')))) >= 4.5);
   assert.match(rule('.menu-item:disabled .menu-hint'), /color: var\(--lead\)/, 'a disabled item stays dim');
@@ -1646,7 +1646,7 @@ test('styles: meta text in My Looks, menus and the toolbar is pewter (≥ 4.5:1)
   assert.match(rule('.tabs'), /margin: 10px 10px 4px;/, 'the margins the width above accounts for');
   // The sticky folder head (z-index 3) no longer covers the first row's 2 px focus ring (offset 2 px).
   assert.match(rule('.preset-section > .preset-grid'), /padding-top: 4px;/);
-  assert.match(rule('.preset:focus-visible'), /outline: 2px solid var\(--ice\); outline-offset: 2px;/);
+  assert.match(rule('.preset:focus-visible'), /outline: 2px solid var\(--orange\); outline-offset: 2px;/);
   // The style guide says the same.
   const ui = readFileSync(join(ROOT, 'docs', 'UI.md'), 'utf8');
   assert.match(ui, /\| meta, counts, sub lines \| 11–11\.5 \/ 400, pewter [^|]*never lead[^|]*\|/);

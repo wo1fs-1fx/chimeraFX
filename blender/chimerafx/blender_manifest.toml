@@ -5,13 +5,13 @@ schema_version = "1.0.0"
 # folder into dist/blender/, adds the Studio and cfx-render, and sets the version from
 # package.json.
 id = "chimerafx"
-version = "0.2.6"
+version = "0.2.7"
 name = "ChimeraFX"
 tagline = "ChimeraFX looks as a compositor node, edited in ChimeraFX Studio"
 maintainer = "ChimeraFX"
 type = "add-on"
 
-website = "https://wo1fs-1fx.github.io/chimerafx/"
+website = "https://github.com/wo1fs-1fx/chimeraFX"
 tags = ["Compositing", "Render"]
 
 # Tested with Blender 5.2.2 (the compositor node API it uses changed in 5.x).

@@ -47,9 +47,11 @@ vendor LUT files are included.
 
 ChimeraFX belongs to the Chimera family of apps, by the same author as ChimeraLink
 (<https://github.com/wo1fs-1fx/chimeraLink>), and shares the family's look: the name
-"Chimera", the dot-grid mark of three triangles (ChimeraFX's own node is the split-tone
-pair of dots, ice over amber), and the graphite, silver and ice palette. These are the
-author's own work, not third-party material, and they are reserved for the Chimera family:
-a fork of ChimeraFX takes its own name, mark and icons. The mark is drawn in two places,
-from the same rows of dots: `ui/src/00-dom.js` (`UI.dom.MARK_ROWS`, the Studio's toolbar)
-and `scripts/icons.mjs` (the plugin and panel icons in `photoshop/icons/`).
+"Chimera", the 8-bit dot-grid mark of three triangles on an LED panel (ChimeraFX's own node
+is 2 × 2 dots lit orange, where ChimeraLink's is ice), and the graphite and silver palette
+with one accent (ChimeraFX's is orange). These are the author's own work, not third-party
+material, and they are reserved for the Chimera family: a fork of ChimeraFX takes its own
+name, mark and icons. The mark is drawn from the same rows of dots in `ui/src/00-dom.js`
+(`UI.dom.MARK_ROWS`, the Studio's toolbar) and `scripts/icons.mjs` (the plugin and panel
+icons in `photoshop/icons/` and the README's `docs/images/icon.png`), and inline in
+`photopea/bookmark.html` (the Photopea bookmark page).

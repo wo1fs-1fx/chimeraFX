@@ -7,8 +7,8 @@ it as a new layer, **ChimeraFX · <look>**, with the look's strength as the laye
 Photoshop). Apply again for more passes, or stack them in one look with the Passes panel.
 Details, protocol and limits: [docs/PHOTOPEA.md](../docs/PHOTOPEA.md).
 
-This project's copy is hosted at <https://wo1fs-1fx.github.io/chimerafx/>: open
-<https://wo1fs-1fx.github.io/chimerafx/photopea.html> and bookmark **Open Photopea with
+This project's copy is hosted at <https://wo1fs-1fx.github.io/chimeraFX/>: open
+<https://wo1fs-1fx.github.io/chimeraFX/photopea.html> and bookmark **Open Photopea with
 ChimeraFX** (checked in Photopea's own plugin panel, 2026-12-04).
 
 ## Setup

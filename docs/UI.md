@@ -83,15 +83,15 @@ scheme where module CORS rules bite), no network requests: the one web font (Arc
   stack and tools in Top, about one chip per stage fits and the chain's table scrolls
   sideways. The Studio opens in its first layout at once (`.app.is-booting`, ended by 90-app's
   `endBoot` once that layout is computed): My Looks folding doesn't slide at launch.
-- The Chimera look (see "Style guide"): graphite surfaces, silver text, one ice accent
-  `#93d4ee`, a silver primary button; Archivo, tabular numbers for values.
+- The Chimera look (see "Style guide"): graphite surfaces, silver text, one orange accent
+  `#ff964f`, a silver primary button; Archivo, tabular numbers for values.
 - The chain footer (`UI.chain`) is a table of the look's passes, **one row per pass**, top
   pass first like Photoshop's Layers panel. Its first column is the **pass panel**
   (`UI.passes`): each pass as a two-line card beside its row (eye, name, source and "…",
   then Opacity and blend mode), with the global Strength in its head. Then one column per
   home stage of `LS.STAGES`, left→right (the light path), each named once in the column
   heads with its icon, chevrons between them: a cell holds one pass's chips of one stage.
-  The **active pass** (new tools go there) is the raised card with an ice edge, its row
+  The **active pass** (new tools go there) is the raised card with an orange edge, its row
   tinted; a hidden pass dims its row's chips. **Top**, the look's one global group (applied
   after every pass, at 100%: a "100%" tag in its head, Strength doesn't fade it), is one
   column at the right end of the footer, beside every row, behind a `.zone-sep` hairline:
@@ -213,7 +213,7 @@ scheme where module CORS rules bite), no network requests: the one web font (Arc
   pass's (Top's always). Delete/Backspace removes the selected tool; Cmd/Ctrl+D
   duplicates; E toggles enabled. A saved look being dragged (`S.drag.kind === 'look'`)
   or a pass card (`'pass'`) dims no cell and doesn't drop on one: let go anywhere over
-  the cards or their rows and it goes between the passes, by height (an ice line across
+  the cards or their rows and it goes between the passes, by height (an orange line across
   the table shows where); a saved look dropped on Top is stacked on top of the passes
   (the line shows above the top row, scrolled into view). A chip, "+" or hint that takes
   the keyboard focus, and a selected chip, is scrolled into view clear of the sticky heads
@@ -241,7 +241,7 @@ scheme where module CORS rules bite), no network requests: the one web font (Arc
   "Empty pass" (50%, reading the passes below, above the active pass) or stacks a
   saved look from My Looks on top (`UI.presets.list()` / `getLook()`; "No saved looks
   yet" without them). Saved looks dragged from My Looks drop between the passes, over the
-  cards or their rows of tools (an ice insertion line across the table), or on Top (on top). A stacked look comes in at half
+  cards or their rows of tools (an orange insertion line across the table), or on Top (on top). A stacked look comes in at half
   its strength: the passes of it that change the image (empty, hidden and 0% passes
   are left out), re-weighted as a block so that each keeps half of its share in the
   saved look, its strength included (`LS.look.passesFromLook`) — for passes that read
@@ -407,7 +407,7 @@ scheme where module CORS rules bite), no network requests: the one web font (Arc
   "Passes as separate layers", one Photoshop layer per pass (its opacity, blend mode and eye),
   clipped to the source like one look layer, with the strength as the original on a layer
   above them and Top on a layer on top, instead of one layer (docs/PHOTOSHOP.md "Passes as
-  separate layers"). `aria-pressed`, ice when on; its tooltip says what Apply will make
+  separate layers"). `aria-pressed`, orange when on; its tooltip says what Apply will make
   ("Passes as separate layers: on. Apply makes one layer per pass, with its opacity and blend
   mode; below 100%, Strength is the original on a layer above them, and tools in Top get a
   layer on top." / "…: off. Apply renders the whole look as one layer. …"), and Apply's
@@ -454,8 +454,10 @@ scheme where module CORS rules bite), no network requests: the one web font (Arc
 ## Style guide (the Chimera look)
 
 ChimeraFX is a member of the Chimera family of apps and borrows its look from ChimeraLink:
-machined graphite and brushed silver, one ice accent, the Archivo variable font. The UI stays
-neutral so the image is the only colourful thing on screen. Dark only (`color-scheme: dark`).
+machined graphite and brushed silver, one accent, the Archivo variable font, the 8-bit LED
+dot mark. Each app of the family has its own accent: ChimeraLink's is ice, ChimeraFX's is
+orange (since 0.2.7; it was ice before). The UI stays neutral so the image is the only
+colourful thing on screen. Dark only (`color-scheme: dark`).
 
 ### Tokens (`ui/styles.css` `:root`)
 
@@ -469,25 +471,25 @@ neutral so the image is the only colourful thing on screen. Dark only (`color-sc
 | `--bevel` | `rgba(255,255,255,.05)` | `inset 0 1px 0` top light on every raised surface |
 | `--silver` / `--pewter` / `--lead` | `#dadde0` / `#8f969d` / `#636a71` | primary text / secondary text (meta, counts, hints), idle controls / only placeholders, off and disabled states and non-text (icons, dots, separators), never text people read (`--text`, `--muted`, `--faint`) |
 | `--text-2` | `#b5babf` | labels (between silver and pewter) |
-| `--ice` (`--ice-rgb`, `--ice-dim`) | `#93d4ee` | **the only accent**: selected, focus, live, modified, done (`--accent`, `--ok`) |
+| `--orange` (`--orange-rgb`, `--orange-dim`) | `#ff964f` | **the only accent**: selected, focus, live, modified, done (`--accent`, `--ok`) |
 | `--amber` (`--amber-rgb`) | `#e2b062` | attention, waiting, held, disabled-but-kept (`--warn`) |
-| `--brick` (`--brick-rgb`) | `#dc7462` | failed, invalid, destructive (`--danger`) |
+| `--brick` (`--brick-rgb`) | `#e36b67` | failed, invalid, destructive (`--danger`); redder than ChimeraLink's `#dc7462`, so it stays apart from the orange |
 | `--ctl` / `--ctl-hover` / `--ctl-edge` | `#2a2f34` / `#31373d` / `#383e45` | secondary button; button, menu and popover rims |
 | `--pop`, `--toast` / `--toast-edge` | `#262a2f`, `#2b3035` / `#3c434a` | menus and popovers, toasts and the drop card |
-| `--hover-edge`, `--dash`, `--focus-edge` | `#3a4249`, `#343a40`, `#6f8f9c` | card under the pointer, empty boxes, a focused field's border |
+| `--hover-edge`, `--dash`, `--focus-edge` | `#3a4249`, `#343a40`, `#a5806b` | card under the pointer, empty boxes, a focused field's border (a greyed orange) |
 | `--card`, `--sheet` | gradients | cards and chips (`#23272b → #1f2226`), dialogs over `--raised` (`#25292e → #1f2226`) |
 | `--silver-btn` (`-hover`), `--silver-fill` | gradients | the primary button, progress fills |
 | `--lift`, `--sunk`, `--ring` | shadows | the on pill, a field's recess, focus inside clipping containers |
-| `--st-subject` … `--st-post`, `--st-top` | `#ffb35c #9ccf7f #62b7ff #b897ff #35c2c1`, rose `#e58fb5` | stage hues: they name stages (icons, dots), never states |
+| `--st-subject` … `--st-post`, `--st-top` | `#f0c45e #9ccf7f #62b7ff #b897ff #35c2c1`, rose `#e58fb5` | stage hues: they name stages (icons, dots), never states. Subject is gold, away from the orange accent |
 
-Translucent accents are `rgba(var(--ice-rgb), a)` (no `color-mix()`). The ice ladder:
+Translucent accents are `rgba(var(--orange-rgb), a)` (no `color-mix()`). The orange ladder:
 `.035` drop fill, `.07` selected card, `.16` dim (counters, focus halo), `.22` switch track,
 `.28` selection and glow, `.5` drop label, `.55` selected edge, `.7` inset focus ring, `.75`
 selected chip edge. The old names (`--bg`, `--accent`, `--teal`, …) stay as aliases so older
 rules keep working; new rules use the palette names. The gx- widgets have their own
 `--gx-*` copies of the same values (`ui/widgets.css`).
 
-**Meaning.** Ice = on, selected, focused, live, done (Chimera has no green). Amber = needs
+**Meaning.** Orange = on, selected, focused, live, done (Chimera has no green). Amber = needs
 the user, waiting, held, a disabled tool that is still in the look. Brick = failed or
 destructive (brick text on a brick-tinted surface, never a red fill). Lead = off. The one
 primary action per view is the silver button.
@@ -538,8 +540,8 @@ buttons, fields, tabs (`--r-ctl`) · 6–7 small buttons, segmented buttons, men
 `rgba(10,12,14,.72)` scrim. Motion .12–.2 s; buttons press with `translateY(1px)`; everything
 stops under `prefers-reduced-motion`.
 
-**Focus**: `:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px }`. Fields:
-`--focus-edge` border plus a `0 0 0 3px var(--ice-dim)` halo (2px in gx widgets). Inside
+**Focus**: `:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px }`. Fields:
+`--focus-edge` border plus a `0 0 0 3px var(--orange-dim)` halo (2px in gx widgets). Inside
 containers that clip (tracks, lists, the library): `box-shadow: var(--ring)`.
 
 ### Components (what exists, where)
@@ -551,23 +553,23 @@ containers that clip (tracks, lists, the library): `box-shadow: var(--ring)`.
 - **Tracks** `.seg` / `.seg-btn` (UI.dom.segmented), `.seg-view` (toolbar, 28 px buttons),
   `.seg-sm`; `.tabs` / `.tab` (the right panel's pill bar). The on pill is `--raised-2` +
   `--lift`.
-- **Cards** `.preset` (saved look), `.chip` (a tool in the chain, `.is-selected` = ice edge
+- **Cards** `.preset` (saved look), `.chip` (a tool in the chain, `.is-selected` = orange edge
   and glow, `.is-disabled` dashed with an amber eye, `.is-error` brick).
 - **Wells** `.zone` (a cell of the chain: one stage of one pass; Top's well is its `.zone-list`),
-  `.pass-row` (a pass card; raised with an ice edge while active), `.zone-hint` / `.panel-empty`
+  `.pass-row` (a pass card; raised with an orange edge while active), `.zone-hint` / `.panel-empty`
   (dashed empty boxes).
-- **Overlays** `.menu` (no accent fill; hover `rgba(255,255,255,.07)`), `.toast` (`-ok` ice,
+- **Overlays** `.menu` (no accent fill; hover `rgba(255,255,255,.07)`), `.toast` (`-ok` orange,
   `-warn` amber, `-error` brick), `.modal`, `.busy-card`, `.loading-card`, `.drop-card`.
 - **Attention block** `.ctl-disabled-note` (amber-tinted gradient, `#3d3529` rim): reuse it
   for any "this needs you" notice.
 - **Widgets** (gx-): the slider is a recessed 4 px rail with a flat silver fill (it can grow
-  either way from 0) and a silver knob; the switch is Chimera's (recessed track, ice when on);
+  either way from 0) and a silver knob; the switch is Chimera's (recessed track, orange when on);
   `.gx-pop` is the colour popover (`.gx-pop-head`, `.gx-pop-fields`, `.gx-swatches` of recent
   colours, `.gx-default`; `.is-hue` in hue mode, `.is-dropping` while its eyedropper runs: still
   opaque, its content dimmed with `filter: saturate(.4) brightness(.7)` and the lit `.gx-pop-drop`
   left out; a press anywhere else on it only stops the pick and is swallowed, so nothing under
   the popover ever gets the click); `.gx-dropper` is the eyedropper
-  button (20 px; `.has-text` labelled, ice `.is-active` while its pick runs), `.gx-chipbtn` a
+  button (20 px; `.has-text` labelled, orange `.is-active` while its pick runs), `.gx-chipbtn` a
   color chip button (20 × 20, radius 5), `.gx-acc` a slider's accessory slot (a hue chip and its
   eyedropper, 6 px apart), `.gx-wheel-actions` the left of a wheel's head.
 - **LUT browser** (`ui/styles.css` "LUT browser"): `.lut-pop`, the 24 px category pills
@@ -590,14 +592,14 @@ names (its `.chip`, `.panel`, `.menu` mean other things here).
 .look-card { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 5px 5px 7px;
   border: 1px solid var(--edge-soft); border-radius: 11px; background: var(--card); box-shadow: inset 0 1px 0 var(--bevel); cursor: pointer; }
 .look-card:hover { border-color: var(--hover-edge); }
-.look-card:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
-.look-card.is-current { border-color: rgba(var(--ice-rgb), 0.55); background: rgba(var(--ice-rgb), 0.07); }
-.look-card.is-drop { background: var(--ice-dim); box-shadow: inset 0 0 0 1px rgba(var(--ice-rgb), 0.5); }
+.look-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.look-card.is-current { border-color: rgba(var(--orange-rgb), 0.55); background: rgba(var(--orange-rgb), 0.07); }
+.look-card.is-drop { background: var(--orange-dim); box-shadow: inset 0 0 0 1px rgba(var(--orange-rgb), 0.5); }
 .look-thumb { position: relative; overflow: hidden; border-radius: 7px; background: var(--well); }
 .look-name { display: -webkit-box; margin: 0 2px; overflow: hidden; color: var(--silver); font-size: 12.5px; font-weight: 560;
   line-height: 1.3; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }   /* up to two lines */
 .look-meta { margin: -4px 2px 0; overflow: hidden; color: var(--pewter); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }  /* "3 passes" */
-.look-card.is-current .look-meta { color: var(--text-2); }                         /* pewter is below 4.5:1 on the ice tint */
+.look-card.is-current .look-meta { color: var(--text-2); }                         /* pewter is below 4.5:1 on the orange tint */
 .look-more { position: absolute; top: 9px; right: 9px; width: 24px; height: 24px; border: 0; border-radius: var(--r-chip);
   background: rgba(21, 24, 26, 0.8); color: var(--pewter); opacity: 0; }            /* hover: rgba(38,42,47,.95) + silver */
 .look-card:hover .look-more, .look-card:focus-within .look-more { opacity: 1; }
@@ -618,7 +620,7 @@ and a list of rows in a well, top-down like Photoshop's layers:
 .pass-tab { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px 0 12px; border: 0; border-radius: 8px;
   background: none; color: var(--pewter); font-size: 12.5px; white-space: nowrap; }
 .pass-tab.is-on { background: var(--raised-2); color: var(--silver); box-shadow: var(--lift); }
-.pass-count { min-width: 34px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ice-dim); color: var(--ice);
+.pass-count { min-width: 34px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--orange-dim); color: var(--orange);
   font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }        /* the pass opacity, "50%" */
 .pass-tab.is-muted { color: var(--lead); }
 .pass-tab.is-muted .pass-count { background: rgba(255, 255, 255, 0.05); color: var(--lead); }
@@ -633,7 +635,7 @@ and a list of rows in a well, top-down like Photoshop's layers:
 .pass-sub { color: var(--pewter); font-size: 11px; }                                 /* "4 tools" */
 .pass-row.is-muted .pass-name, .pass-row.is-muted .gx-slider { opacity: 0.45; }
 .pass-row.is-dragging { opacity: 0.3; }
-.pass-drop { height: 2px; border-radius: 1px; background: var(--ice); box-shadow: 0 0 8px rgba(var(--ice-rgb), 0.65); }
+.pass-drop { height: 2px; border-radius: 1px; background: var(--orange); box-shadow: 0 0 8px rgba(var(--orange-rgb), 0.65); }
 ```
 
 The opacity control is the widget slider, compact and unlabelled:
@@ -646,7 +648,7 @@ scrolled sideways), its head sticky at the top like the column heads. Each pass 
 tall as its row of chips: 52 px, 4 px apart, a well with the `--r-unit` radius; a grid of two
 22 px lines, eye · name · source · "…" (`.pass-eye`, `.pass-grab`, `.pass-src`, `.pass-more`),
 then `.pass-ctl`: the Opacity slider and the blend mode (a quiet `UI.widgets.choice` select).
-The active card (`.is-on`) is raised (`--raised-2`, `--lift`) with a 2 px ice edge. The column
+The active card (`.is-on`) is raised (`--raised-2`, `--lift`) with a 2 px orange edge. The column
 is 280 px (264 at 1279 px and below), 44 px more with the "Baked" tag (`.has-bake`, so it
 never squeezes Strength), the same for one pass and a stack: nothing slides. `.pass-hint` is
 the dashed "+ stack a pass" on the simple card's second line, `.pass-bake` the amber "Baked"
@@ -662,13 +664,13 @@ rows):
 .lut-tile { position: relative; display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 4px 4px 6px;
   border: 1px solid var(--edge-soft); border-radius: 10px; background: var(--card); box-shadow: inset 0 1px 0 var(--bevel); cursor: pointer; }
 .lut-tile:hover { border-color: var(--hover-edge); }
-.lut-tile.is-on { border-color: rgba(var(--ice-rgb), 0.55); background: rgba(var(--ice-rgb), 0.07); }
+.lut-tile.is-on { border-color: rgba(var(--orange-rgb), 0.55); background: rgba(var(--orange-rgb), 0.07); }
 .lut-preview { height: 52px; overflow: hidden; border-radius: 6px; background: var(--well); }   /* a thumbnail canvas or a ramp; 46px in short windows */
 .lut-name { overflow: hidden; color: var(--silver); font-size: 12px; font-weight: 560; font-stretch: 84%;   /* every built-in name fits */
   text-overflow: ellipsis; white-space: nowrap; }                                            /* a camera tile's name: 100%, two lines */
 .lut-meta { padding: 0 2px; color: var(--pewter); font-family: var(--mono); font-size: 10.5px; } /* "33³" */
 .lut-tile.is-on .lut-meta { color: var(--text-2); }                                          /* pewter is below 4.5:1 on the tint */
-.lut-tag { padding: 1px 6px; border-radius: var(--r-chip); background: var(--ice-dim); color: var(--ice);
+.lut-tag { padding: 1px 6px; border-radius: var(--r-chip); background: var(--orange-dim); color: var(--orange);
   font-size: 10.5px; font-weight: 560; }                                                     /* "Built-in" */
 ```
 
@@ -705,23 +707,25 @@ rows of 52 px under a 22 px heads' row, 4 px apart (`--rows`, set by 70-chain), 
 `fit-content` wide but at least the footer's width, so chips shrink toward their minimum
 before it scrolls. `.chain-headband` and the `.col-head`s stick to the top, opaque. A cell
 (`.zone`) is a well, 3 px padding around 44 px chips; `.lane` behind a row is tinted with an
-ice hairline for the active pass (`.is-on`); `.zone.is-muted` dims a hidden pass's chips.
+orange hairline for the active pass (`.is-on`); `.zone.is-muted` dims a hidden pass's chips.
 Counts and the "+ drop a tool" hints are pewter; an empty cell's hint is at least 72 px wide
 (40 px on windows 1279 px wide or less, where hints show only their "+" and a stage no pass
 uses shows only its icon in the heads); outside the active row a hint has no dashes until
 hovered. Chips are at least 118 px wide (112 px at 1279 px and below), the name at
 `font-stretch: 88%`, and `.chip-text` has `width: 0` so a long summary never holds the other
-chips of its column wider. `.chain-resize` is the handle on the footer's top edge (an ice line
+chips of its column wider. `.chain-resize` is the handle on the footer's top edge (an orange line
 on hover, while resizing and when focused). `.chain-vh` (visually hidden, still read aloud)
 lives in the Chain section.
 
 ### Brand
 
-- Wordmark `Chimera<span class="brand-fx">FX</span>`: "Chimera" silver, "FX" ice, Archivo
+- Wordmark `Chimera<span class="brand-fx">FX</span>`: "Chimera" silver, "FX" orange, Archivo
   16/600/125 %, then the version (`#brand-ver`, 11px pewter, filled from `ChimeraFX.VERSION`).
-- The mark: the Chimera family's 18 × 14 dot grid (three triangles) with the ChimeraFX node,
-  split-tone: two ice dots over two amber ones. `UI.dom.MARK_ROWS` holds the rows
-  (`#` triangle, `c` cool, `w` warm, `.` empty); `UI.dom.markSvg({ className, width, height,
+- The mark: the Chimera family's 18 × 14 dot grid (Chimera's 8-bit block icon of three
+  triangles, on an LED panel) with the ChimeraFX node lit between their tips: 2 × 2 dots of
+  orange `#fc8c45` with a glow, where ChimeraLink lights its node ice. (Before 0.2.7 the node
+  was split-tone, ice over amber.) `UI.dom.MARK_ROWS` holds the rows
+  (`#` triangle, `o` node, `.` empty); `UI.dom.markSvg({ className, width, height,
   dim })` returns the SVG markup (36 × 28 by default: 2 px a block, whole pixels at 1× and 2×;
   `dim: true` gives the unlit look for empty states). It paints with `#cfx-lit` (the light
   from the top left) and `#cfx-glow`, defined once in the `<svg class="sprite">` at the top
@@ -729,11 +733,14 @@ lives in the Chain section.
   paint nothing). 90-app fills `#brand-mark` at boot.
 - Narrow windows: below 1440 px the version goes, at 1180 px and below the word goes and the
   mark stays, so the look name keeps its room.
-- Icons: `node scripts/icons.mjs` draws `photoshop/icons/*.png` from the same rows
+- Icons: `node scripts/icons.mjs` draws `photoshop/icons/*.png` and the README's app icon
+  (`docs/images/icon.png`, the tile on Apple's icon grid with its shadow) from the same rows
   (`MARK_ROWS` there must equal `UI.dom.MARK_ROWS`; tests check both copies and the PNGs).
+  The Photopea bookmark page (`photopea/bookmark.html`) holds the mark inline, as
+  `markSvg({ className: 'mark', width: 54, height: 42 })` writes it (a test compares them).
 - The Photoshop panel (`photoshop/index.html`) uses Photoshop's font and theme colours
-  (`--uxp-host-*`); its brand is two flex siblings, "FX" ice on the dark themes and a deep
-  ice on the light ones (`prefers-color-scheme`). `photoshop/lib/studio.js` `STUDIO_BG` and
+  (`--uxp-host-*`); its brand is two flex siblings, "FX" orange on the dark themes and a deep
+  orange on the light ones (`prefers-color-scheme`). `photoshop/lib/studio.js` `STUDIO_BG` and
   the panel's `.cfx-studio-*` backgrounds equal the page's `--bg`, so the Studio window never
   flashes another colour.
 
@@ -750,9 +757,9 @@ the `.ccx`. Glyphs Archivo lacks (⌘ ⇧ in menu hints) fall back to the system
 
 - Plain CSS for Chromium and WKWebView (Safari 16): no nesting, no `:has()`, no
   `color-mix()`; top/left/right/bottom instead of `inset`.
-- New colours come from the tokens; no new accent hues (the old orange and teal are gone
-  and a test keeps them out). Text people read is pewter or brighter, never lead (see "Meta
-  text is pewter" above).
+- New colours come from the tokens; no new accent hues (the pre-Chimera orange and teal, and
+  the ice ChimeraFX had from ChimeraLink until 0.2.7, are gone, and a test keeps them out).
+  Text people read is pewter or brighter, never lead (see "Meta text is pewter" above).
 - A side panel's children are 1 px narrower than its column (`calc(var(--left-w) - 1px)`,
   `calc(var(--right-w) - 1px)`): the panel's border sits inside the column, so nothing in it
   scrolls sideways or gets clipped.
@@ -1074,7 +1081,7 @@ strength 1).
   picked (move it, or pick elsewhere). The keyboard still edits it.
 - `dropper({ title, text, onClick })` → `{ el, setValue(on), setActive(on), isActive(),
   setDisabled(d), destroy() }` — an eyedropper button (a 20 px icon, or labelled with `text`);
-  ice while active. Put it inside a `.gx-w`.
+  orange while active. Put it inside a `.gx-w`.
 - `colorChip({ value, title, onClick(el) })` → `{ el, setValue(hex), getValue(), setExpanded(on),
   setDisabled(d), destroy() }` — a small (20 px) swatch button that opens a popover.
   `hueChipColor(hue, amount)` → the color a hue chip shows.

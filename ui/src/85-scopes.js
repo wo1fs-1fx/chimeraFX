@@ -107,12 +107,12 @@
 .gx-scope-zoom { position: absolute; right: 5px; bottom: 5px; display: none; min-width: 26px; height: 17px; padding: 0 5px; border: 1px solid var(--gx-border, #30353a); border-radius: 5px; outline: none; background: rgba(21, 24, 26, 0.85); color: var(--gx-muted, #8f969d); font: inherit; font-size: 10px; font-weight: 600; line-height: 15px; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 0.12s, border-color 0.12s; }
 .gx-scope[data-mode="vectorscope"] > .gx-scope-zoom { display: block; }
 .gx-scope-zoom:hover { border-color: var(--gx-border-hi, #383e45); color: var(--gx-text, #dadde0); }
-.gx-scope-zoom:focus-visible { border-color: var(--gx-accent, #93d4ee); }
+.gx-scope-zoom:focus-visible { border-color: var(--gx-accent, #ff964f); }
 .gx-scope-tabs { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--gx-border-soft, #292d32); border-radius: 8px; background: var(--gx-field, #15181a); }
 .gx-scope-tab { flex: 1 1 0; min-width: 0; height: 20px; margin: 0; padding: 0 4px; overflow: hidden; border: 0; border-radius: 6px; outline: none; background: transparent; color: var(--gx-muted, #8f969d); font: inherit; font-size: 11px; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; transition: background-color 0.12s, color 0.12s, box-shadow 0.12s; }
 .gx-scope-tab:hover { color: var(--gx-text, #dadde0); }
 .gx-scope-tab.is-on { background: var(--gx-raised, #262a2f); color: var(--gx-text, #dadde0); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.5); }
-.gx-scope-tab:focus-visible { box-shadow: inset 0 0 0 2px rgba(147, 212, 238, 0.7); }
+.gx-scope-tab:focus-visible { box-shadow: inset 0 0 0 2px rgba(255, 150, 79, 0.7); }
 `/*gx-css:end*/;
 
   var stylesDone = false;

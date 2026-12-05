@@ -5,7 +5,7 @@
   <style>
     /* The ChimeraFX panel follows Photoshop's own theme (the --uxp-host-* colours) and font:
        no web font here. The brand is two flex siblings ("Chimera" in the host text colour,
-       "FX" in ice on the dark themes), not mixed inline styling, which UXP draws unreliably. */
+       "FX" in orange on the dark themes), not mixed inline styling, which UXP draws unreliably. */
     body { margin: 0; padding: 12px 12px 10px; color: var(--uxp-host-text-color, #ddd); font-size: 12px; }
     .head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .brand { display: flex; flex-direction: row; align-items: center; }
@@ -23,13 +23,13 @@
     .recent { display: flex; flex-direction: column; }
     .recent-item { margin-bottom: 4px; }
     .status { font-size: 11px; margin-top: 12px; color: var(--uxp-host-text-color-secondary, #8f969d); }
-    /* Ice and brick (the Studio's accent and error colours) on the dark themes, where they
+    /* Orange and brick (the Studio's accent and error colours) on the dark themes, where they
        read; deep versions of them on the medium and light themes. */
-    .brand-fx, .status.ok { color: #93d4ee; }
-    .status.error { color: #e8846f; }
-    @media (prefers-color-scheme: medium) { .brand-fx { color: #1d5a74; } .status.ok { color: #174a60; } .status.error { color: #8f2f1f; } }
-    @media (prefers-color-scheme: light) { .brand-fx { color: #1d5a74; } .status.ok { color: #174a60; } .status.error { color: #8f2f1f; } }
-    @media (prefers-color-scheme: lightest) { .brand-fx { color: #1d5a74; } .status.ok { color: #174a60; } .status.error { color: #8f2f1f; } }
+    .brand-fx, .status.ok { color: #ff964f; }
+    .status.error { color: #ec7b76; }
+    @media (prefers-color-scheme: medium) { .brand-fx { color: #893a0d; } .status.ok { color: #762f06; } .status.error { color: #972334; } }
+    @media (prefers-color-scheme: light) { .brand-fx { color: #893a0d; } .status.ok { color: #762f06; } .status.error { color: #972334; } }
+    @media (prefers-color-scheme: lightest) { .brand-fx { color: #893a0d; } .status.ok { color: #762f06; } .status.error { color: #972334; } }
     /* The Studio window: the Studio page's background (lib/studio.js STUDIO_BG), so it never flashes. */
     .cfx-studio-dialog { display: block; width: 100%; height: 100%; padding: 0; margin: 0; border: none; overflow: hidden; background-color: #1b1e21; }
     .cfx-studio-view { display: block; width: 100%; height: 100%; border: 0; background-color: #1b1e21; }

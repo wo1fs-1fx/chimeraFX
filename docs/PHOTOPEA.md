@@ -70,10 +70,16 @@ nothing in it is touched), `--name <name>`, `--size <w>x<h>` (panel size, defaul
 address out from where it is served.
 
 **The published copy.** This project's Studio is hosted at
-<https://wo1fs-1fx.github.io/chimerafx/> from the public repository `wo1fs-1fx/chimerafx`
-(GitHub Pages, branch `main`, root). `dist/web` is that repository's clone; its commits use
+<https://wo1fs-1fx.github.io/chimeraFX/> from the `gh-pages` branch of this project's public
+repository, `wo1fs-1fx/chimeraFX` (GitHub Pages, branch `gh-pages`, root; the source is on
+`main`). `dist/web` is a clone of the repository with `gh-pages` checked out; its commits use
 the account's GitHub noreply address. The bookmark page is
-<https://wo1fs-1fx.github.io/chimerafx/photopea.html>.
+<https://wo1fs-1fx.github.io/chimeraFX/photopea.html>. To update it:
+`npm run photopea -- https://wo1fs-1fx.github.io/chimeraFX/`, then commit and push from
+`dist/web` as above. The repository was called `chimerafx` until 2026-12-05, and a GitHub
+Pages address follows the repository's name, letter case included: the old address,
+`https://wo1fs-1fx.github.io/chimerafx/`, stopped working with the rename, so a Photopea set
+up from it needs ChimeraFX added again from the new bookmark page.
 
 ### 2. Add ChimeraFX to Photopea
 
@@ -334,7 +340,7 @@ On 2026-12-04, with Photopea's build of 2026-12-03, through `photopea/harness.ht
 
 ### In Photopea's own plugin panel
 
-On 2026-12-04, with the Studio hosted at <https://wo1fs-1fx.github.io/chimerafx/> and
+On 2026-12-04, with the Studio hosted at `https://wo1fs-1fx.github.io/chimerafx/` (the address before the rename) and
 Photopea opened through the bookmark link (Chromium, the Claude app's browser pane; the test
 image was a generated 800 × 512 sunset with colour patches and a grey ramp, opened with the
 link's `files` and resized by its `script`):

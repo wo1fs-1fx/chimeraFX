@@ -56,7 +56,7 @@ resource 'PiPL' (16000) {
 			0
 		},
 		AE_Effect_Support_URL {
-			"https://wo1fs-1fx.github.io/chimerafx/"
+			"https://github.com/wo1fs-1fx/chimeraFX"
 		}
 	}
 };

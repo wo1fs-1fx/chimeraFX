@@ -345,10 +345,11 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 
   // ---------------------------------------------------------------------------
   // The ChimeraFX mark — the Chimera family's 18 x 14 dot grid (three triangles)
-  // with the ChimeraFX node: split-tone, ice over amber. Data only; nothing touches
-  // the DOM here. scripts/icons.mjs draws the plugin and panel icons from the same
-  // rows (tests/ui-static.test.mjs checks that the two copies match).
-  //   '#' triangle dot · 'c' cool node dot · 'w' warm node dot · '.' empty
+  // with the ChimeraFX node lit between their tips: 2 x 2 dots of orange, like
+  // ChimeraLink's ice node. Data only; nothing touches the DOM here.
+  // scripts/icons.mjs draws the plugin and panel icons from the same rows
+  // (tests/ui-static.test.mjs checks that the two copies match).
+  //   '#' triangle dot · 'o' node dot · '.' empty
   // markSvg() paints with the gradient #cfx-lit and the filter #cfx-glow, defined
   // once in the <svg class="sprite"> at the top of ui/index.html.
   // ---------------------------------------------------------------------------
@@ -361,14 +362,14 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     '.......####.......',
     '.##.....##.....##.',
     '#####........#####',
-    '######..cc..######',
-    '#######.ww.#######',
+    '######..oo..######',
+    '#######.oo.#######',
     '#######....#######',
     '######......######',
     '#####........#####',
     '.##............##.'
   ]);
-  var MARK_INK = { lit: { '#': 'url(#cfx-lit)', c: '#8ecde6', w: '#e2b062' }, dim: { '#': '#4a5057', c: '#30353b', w: '#30353b' } };
+  var MARK_INK = { lit: { '#': 'url(#cfx-lit)', o: '#fc8c45' }, dim: { '#': '#4a5057', o: '#30353b' } };
 
   /**
    * markSvg({ className, width, height, dim }) -> SVG markup string of the mark
@@ -378,7 +379,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   D.markSvg = function (o) {
     o = o || {};
     var ink = o.dim ? MARK_INK.dim : MARK_INK.lit;
-    var dots = { '#': [], c: [], w: [] };
+    var dots = { '#': [], o: [] };
     D.MARK_ROWS.forEach(function (row, y) {
       for (var x = 0; x < row.length; x++) {
         var k = row.charAt(x);
@@ -389,7 +390,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     });
     return '<svg xmlns="' + SVGNS + '" class="' + (o.className || 'cfx-mark') + '" viewBox="0 0 18 14" width="' + (o.width || 36) +
       '" height="' + (o.height || 28) + '" aria-hidden="true" focusable="false">' +
-      ['#', 'c', 'w'].map(function (k) { return '<g fill="' + ink[k] + '">' + dots[k].join('') + '</g>'; }).join('') + '</svg>';
+      ['#', 'o'].map(function (k) { return '<g fill="' + ink[k] + '">' + dots[k].join('') + '</g>'; }).join('') + '</svg>';
   };
 
   // ---------------------------------------------------------------------------

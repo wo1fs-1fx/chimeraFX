@@ -2,8 +2,8 @@
  * ChimeraFX Studio — styles.
  *
  * The Chimera look (docs/UI.md, "Style guide"): machined graphite, brushed silver and a
- * single ice accent, set in Archivo. Dark only. Plain CSS: no nesting, no :has(), no
- * color-mix() (translucent accents are rgba(var(--ice-rgb), a)), so it runs in
+ * single orange accent, set in Archivo. Dark only. Plain CSS: no nesting, no :has(), no
+ * color-mix() (translucent accents are rgba(var(--orange-rgb), a)), so it runs in
  * Chromium and WKWebView (Safari 16+). Widgets and scopes ship their own gx- prefixed
  * styles (50-widgets.js / 85-scopes.js, readable copy in widgets.css); this file styles
  * the app shell and the containers around them.
@@ -43,13 +43,13 @@
   --silver: #dadde0;     /* primary text */
   --pewter: #8f969d;     /* secondary text (meta, counts, hints), idle controls */
   --lead: #636a71;       /* placeholders, off and disabled states, non-text only: never meta text */
-  --ice: #93d4ee;        /* the only accent: selected, focus, live, modified, done */
-  --ice-rgb: 147, 212, 238;
-  --ice-dim: rgba(147, 212, 238, 0.16);
+  --orange: #ff964f;     /* the only accent: selected, focus, live, modified, done */
+  --orange-rgb: 255, 150, 79;
+  --orange-dim: rgba(255, 150, 79, 0.16);
   --amber: #e2b062;      /* waiting, attention, held, disabled-but-kept */
   --amber-rgb: 226, 176, 98;
-  --brick: #dc7462;      /* failed, invalid, destructive */
-  --brick-rgb: 220, 116, 98;
+  --brick: #e36b67;      /* failed, invalid, destructive */
+  --brick-rgb: 227, 107, 103;
 
   /* Component surfaces */
   --ctl: #2a2f34;            /* secondary button */
@@ -60,7 +60,7 @@
   --toast-edge: #3c434a;
   --hover-edge: #3a4249;     /* a card under the pointer or a drag */
   --dash: #343a40;           /* empty boxes, drop hints */
-  --focus-edge: #6f8f9c;     /* a focused field's border (with the --ice-dim halo) */
+  --focus-edge: #a5806b;     /* a focused field's border (with the --orange-dim halo) */
   --card: linear-gradient(180deg, #23272b, #1f2226);
   --sheet: linear-gradient(180deg, #25292e, #1f2226); /* dialogs, notices (over --raised) */
   --silver-btn: linear-gradient(180deg, #eef0f2, #bcc1c6);
@@ -68,7 +68,7 @@
   --silver-fill: linear-gradient(90deg, #8a9096, #dadde0); /* progress */
   --lift: inset 0 1px 0 var(--bevel), 0 1px 2px rgba(0, 0, 0, 0.5); /* the on pill */
   --sunk: inset 0 1px 2px rgba(0, 0, 0, 0.4);  /* fields */
-  --ring: inset 0 0 0 2px rgba(147, 212, 238, 0.7); /* focus inside clipping containers */
+  --ring: inset 0 0 0 2px rgba(255, 150, 79, 0.7); /* focus inside clipping containers */
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
   --shadow-toast: 0 10px 30px rgba(0, 0, 0, 0.5);
   --shadow-dialog: 0 30px 80px rgba(0, 0, 0, 0.6);
@@ -87,17 +87,17 @@
   --text-2: #b5babf;     /* labels: between silver and pewter */
   --muted: var(--pewter);
   --faint: var(--lead);
-  --accent: var(--ice);
-  --accent-2: var(--ice);
-  --accent-dim: var(--ice-dim);
-  --teal: var(--ice);
-  --teal-dim: var(--ice-dim);
+  --accent: var(--orange);
+  --accent-2: var(--orange);
+  --accent-dim: var(--orange-dim);
+  --teal: var(--orange);
+  --teal-dim: var(--orange-dim);
   --danger: var(--brick);
   --warn: var(--amber);
-  --ok: var(--ice);
+  --ok: var(--orange);
 
   /* Stage hues: they name the stages (zone icons, chip icons, stage dots), not states. */
-  --st-subject: #ffb35c;
+  --st-subject: #f0c45e;
   --st-matte: #9ccf7f;
   --st-lens: #62b7ff;
   --st-camera: #b897ff;
@@ -141,8 +141,8 @@ button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
 button { -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 :focus { outline: none; }
-:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
-::selection { background: rgba(var(--ice-rgb), 0.28); }
+:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+::selection { background: rgba(var(--orange-rgb), 0.28); }
 
 .muted { color: var(--muted); }
 .mono { font-family: var(--mono); font-size: 0.95em; letter-spacing: 0; }
@@ -210,7 +210,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .btn:hover { background: var(--ctl-hover); }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.45; cursor: default; pointer-events: none; transform: none; }
-.btn:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+.btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .btn.is-open { border-color: var(--hover-edge); background: var(--ctl-hover); }
 /* The one primary action: brushed silver with dark text. */
 .btn-primary {
@@ -250,7 +250,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .icon-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--silver); }
 .icon-btn:active { background: rgba(255, 255, 255, 0.03); }
 .icon-btn:disabled { opacity: 0.35; cursor: default; background: transparent; color: var(--pewter); }
-.icon-btn:focus-visible { outline: 2px solid var(--ice); outline-offset: 0; }
+.icon-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 0; }
 .icon-btn[aria-pressed="true"] { color: var(--text-2); }
 .icon-btn.is-danger:hover { background: rgba(var(--brick-rgb), 0.14); color: var(--brick); }
 .icon-btn-sm { width: 22px; height: 22px; border-radius: var(--r-chip); }
@@ -271,7 +271,7 @@ button { -webkit-tap-highlight-color: transparent; }
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .field:hover { border-color: var(--ctl-edge); }
-.field:focus { border-color: var(--focus-edge); box-shadow: 0 0 0 3px var(--ice-dim); }
+.field:focus { border-color: var(--focus-edge); box-shadow: 0 0 0 3px var(--orange-dim); }
 .field::placeholder { color: var(--lead); }
 select.field, .stage-select {
   -webkit-appearance: none;
@@ -382,7 +382,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: background-color 0.15s;
 }
 .look-name:hover { background: rgba(255, 255, 255, 0.05); }
-.look-name:focus-visible { outline: 2px solid var(--ice); outline-offset: 0; }
+.look-name:focus-visible { outline: 2px solid var(--orange); outline-offset: 0; }
 .look-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .look-name-edit { flex: none; color: var(--lead); transition: color 0.15s; }
 .look-name:hover .look-name-edit, .look-name:focus-visible .look-name-edit { color: var(--pewter); }
@@ -405,23 +405,23 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 /* Host status (Rendering…, applying): Chimera's bar status, no pill. */
 .status-pill { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 300px; margin-right: 8px; color: var(--pewter); font-size: 12.5px; white-space: nowrap; }
 .status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.status-spin { display: none; color: var(--ice); }
+.status-spin { display: none; color: var(--orange); }
 .status-pill.is-busy .status-spin { display: inline-flex; animation: gx-app-spin 0.9s linear infinite; }
 
-#btn-scopes.is-on { color: var(--ice); }
-/* Photoshop: "Passes as separate layers" for Apply. On: ice, like Scopes. A 32-bit document
+#btn-scopes.is-on { color: var(--orange); }
+/* Photoshop: "Passes as separate layers" for Apply. On: orange, like Scopes. A 32-bit document
    can't take it: dimmed, but still hoverable, so its tooltip says why. */
-#btn-pass-layers.is-on { color: var(--ice); }
+#btn-pass-layers.is-on { color: var(--orange); }
 #btn-pass-layers[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 
 /* ===== Brand ===== */
-/* "Chimera" in silver, "FX" in ice, the dot mark (UI.dom.markSvg, filled at boot) and
+/* "Chimera" in silver, "FX" in orange, the dot mark (UI.dom.markSvg, filled at boot) and
    the version. Narrow windows drop the version, then the word (Responsive). */
 .brand { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; padding-right: 4px; }
 .brand-mark { display: flex; flex: none; width: 36px; height: 28px; }
 .brand-mark-svg { display: block; width: 36px; height: 28px; overflow: visible; }
 .brand-name { color: var(--silver); font-size: 16px; font-weight: 600; font-stretch: 125%; letter-spacing: 0.01em; line-height: 1.5; white-space: nowrap; }
-.brand-fx { color: var(--ice); }
+.brand-fx { color: var(--orange); }
 .brand-ver { align-self: flex-end; margin: 0 0 3px -4px; color: var(--pewter); font-size: 11px; line-height: 1.5; white-space: nowrap; }
 .brand-ver:empty { display: none; }
 
@@ -520,7 +520,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .preset-section > .preset-grid { padding-top: 4px; } /* the first row's focus ring clears the sticky head */
 .preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-bottom: 8px; }
 /* A saved look: Chimera's row card holding the thumbnail; the current look takes the
-   selected-choice state (ice edge and tint). */
+   selected-choice state (orange edge and tint). */
 .preset {
   position: relative;
   display: flex;
@@ -537,14 +537,14 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: border-color 0.15s, background-color 0.15s, opacity 0.15s;
 }
 .preset:hover { border-color: var(--hover-edge); }
-.preset:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
-.preset.is-current { border-color: rgba(var(--ice-rgb), 0.55); background: rgba(var(--ice-rgb), 0.07); }
+.preset:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.preset.is-current { border-color: rgba(var(--orange-rgb), 0.55); background: rgba(var(--orange-rgb), 0.07); }
 .preset.is-drag-source { opacity: 0.45; }
-/* Just saved, duplicated, moved or imported: a short ice glow. */
+/* Just saved, duplicated, moved or imported: a short orange glow. */
 .preset.is-new { animation: gx-app-look-new 1.5s var(--ease) 1; }
 @keyframes gx-app-look-new {
-  0%, 35% { border-color: rgba(var(--ice-rgb), 0.75); box-shadow: inset 0 1px 0 var(--bevel), 0 0 0 3px rgba(var(--ice-rgb), 0.28); }
-  100% { box-shadow: inset 0 1px 0 var(--bevel), 0 0 0 3px rgba(var(--ice-rgb), 0); }
+  0%, 35% { border-color: rgba(var(--orange-rgb), 0.75); box-shadow: inset 0 1px 0 var(--bevel), 0 0 0 3px rgba(var(--orange-rgb), 0.28); }
+  100% { box-shadow: inset 0 1px 0 var(--bevel), 0 0 0 3px rgba(var(--orange-rgb), 0); }
 }
 .preset-thumb {
   position: relative;
@@ -623,7 +623,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 .presets-state p { margin: 0; }
 .presets-state-icon { display: inline-flex; color: var(--lead); }
-.presets-state-icon.is-spinning { color: var(--ice); animation: gx-app-spin 0.9s linear infinite; }
+.presets-state-icon.is-spinning { color: var(--orange); animation: gx-app-spin 0.9s linear infinite; }
 .presets-state.is-failed .presets-state-icon { color: var(--brick); }
 .presets-nohits { display: flex; flex-direction: column; align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .presets-nohits p { margin: 0; }
@@ -690,7 +690,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .viewer.is-panning .viewer-canvas { cursor: grabbing; }
 .viewer-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; }
 
-/* Before/After split: white line and knob (they sit on the image); ice only on hover/focus. */
+/* Before/After split: white line and knob (they sit on the image); orange only on hover/focus. */
 .split-divider { position: absolute; top: 0; bottom: 0; left: -12px; display: none; width: 24px; outline: none; cursor: ew-resize; pointer-events: auto; touch-action: none; }
 .viewer.is-split .split-divider { display: block; }
 .split-line { position: absolute; top: 0; bottom: 0; left: 11.5px; width: 1px; background: rgba(255, 255, 255, 0.82); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.45), 0 0 10px rgba(0, 0, 0, 0.4); }
@@ -712,8 +712,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: border-color 0.15s, background-color 0.15s, transform 0.15s var(--ease);
 }
 .split-knob .ic { margin: 0 -3px; }
-.split-divider:hover .split-knob, .viewer.is-wiping .split-knob { border-color: var(--ice); transform: scale(1.06); }
-.split-divider:focus-visible .split-knob { border-color: var(--ice); box-shadow: 0 0 0 3px rgba(var(--ice-rgb), 0.55); }
+.split-divider:hover .split-knob, .viewer.is-wiping .split-knob { border-color: var(--orange); transform: scale(1.06); }
+.split-divider:focus-visible .split-knob { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(var(--orange-rgb), 0.55); }
 .split-label {
   position: absolute;
   top: 12px;
@@ -744,7 +744,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transform: translateX(-50%);
 }
 
-/* On-image point handles: white rings with a dark halo; ice when picked up. */
+/* On-image point handles: white rings with a dark halo; orange when picked up. */
 .pt-handles { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
 .pt-handle {
   position: absolute;
@@ -786,8 +786,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   pointer-events: none;
   transition: opacity 0.15s;
 }
-.pt-handle:hover .pt-ring, .pt-handle.is-dragging .pt-ring { border-color: var(--ice); transform: scale(1.12); }
-.pt-handle:focus-visible .pt-ring { border-color: var(--ice); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(var(--ice-rgb), 0.55); }
+.pt-handle:hover .pt-ring, .pt-handle.is-dragging .pt-ring { border-color: var(--orange); transform: scale(1.12); }
+.pt-handle:focus-visible .pt-ring { border-color: var(--orange); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(var(--orange-rgb), 0.55); }
 .pt-handle:hover .pt-label, .pt-handle.is-dragging .pt-label, .pt-handle:focus-visible .pt-label { opacity: 1; }
 .pt-handle.is-disabled { opacity: 0.5; }
 .viewer.is-dragging-point .pt-handle:not(.is-dragging) { opacity: 0.4; }
@@ -811,7 +811,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .viewer.has-image .viewer-hud { display: flex; }
 .hud-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--lead); }
 .hud-time { color: var(--text-2); }
-.viewer-hud.is-draft .hud-time { color: var(--ice); }
+.viewer-hud.is-draft .hud-time { color: var(--orange); }
 .viewer-hud.is-slow .hud-time { color: var(--amber); }
 
 /* Loading: Chimera's notice card. */
@@ -830,7 +830,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   background-image: var(--sheet);
   box-shadow: inset 0 1px 0 var(--bevel), var(--shadow-dialog);
 }
-.loading-spinner { color: var(--ice); animation: gx-app-spin 0.9s linear infinite; }
+.loading-spinner { color: var(--orange); animation: gx-app-spin 0.9s linear infinite; }
 .loading-text { color: var(--pewter); font-size: 12.5px; }
 .loading-bar { width: 200px; height: 6px; overflow: hidden; border: 1px solid var(--edge-soft); border-radius: 3px; background: var(--well); }
 .loading-bar-fill { width: 100%; height: 100%; background: var(--silver-fill); transform: scaleX(0); transform-origin: left center; transition: transform 0.15s linear; }
@@ -880,7 +880,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   gap: 9px;
   max-width: calc(100% - 24px);
   padding: 5px 12px;
-  border: 1px solid rgba(var(--ice-rgb), 0.35);
+  border: 1px solid rgba(var(--orange-rgb), 0.35);
   border-radius: var(--r-chip);
   background: rgba(10, 12, 14, 0.84);
   box-shadow: var(--shadow-toast);
@@ -890,7 +890,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transform: translateX(-50%);
   pointer-events: none;
 }
-.eyedrop-title { min-width: 0; overflow: hidden; color: var(--ice); font-weight: 600; text-overflow: ellipsis; }
+.eyedrop-title { min-width: 0; overflow: hidden; color: var(--orange); font-weight: 600; text-overflow: ellipsis; }
 .eyedrop-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .eyedrop-count { flex: none; color: var(--text-2); }
 .eyedrop-count:empty { display: none; }
@@ -951,7 +951,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 .lib-item:hover { border-color: var(--edge-soft); background: rgba(255, 255, 255, 0.03); }
 .lib-item:focus-visible { box-shadow: var(--ring); }
-.lib-item:active { background: rgba(var(--ice-rgb), 0.08); }
+.lib-item:active { background: rgba(var(--orange-rgb), 0.08); }
 .lib-item.is-drag-source { opacity: 0.45; }
 .lib-icon {
   display: flex;
@@ -973,8 +973,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .lib-stages { display: flex; flex: none; gap: 2px; }
 .lib-stage { width: 12px; height: 15px; border-radius: 3px; color: #4a5057; font-size: 9.5px; font-weight: 600; line-height: 15px; text-align: center; }
 .lib-stage.is-on { background: rgba(255, 255, 255, 0.05); color: var(--pewter); }
-.lib-stage.is-default { background: var(--ice-dim); color: var(--ice); }
-.lib-kind { flex: none; width: 10px; color: var(--ice); font-size: 9.5px; font-weight: 700; text-align: center; }
+.lib-stage.is-default { background: var(--orange-dim); color: var(--orange); }
+.lib-kind { flex: none; width: 10px; color: var(--orange); font-size: 9.5px; font-weight: 700; text-align: center; }
 
 /* ===== Controls (Controls tab) ===== */
 .ctl-head { padding: 14px 12px 12px; border-bottom: 1px solid var(--edge-soft); }
@@ -1027,7 +1027,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
 }
 .stage-select:hover { border-color: var(--edge); background-color: var(--well); }
-.stage-select:focus-visible { border-color: var(--focus-edge); box-shadow: 0 0 0 2px var(--ice-dim); }
+.stage-select:focus-visible { border-color: var(--focus-edge); box-shadow: 0 0 0 2px var(--orange-dim); }
 .stage-label { color: var(--text-2); font-weight: 560; }
 .stage-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--lead); }
 .stage-dot.stage-subject { background: var(--st-subject); }
@@ -1086,7 +1086,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   cursor: pointer;
 }
 .more-toggle:hover { color: var(--silver); }
-.more-toggle:focus-visible { outline: 2px solid var(--ice); outline-offset: 0; color: var(--silver); }
+.more-toggle:focus-visible { outline: 2px solid var(--orange); outline-offset: 0; color: var(--silver); }
 .more-chev { display: flex; color: var(--lead); transition: transform 0.15s var(--ease); }
 .ctl-more.is-open .more-chev { transform: rotate(90deg); }
 .ctl-more-body { display: none; flex-direction: column; gap: 7px; padding-top: 4px; }
@@ -1133,8 +1133,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: border-color 0.15s, background-color 0.15s, color 0.15s;
 }
 .lut-pill:hover { border-color: var(--hover-edge); color: var(--silver); }
-.lut-pill.is-on { border-color: rgba(var(--ice-rgb), 0.55); background: rgba(var(--ice-rgb), 0.07); color: var(--silver); }
-.lut-pill:focus-visible { border-color: var(--focus-edge); box-shadow: 0 0 0 2px var(--ice-dim); }
+.lut-pill.is-on { border-color: rgba(var(--orange-rgb), 0.55); background: rgba(var(--orange-rgb), 0.07); color: var(--silver); }
+.lut-pill:focus-visible { border-color: var(--focus-edge); box-shadow: 0 0 0 2px var(--orange-dim); }
 .lut-scroll { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 10px 10px; }
 .lut-cat-head { padding: 9px 2px 6px; color: var(--pewter); font-size: 12px; font-weight: 600; font-stretch: 106%; }
 .lut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
@@ -1158,7 +1158,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 .lut-tile:hover { border-color: var(--hover-edge); }
 .lut-tile:focus-visible { box-shadow: var(--ring); }
-.lut-tile.is-on { border-color: rgba(var(--ice-rgb), 0.55); background: rgba(var(--ice-rgb), 0.07); }
+.lut-tile.is-on { border-color: rgba(var(--orange-rgb), 0.55); background: rgba(var(--orange-rgb), 0.07); }
 /* Camera log conversions have long names: a tile across the grid, the preview on the left. */
 .lut-tile.is-wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; }
 .lut-tile.is-wide .lut-preview { flex: none; width: 96px; height: 42px; }
@@ -1179,8 +1179,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .lut-name { max-width: 100%; overflow: hidden; color: var(--silver); font-size: 12px; font-weight: 560; font-stretch: 84%; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .lut-tile.is-wide .lut-name { display: -webkit-box; font-stretch: 100%; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .lut-meta { padding: 0 2px; color: var(--pewter); font-family: var(--mono); font-size: 10.5px; }
-.lut-tile.is-on .lut-meta { color: var(--text-2); } /* pewter is below 4.5:1 on the ice-tinted tile */
-.lut-tag { flex: none; padding: 1px 6px; border-radius: var(--r-chip); background: var(--ice-dim); color: var(--ice); font-size: 10.5px; font-weight: 560; line-height: 1.35; white-space: nowrap; }
+.lut-tile.is-on .lut-meta { color: var(--text-2); } /* pewter is below 4.5:1 on the orange-tinted tile */
+.lut-tag { flex: none; padding: 1px 6px; border-radius: var(--r-chip); background: var(--orange-dim); color: var(--orange); font-size: 10.5px; font-weight: 560; line-height: 1.35; white-space: nowrap; }
 .lut-tag[hidden] { display: none; }
 .lut-empty { margin-top: 10px; }
 .lut-detail { flex: none; padding: 9px 12px 11px; border-top: 1px solid var(--edge-soft); }
@@ -1247,8 +1247,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 /* ===== Native fallbacks (only when a widget factory is missing) ===== */
 .fb { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; color: var(--text-2); font-size: 11.5px; }
 .fb-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fb input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--ice); }
-.fb input[type="checkbox"] { accent-color: var(--ice); }
+.fb input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--orange); }
+.fb input[type="checkbox"] { accent-color: var(--orange); }
 .fb-num { width: 70px; height: 22px; }
 .fb-pair { grid-template-columns: minmax(0, 1fr) auto 60px auto 60px; }
 .fb-k { color: var(--lead); font-size: 10.5px; }
@@ -1314,11 +1314,11 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .zone-label { color: var(--text-2); }
 .zone-count { color: var(--pewter); font-weight: 520; }
 .zone-count:empty { display: none; }
-/* A row: behind its cells, .lane (a click there makes the pass active), tinted with an ice
+/* A row: behind its cells, .lane (a click there makes the pass active), tinted with an orange
    hairline for the active pass and a little lighter under the pointer. */
 .lane { grid-column: 2 / -1; margin: -3px -4px -3px 0; border-radius: 15px; cursor: pointer; transition: background-color 0.15s, box-shadow 0.15s; }
 .lane:hover { background: rgba(255, 255, 255, 0.02); }
-.lane.is-on { background: rgba(var(--ice-rgb), 0.055); box-shadow: inset 0 0 0 1px rgba(var(--ice-rgb), 0.16); }
+.lane.is-on { background: rgba(var(--orange-rgb), 0.055); box-shadow: inset 0 0 0 1px rgba(var(--orange-rgb), 0.16); }
 /* A cell: Chimera's well. No explicit min-width: the automatic minimum keeps a stage column at
    least as wide as its chips at their 118 px minimum, so a long row scrolls instead of chips
    sliding under the next cell. Empty cells get their width from .zone-hint. */
@@ -1392,11 +1392,11 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   .zone.is-empty:not(.zone-any) .zone-hint-text { display: none; }
 }
 /* The handle on the footer's top edge (a separator): drag to resize, double-click (or Enter)
-   for the automatic height; an ice line under the pointer, while resizing and when focused. */
+   for the automatic height; an orange line under the pointer, while resizing and when focused. */
 .chain-resize { position: absolute; top: -5px; left: 0; right: 0; z-index: 6; height: 9px; outline: none; cursor: row-resize; touch-action: none; }
 .chain-resize::after { content: ""; position: absolute; top: 3px; left: 0; right: 0; height: 2px; background: transparent; transition: background-color 0.15s; }
-.chain-resize:hover::after, .chain.is-resizing .chain-resize::after { background: rgba(var(--ice-rgb), 0.55); }
-.chain-resize:focus-visible::after { background: var(--ice); }
+.chain-resize:hover::after, .chain.is-resizing .chain-resize::after { background: rgba(var(--orange-rgb), 0.55); }
+.chain-resize:focus-visible::after { background: var(--orange); }
 .chain.is-resizing { -webkit-user-select: none; user-select: none; }
 
 /* ===== Chain: Top zone ===== */
@@ -1408,7 +1408,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
    44 px rows as the well holds, --top-rows, and the columns its chips need, --top-cols, both set
    by 70-chain; one row in a one-pass footer, so it reads left to right there);
    the column is at most 34% of the footer wide and scrolls inside beyond that (keep min-width
-   auto: at 0 the zone would collapse). Its hue is rose: the one the other stages don't use (ice
+   auto: at 0 the zone would collapse). Its hue is rose: the one the other stages don't use (orange
    means selected), its tint over the well. */
 .zone[data-stage="top"] { --st: var(--st-top); }
 .zone-sep { flex: none; align-self: stretch; width: 1px; margin: 32px 0 8px; background: var(--edge); }
@@ -1451,7 +1451,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .zone-any .zone-list::-webkit-scrollbar { height: 4px; }
 .zone-any .chip { min-width: 0; }
 .zone-tag { flex: none; padding: 0 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.05); color: var(--pewter); font-size: 10.5px; font-weight: 560; line-height: 16px; }
-.zone-any.is-look-target .zone-list { border-color: rgba(var(--ice-rgb), 0.5); background: linear-gradient(0deg, rgba(var(--ice-rgb), 0.05), rgba(var(--ice-rgb), 0.05)), var(--well); }
+.zone-any.is-look-target .zone-list { border-color: rgba(var(--orange-rgb), 0.5); background: linear-gradient(0deg, rgba(var(--orange-rgb), 0.05), rgba(var(--orange-rgb), 0.05)), var(--well); }
 
 /* ===== Passes ===== */
 /* The pass panel (UI.passes, 72-passes.js): the first column of the chain's table, sticky at its
@@ -1460,7 +1460,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
    passes as cards, TOP PASS FIRST (Photoshop's Layers panel), each as tall as the row of tools
    beside it (52 px, 4 px apart): eye · name · source · "…" on the first line, Opacity and the
    blend mode on the second. The active pass (new tools go there; its row is tinted) is the
-   raised card with an ice edge. A look of one pass at 100% Normal keeps one card whose second
+   raised card with an orange edge. A look of one pass at 100% Normal keeps one card whose second
    line is a dashed "+ stack a pass". Saved looks dragged from My Looks drop between the passes,
    over the cards or their rows (.pass-drop: a line across the table). The column is 280 px
    (264 at 1279 px and below), 44 px more while the "Baked" tag shows. */
@@ -1525,11 +1525,11 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .pass-row > .pass-hint, .pass-row > .pass-ctl { grid-column: 2 / 5; grid-row: 2; }
 .pass-ctl { display: grid; grid-template-columns: minmax(0, 1fr) 86px; align-items: center; gap: 0 4px; min-width: 0; }
 .pass-row:hover { border-color: var(--hover-edge); }
-.pass-row.is-on { border-color: transparent; background: var(--raised-2); box-shadow: var(--lift), inset 2px 0 0 var(--ice); }
+.pass-row.is-on { border-color: transparent; background: var(--raised-2); box-shadow: var(--lift), inset 2px 0 0 var(--orange); }
 .pass-row:focus-visible { box-shadow: var(--ring); }
 .pass-row.is-on:focus-visible { box-shadow: var(--ring), 0 1px 2px rgba(0, 0, 0, 0.5); }
 .pass-row.is-error { box-shadow: inset 0 0 0 1px rgba(var(--brick-rgb), 0.6); }
-.pass-row.is-on.is-error { box-shadow: var(--lift), inset 2px 0 0 var(--ice), inset 0 0 0 1px rgba(var(--brick-rgb), 0.6); }
+.pass-row.is-on.is-error { box-shadow: var(--lift), inset 2px 0 0 var(--orange), inset 0 0 0 1px rgba(var(--brick-rgb), 0.6); }
 .pass-row.is-dragging { opacity: 0.3; }
 .is-copy-drag .pass-row.is-dragging { opacity: 1; }   /* Option/Alt-drag duplicates: the original stays */
 .pass-grab { display: flex; align-items: center; gap: 3px; min-width: 0; height: 100%; padding-left: 1px; cursor: pointer; }
@@ -1557,7 +1557,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .pass-blend .gx-choice { padding: 0; }
 .pass-blend .gx-w .gx-select { height: 22px; padding: 0 15px 0 4px; border-color: transparent; background: transparent; box-shadow: none; color: var(--text-2); font-size: 11.5px; text-overflow: ellipsis; }
 .pass-blend .gx-w .gx-select:hover { border-color: var(--edge); background: var(--well); }
-.pass-blend .gx-w .gx-select:focus-visible { border-color: var(--focus-edge); background: var(--well); box-shadow: 0 0 0 2px var(--ice-dim); }
+.pass-blend .gx-w .gx-select:focus-visible { border-color: var(--focus-edge); background: var(--well); box-shadow: 0 0 0 2px var(--orange-dim); }
 .pass-blend .gx-w .gx-select-wrap > .gx-icon { right: 2px; }
 /* One pass: the dashed hint on its card's second line (Chimera's empty box, like a cell's "+"). */
 .pass-hint {
@@ -1580,9 +1580,9 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .pass-hint:focus-visible { outline: none; box-shadow: var(--ring); }
 .pass-hint-drop { display: none; }
 /* Drag and drop: the insertion line across the table, a saved look on its way from My Looks. */
-.pass-drop { position: absolute; top: 0; left: 6px; right: 6px; z-index: 6; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--ice); box-shadow: 0 0 8px rgba(var(--ice-rgb), 0.65); pointer-events: none; }
-.chain.is-look-drag .pass-row { border-color: rgba(var(--ice-rgb), 0.3); }
-.chain.is-look-drag .pass-hint { border-color: rgba(var(--ice-rgb), 0.45); color: var(--ice); }
+.pass-drop { position: absolute; top: 0; left: 6px; right: 6px; z-index: 6; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--orange); box-shadow: 0 0 8px rgba(var(--orange-rgb), 0.65); pointer-events: none; }
+.chain.is-look-drag .pass-row { border-color: rgba(var(--orange-rgb), 0.3); }
+.chain.is-look-drag .pass-hint { border-color: rgba(var(--orange-rgb), 0.45); color: var(--orange); }
 .chain.is-look-drag .pass-hint-idle { display: none; }
 .chain.is-look-drag .pass-hint-drop { display: inline; }
 @media (max-width: 1279px) {
@@ -1591,7 +1591,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 
 /* ===== Chain: chips ===== */
-/* A tool in the chain: Chimera's row card; selected = ice edge and glow. */
+/* A tool in the chain: Chimera's row card; selected = orange edge and glow. */
 .chip {
   position: relative;
   display: flex;
@@ -1612,8 +1612,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s, background-color 0.15s;
 }
 .chip:hover { border-color: var(--hover-edge); }
-.chip:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
-.chip.is-selected { border-color: rgba(var(--ice-rgb), 0.75); box-shadow: 0 0 0 1px rgba(var(--ice-rgb), 0.5), 0 0 16px rgba(var(--ice-rgb), 0.18), inset 0 1px 0 var(--bevel); }
+.chip:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.chip.is-selected { border-color: rgba(var(--orange-rgb), 0.75); box-shadow: 0 0 0 1px rgba(var(--orange-rgb), 0.5), 0 0 16px rgba(var(--orange-rgb), 0.18), inset 0 1px 0 var(--bevel); }
 .chip:active { cursor: grabbing; }
 .chip-icon { display: flex; flex: none; color: var(--st); transition: opacity 0.15s; }
 /* width 0 (it grows to fill): a long summary ("azure 30% / orange 30%") must not raise the
@@ -1648,27 +1648,27 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   width: 2px;
   margin-left: -1px;
   border-radius: 1px;
-  background: var(--ice);
-  box-shadow: 0 0 8px rgba(var(--ice-rgb), 0.65);
+  background: var(--orange);
+  box-shadow: 0 0 8px rgba(var(--orange-rgb), 0.65);
   pointer-events: none;
 }
 .zone-any .drop-indicator { top: 0; bottom: auto; width: 168px; height: 2px; margin: 0; }
-.chain.is-dragging .zone.drop-allowed { border-color: rgba(var(--ice-rgb), 0.4); }
-.chain.is-dragging .zone.drop-allowed .zone-hint { border-color: rgba(var(--ice-rgb), 0.35); color: var(--ice); }
+.chain.is-dragging .zone.drop-allowed { border-color: rgba(var(--orange-rgb), 0.4); }
+.chain.is-dragging .zone.drop-allowed .zone-hint { border-color: rgba(var(--orange-rgb), 0.35); color: var(--orange); }
 .chain.is-dragging .zone.drop-disallowed { opacity: 0.35; filter: grayscale(0.7); cursor: not-allowed; }
 /* The tint goes over the well, so the cell stays opaque under the sticky heads. */
 .chain.is-dragging .zone.is-drop-target {
-  border-color: var(--ice);
-  background: linear-gradient(0deg, rgba(var(--ice-rgb), 0.07), rgba(var(--ice-rgb), 0.07)), var(--well);
-  box-shadow: inset 0 0 0 1px var(--ice), inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  border-color: var(--orange);
+  background: linear-gradient(0deg, rgba(var(--orange-rgb), 0.07), rgba(var(--orange-rgb), 0.07)), var(--well);
+  box-shadow: inset 0 0 0 1px var(--orange), inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 /* Top: the column itself stays bare, its well lights up. */
-.chain.is-dragging .zone-any.drop-allowed .zone-list { border-color: rgba(var(--ice-rgb), 0.4); }
+.chain.is-dragging .zone-any.drop-allowed .zone-list { border-color: rgba(var(--orange-rgb), 0.4); }
 .chain.is-dragging .zone-any.is-drop-target { background: none; box-shadow: none; }
 .chain.is-dragging .zone-any.is-drop-target .zone-list {
-  border-color: var(--ice);
-  background: linear-gradient(0deg, rgba(var(--ice-rgb), 0.07), rgba(var(--ice-rgb), 0.07)), var(--well);
-  box-shadow: inset 0 0 0 1px var(--ice), inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  border-color: var(--orange);
+  background: linear-gradient(0deg, rgba(var(--orange-rgb), 0.07), rgba(var(--orange-rgb), 0.07)), var(--well);
+  box-shadow: inset 0 0 0 1px var(--orange), inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .chain-strength { display: flex; align-items: center; flex: 0 0 236px; min-width: 0; padding: 0 16px 0 14px; border-left: 1px solid var(--edge-soft); background: var(--header); }
@@ -1713,7 +1713,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .menu-item.is-danger:hover, .menu-item.is-danger:focus-visible { background: rgba(var(--brick-rgb), 0.14); }
 .menu-icon { display: flex; justify-content: center; flex: none; width: 16px; color: var(--pewter); }
 .menu-item:hover .menu-icon, .menu-item:focus-visible .menu-icon { color: var(--silver); }
-.menu-item.is-checked .menu-icon { color: var(--ice); }
+.menu-item.is-checked .menu-icon { color: var(--orange); }
 .menu-item:disabled .menu-icon { color: var(--lead); }
 .menu-item.is-danger .menu-icon { color: inherit; }
 .menu-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1758,7 +1758,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 .toast.is-in { opacity: 1; transform: none; }
 .toast.is-out { opacity: 0; transform: translateY(6px); }
-.toast-icon { display: flex; flex: none; margin-top: 1.5px; color: var(--ice); }
+.toast-icon { display: flex; flex: none; margin-top: 1.5px; color: var(--orange); }
 .toast-ok .toast-icon { color: var(--ok); }
 .toast-warn { border-color: rgba(var(--amber-rgb), 0.45); }
 .toast-warn .toast-icon { color: var(--amber); }
@@ -1829,7 +1829,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   box-shadow: inset 0 1px 0 var(--bevel), var(--shadow-dialog);
 }
 .busy-title { display: flex; align-items: center; gap: 10px; color: var(--silver); font-size: 15px; font-weight: 560; font-stretch: 112%; }
-.busy-spin { display: flex; color: var(--ice); animation: gx-app-spin 0.9s linear infinite; }
+.busy-spin { display: flex; color: var(--orange); animation: gx-app-spin 0.9s linear infinite; }
 .busy-text { min-height: 18px; margin: 10px 0 12px; color: var(--pewter); font-size: 12.5px; }
 .busy-bar { height: 6px; overflow: hidden; border: 1px solid var(--edge-soft); border-radius: 3px; background: var(--well); }
 .busy-fill { width: 100%; height: 100%; background: var(--silver-fill); transform: scaleX(0); transform-origin: left center; transition: transform 0.2s; }
@@ -1849,9 +1849,9 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: opacity 0.12s;
 }
 .drop-overlay.is-on { opacity: 1; }
-.drop-overlay::before { content: ""; position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px; border: 2px dashed rgba(var(--ice-rgb), 0.55); border-radius: var(--r-panel); background: rgba(var(--ice-rgb), 0.035); }
-.drop-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 28px; border: 1px solid rgba(var(--ice-rgb), 0.5); border-radius: 14px; background: var(--toast); box-shadow: var(--shadow-toast); }
-.drop-card .ic { color: var(--ice); }
+.drop-overlay::before { content: ""; position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px; border: 2px dashed rgba(var(--orange-rgb), 0.55); border-radius: var(--r-panel); background: rgba(var(--orange-rgb), 0.035); }
+.drop-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 28px; border: 1px solid rgba(var(--orange-rgb), 0.5); border-radius: 14px; background: var(--toast); box-shadow: var(--shadow-toast); }
+.drop-card .ic { color: var(--orange); }
 .drop-title { color: var(--silver); font-size: 15px; font-weight: 560; font-stretch: 112%; }
 .drop-sub { color: var(--pewter); font-size: 12px; }
 
@@ -1879,7 +1879,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 
 /* ===== Responsive ===== */
 /* Photoshop's toolbar also holds Pass layers, Cancel and Apply: below 1680 px the Pass layers
-   toggle keeps only its icon (its tooltip says the rest; ice when on), so the document and the
+   toggle keeps only its icon (its tooltip says the rest; orange when on), so the document and the
    re-edit chip keep their room. Photoshop's Studio window is often narrower than that. */
 @media (max-width: 1679px) {
   #btn-pass-layers .btn-label { display: none; }

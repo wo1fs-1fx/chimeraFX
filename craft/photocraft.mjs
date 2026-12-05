@@ -38,6 +38,8 @@ import { normalizeLook, renderImage } from './render.mjs';
 export const LAYER_PREFIX = 'ChimeraFX · ';
 export const EXCHANGE = 'ChimeraFX';
 // The look a ChimeraFX layer was made with, in the layer's own XMP (new in 0.2.6; never rename).
+// The namespace is a name, not an address: it keeps the hosted site's spelling from before the
+// repository became chimeraFX, and nothing fetches it.
 export const XMP_NS = 'https://wo1fs-1fx.github.io/chimerafx/ns/1.0/';
 export const XMP_PREFIX = 'chimerafx';
 

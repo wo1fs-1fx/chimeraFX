@@ -649,15 +649,15 @@ test('styles: meta text in the library, Controls, LUT browser and colour popover
     };
   }
   const css = sheet('styles.css'), wcss = sheet('widgets.css');
-  const graphite = hexRgb('#1b1e21'), ice = hexRgb('#93d4ee'), white = [255, 255, 255];
+  const graphite = hexRgb('#1b1e21'), orange = hexRgb('#ff964f'), white = [255, 255, 255];
   const cases = [
     [css, '.lib-count', { graphite }],
     [css, '.lib-group-count', { graphite, 'head hover': over(white, 0.03, graphite) }],
-    [css, '.lib-desc', { graphite, 'row hover': over(white, 0.03, graphite), 'row pressed': over(ice, 0.08, graphite) }],
+    [css, '.lib-desc', { graphite, 'row hover': over(white, 0.03, graphite), 'row pressed': over(orange, 0.08, graphite) }],
     [css, '.lib-subhead', { graphite }],
     [css, '.ctl-note', { graphite }],
     [css, '.lut-meta', { 'tile top': hexRgb('#23272b'), 'tile bottom': hexRgb('#1f2226') }],
-    [css, '.lut-tile.is-on .lut-meta', { 'current tile': over(ice, 0.07, hexRgb('#262a2f')) }],
+    [css, '.lut-tile.is-on .lut-meta', { 'current tile': over(orange, 0.07, hexRgb('#262a2f')) }],
     [wcss, '.gx-pop .gx-pop-label', { popover: hexRgb('#262a2f') }],
     [wcss, '.gx-curve-hint', { panel: graphite }]
   ];

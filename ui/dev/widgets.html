@@ -14,7 +14,7 @@
   if (/[?&]css=link\b/.test(location.search)) document.write('<link rel="stylesheet" href="../widgets.css">');
 </script>
 <style>
-  /* The Studio's theme (docs/UI.md, "Style guide"): graphite, silver, the ice accent, Archivo. */
+  /* The Studio's theme (docs/UI.md, "Style guide"): graphite, silver, the orange accent, Archivo. */
   @font-face { font-family: "Archivo"; src: url("../fonts/archivo-var.woff") format("woff"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -23,15 +23,15 @@
   header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid #292d32; background: rgba(29, 32, 36, 0.96); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
   header h1 { margin: 0; font-size: 14px; font-weight: 560; font-stretch: 112%; }
   header h1 b { font-weight: 600; font-stretch: 125%; }
-  header h1 i { color: #93d4ee; font-style: normal; }
+  header h1 i { color: #ff964f; font-style: normal; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .chip { padding: 2px 8px; border: 1px solid #292d32; border-radius: 6px; background: #15181a; color: #8f969d; font-size: 11.5px; white-space: nowrap; }
-  .chip.ok { color: #93d4ee; border-color: rgba(147, 212, 238, 0.35); }
+  .chip.ok { color: #ff964f; border-color: rgba(255, 150, 79, 0.35); }
   .chip.warn { color: #e2b062; border-color: rgba(226, 176, 98, 0.35); }
   .spacer { flex: 1; }
   button.act { height: 26px; padding: 0 11px; border: 1px solid #383e45; border-radius: 8px; background: #2a2f34; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); color: #dadde0; font: inherit; font-weight: 520; cursor: pointer; }
   button.act:hover { background: #31373d; }
-  button.act:focus-visible { outline: 2px solid #93d4ee; outline-offset: 2px; }
+  button.act:focus-visible { outline: 2px solid #ff964f; outline-offset: 2px; }
   main { display: grid; grid-template-columns: 324px minmax(0, 1fr); gap: 16px; padding: 16px; align-items: start; }
   .panel { border: 1px solid #292d32; border-radius: 12px; background: linear-gradient(180deg, #23272b, #202327); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
   .panel > h2 { margin: 0; padding: 10px 12px; border-bottom: 1px solid #292d32; color: #dadde0; font-size: 13px; font-weight: 560; font-stretch: 112%; }
@@ -55,7 +55,7 @@
   .bench th { color: #636a71; }
   .log { height: 210px; margin: 0; padding: 8px 12px; overflow: auto; list-style: none; font: 11px/1.5 ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace; color: #b5babf; }
   .log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .log .fin { color: #93d4ee; }
+  .log .fin { color: #ff964f; }
   .log .t { color: #636a71; }
   .note { padding: 8px 12px; color: #636a71; font-size: 11px; border-top: 1px solid #292d32; }
   .row2 { display: flex; gap: 8px; align-items: center; }

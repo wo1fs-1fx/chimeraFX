@@ -1,16 +1,47 @@
-# ChimeraFX
+# chimeraFX
 
-ChimeraFX (formerly GFXr) is a cinematic look builder for Photoshop. It brings back the
-CS6-era way of working: you stack tools along a virtual camera, from the scene to the
-print, and see the result on a big live preview. Then you apply the look to your layer.
-The same Studio also runs in a browser and inside Photopea, a node brings it to Blender's
-compositor, an effect helper brings its engine to EffectCraft, and a small bridge brings it to
-ArtCraft's other Craft apps: PhotoCraft's layers, LightCraft's Edit In, linked images
-([Use it in other apps](#use-it-in-other-apps)).
+<p align="center">
+  <img src="docs/images/icon.png" width="160" alt="ChimeraFX icon">
+</p>
+
+<p align="center"><strong>A cinematic look builder for Photoshop, Photopea, After Effects, Blender and ArtCraft's apps.</strong></p>
+
+ChimeraFX is part of the Chimera family of apps, by the author of
+[Chimera](https://chimera.engineering).
+
+![ChimeraFX Studio: saved looks in My Looks on the left, the live preview of a three-pass look in the middle, the controls of the selected Teal & Orange tool on the right, and the passes and the chain of tools along the bottom](docs/images/studio.jpg)
+
+<sub>The screenshot shows the Studio's built-in sample scene.</sub>
+
+ChimeraFX (formerly GFXr) brings back the CS6-era way of grading: you stack tools along a
+virtual camera, from the scene to the print, and see the result on a big live preview.
+Then you apply the look to your layer, clip or render. One engine and one editor,
+ChimeraFX Studio, run in every app:
+
+| App | What you get | More |
+|---|---|---|
+| **Photoshop** 2025+ | A UXP plugin: the look on a new layer clipped to yours, at 8, 16 or 32 bit, with Re-edit Look | [Install](#install-in-photoshop), [use](#use-it-in-photoshop) |
+| **Photopea** | The Studio as a Photopea plugin, hosted at <https://wo1fs-1fx.github.io/chimeraFX/> | [Photopea](#use-it-in-photopea) |
+| **After Effects** 2026 (macOS) | A native effect that renders whole looks at 8, 16 and 32 bpc | [After Effects](#use-it-in-after-effects) |
+| **Blender** 5.2+ (macOS) | A ChimeraFX node in the compositor, its look edited in the Studio | [docs/BLENDER.md](docs/BLENDER.md) |
+| **ArtCraft**'s apps | PhotoCraft layers with Re-edit, an external editor for LightCraft and VectorCraft, an effect helper for EffectCraft | [docs/CRAFT.md](docs/CRAFT.md), [docs/EFFECTCRAFT.md](docs/EFFECTCRAFT.md) |
+| **A browser** | The Studio on its own: open an image, grade it, export it | [Try it](#try-it-in-a-browser-no-photoshop-needed) |
 
 It is an independent homage, written from scratch. It contains no code, presets,
 names or artwork from any commercial product, and it is not affiliated with any of
 them.
+
+## Contents
+
+- [What's inside](#whats-inside)
+- [Try it in a browser](#try-it-in-a-browser-no-photoshop-needed)
+- [Using the Studio](#using-the-studio)
+- [Install in Photoshop](#install-in-photoshop) and [use it in Photoshop](#use-it-in-photoshop)
+- [Use it in Photopea](#use-it-in-photopea)
+- [Use it in After Effects](#use-it-in-after-effects)
+- [Use it in other apps](#use-it-in-other-apps): Blender, ArtCraft's apps, Final Cut Pro
+- [Limits](#limits)
+- [Project layout](#project-layout)
 
 ```
 Subject  →  Matte  →  Lens  →  Camera  →  Post
@@ -57,7 +88,7 @@ Subject  →  Matte  →  Lens  →  Camera  →  Post
   eyedropper). Hue sliders, the three-way wheels and Warm / Cool's **White balance** pick
   from the image; `I` starts the selected tool's main pick.
 - **ChimeraFX Studio**, the full-screen editor, in the Chimera look it shares with
-  ChimeraLink (graphite, silver, one ice accent):
+  ChimeraLink (graphite and silver, the 8-bit LED dot mark, and one accent: orange):
   - My Looks, the tool library, the pass panel and the chain of the active pass, with Top
     at its end;
   - color wheels, a curve editor and on-image handles;
@@ -189,8 +220,8 @@ ChimeraFX renders the look at full resolution (8, 16 or 32 bit) onto a new layer
 ## Use it in Photopea
 
 ChimeraFX Studio also runs as a plugin in [Photopea](https://www.photopea.com), the free
-browser-based editor. It is hosted at <https://wo1fs-1fx.github.io/chimerafx/>: open
-<https://wo1fs-1fx.github.io/chimerafx/photopea.html>, bookmark **Open Photopea with
+browser-based editor. It is hosted at <https://wo1fs-1fx.github.io/chimeraFX/>: open
+<https://wo1fs-1fx.github.io/chimeraFX/photopea.html>, bookmark **Open Photopea with
 ChimeraFX**, open Photopea through that link, and click **ChimeraFX** in its plugin bar.
 (To host your own copy or publish an update, `npm run photopea -- https://<you>.github.io/<repo>/`
 writes a ready folder and prints the link.) **Apply to Photopea** renders the look at full
@@ -200,6 +231,32 @@ Photoshop, a look with tools in Top and a strength below 100% is applied with it
 baked in, at 100% layer opacity, because the layer opacity would fade Top too. Setup,
 details and limits: [docs/PHOTOPEA.md](docs/PHOTOPEA.md).
 
+The repository was called `chimerafx` until 2026-12-05. GitHub Pages addresses follow the
+repository's name, so the old address (`…github.io/chimerafx/`) no longer works: if Photopea
+shows an empty ChimeraFX panel, add ChimeraFX again from the bookmark page above.
+
+## Use it in After Effects
+
+The **ChimeraFX** effect renders whole looks in After Effects 2026 on macOS: every tool, every
+pass with its opacity and blend mode, Top and Strength, at 8, 16 and 32 bpc. The engine the
+Studio runs (inside macOS's JavaScriptCore) reads the look and bakes its color tools; native
+C++ renders the frames. Ten of the 18 spatial tools are native and match the engine bit for
+bit; the other eight run in the engine, on the same frame.
+
+```bash
+npm run native:build
+```
+
+```bash
+npm run native:install
+```
+
+The build needs Adobe's After Effects SDK (unpacked to `~/Developer/AfterEffectsSDK`) and
+Apple's Command Line Tools; Xcode isn't needed. Then apply **Effect › ChimeraFX › ChimeraFX**
+to a layer, click **Load Look…** and choose a look exported from the Studio (**Look › Export
+look…**). The look is saved in the project. Details:
+[docs/HOSTS.md](docs/HOSTS.md#after-effects-native-effect) and [native/README.md](native/README.md).
+
 ## Use it in other apps
 
 ChimeraFX was built as a Photoshop plugin. [docs/HOSTS.md](docs/HOSTS.md) explains what
@@ -208,12 +265,13 @@ works in other apps today, how to set it up, and what full support would take.
 | App | Status | How |
 |---|---|---|
 | **Photoshop** 2025 (26.0)+ | Full support | The plugin (above), at 8, 16 or 32 bit, with Re-edit Look. Checked in Photoshop 2026 with 0.1.x and with 0.2.0 (passes, Top, built-in LUTs, drag and drop, Apply at 8 and 16 bit, Re-edit, a 2.2 MB look import), and passes as separate layers with 0.2.4 (8 and 16 bit, Re-edit from the Layers panel, back to one layer) ([details](docs/PHOTOSHOP.md#tested-in-photoshop-2026-272-macos-apple-silicon)) |
-| **Photopea** | Works | The Studio as a Photopea plugin (above), hosted at <https://wo1fs-1fx.github.io/chimerafx/>: every tool, pass and Top, as 8-bit layers, without Re-edit. Checked in Photopea's own plugin panel (2026-12-04) |
+| **Photopea** | Works | The Studio as a Photopea plugin (above), hosted at <https://wo1fs-1fx.github.io/chimeraFX/>: every tool, pass and Top, as 8-bit layers, without Re-edit. Checked in Photopea's own plugin panel (2026-12-04) |
 | **Blender** 5.2+ (macOS) | Works for stills | A **ChimeraFX** node in the compositor (`npm run blender`): **Edit Look…** renders a preview and opens the Studio on it, Apply stores the look in the node, and every render (F12) shows it, rendered by `cfx-render`. Not yet for animation renders ([docs/BLENDER.md](docs/BLENDER.md)) |
 | **EffectCraft** (ArtCraft) | Works; checked in EffectCraft 0.26.0 (2026-12-05) | An effect helper with 39 effects: **ChimeraFX Look** applies a look exported from the Studio (passes, Top and built-in LUTs included), and every tool except Curves and LUT is an effect of its own ([docs/EFFECTCRAFT.md](docs/EFFECTCRAFT.md)) |
 | **PhotoCraft** (ArtCraft) | Full looks; checked in PhotoCraft 0.23.1 (2026-12-05) | `npm run craft`, then `chimerafx-craft photocraft` (or **ChimeraFX Studio.app**; with PhotoCraft 0.23.1 ChimeraFX starts PhotoCraft itself so that it can connect): the Studio opens on the active layer and **Apply to PhotoCraft** adds "ChimeraFX · <look>" clipped to it, Strength as its opacity, one undo step, with Re-edit ([docs/CRAFT.md](docs/CRAFT.md#photocraft)) |
 | **LightCraft**, **VectorCraft**, **FigCraft**, **DesignCraft** (ArtCraft) | Full looks on image files; checked in LightCraft 0.22.0 (the others follow their sources) | **ChimeraFX Studio.app** as the external editor: LightCraft's Edit in Other Editor (16-bit TIFF), VectorCraft's Edit Original, linked images. Apply writes the look into the file ([docs/CRAFT.md](docs/CRAFT.md)) |
-| **After Effects** (native effect above), **Final Cut Pro**, **FilmCraft** (ArtCraft) | Color only, today (Final Cut Pro, FilmCraft) | **Look › Export .cube (33)…** in the Studio, loaded into the app's LUT effect (FilmCraft: Lumetri Color › Creative › Look, Intensity as Strength), its amount set as the export message says: color tools only (standard `.cube` files, not yet tried in these apps) ([docs/HOSTS.md](docs/HOSTS.md#full-support-in-after-effects-final-cut-pro-and-photocraft), [docs/CRAFT.md](docs/CRAFT.md#colour-only-cube-luts)) |
+| **After Effects** 2026 (macOS) | Full looks, built from source (first version); checked in After Effects 2026 (2026-12-04) | The native effect ([above](#use-it-in-after-effects)): every tool, pass, Top and Strength at 8, 16 and 32 bpc, bit-identical to the engine; 10 of the 18 spatial tools native so far ([native/README.md](native/README.md)) |
+| **Final Cut Pro**, **FilmCraft** (ArtCraft) | Color only, today | **Look › Export .cube (33)…** in the Studio, loaded into the app's LUT effect (FilmCraft: Lumetri Color › Creative › Look, Intensity as Strength), its amount set as the export message says: color tools only (standard `.cube` files, not yet tried in these apps) ([docs/HOSTS.md](docs/HOSTS.md#full-support-in-after-effects-final-cut-pro-and-photocraft), [docs/CRAFT.md](docs/CRAFT.md#colour-only-cube-luts)) |
 
 ## Limits
 
@@ -255,6 +313,7 @@ works in other apps today, how to set it up, and what full support would take.
 |---|---|
 | `engine/src/` | Look engine: color math, pipeline, LUTs, tools ([docs/ENGINE.md](docs/ENGINE.md)) |
 | `ui/` | ChimeraFX Studio, plain HTML/CSS/JS ([docs/UI.md](docs/UI.md), [ui/README.md](ui/README.md)) |
+| `native/` | The native render core (C++), `cfx-render` and the After Effects effect (`npm run native:build`, [native/README.md](native/README.md)) |
 | `photoshop/` | UXP plugin: manifest, panel, Photoshop I/O, Studio bridge ([docs/PHOTOSHOP.md](docs/PHOTOSHOP.md)) |
 | `photopea/` | Photopea plugin descriptor, bookmark builder and test harness; `npm run photopea` ([docs/PHOTOPEA.md](docs/PHOTOPEA.md)) |
 | `effectcraft/` | ChimeraFX effects for EffectCraft, an external effect helper (`npm run effectcraft`, [docs/EFFECTCRAFT.md](docs/EFFECTCRAFT.md)) |
@@ -263,7 +322,7 @@ works in other apps today, how to set it up, and what full support would take.
 | `docs/` | Specs and guides: [ENGINE](docs/ENGINE.md), [UI](docs/UI.md), [PHOTOSHOP](docs/PHOTOSHOP.md), [PHOTOPEA](docs/PHOTOPEA.md), [EFFECTCRAFT](docs/EFFECTCRAFT.md), [CRAFT](docs/CRAFT.md) (ArtCraft's apps), [HOSTS](docs/HOSTS.md) (other apps) and [RESEARCH-NOTES](docs/RESEARCH-NOTES.md) |
 | `scripts/` | `build`, `serve`, `package`, `icons`, `photopea` (the folder to host for Photopea), `build-effectcraft` (the EffectCraft helper), `build-blender` (the Blender add-on) and `build-craft` (the Craft bridge and ChimeraFX Studio.app) |
 | `tests/` | `node:test` suites: engine, every tool, the built-in LUTs, 48 reference looks (`tests/fixtures/`), passes and Top, the UI (headless, with a small fake DOM), the plugin against a simulated Photoshop, the Photopea host against a fake Photopea, the Blender host against a fake add-on server and the add-on inside Blender (skipped without Blender 5.2+), the EffectCraft helper against a mock EffectCraft, the Craft bridge and PhotoCraft route against a stand-in PhotoCraft, PNG/TIFF and the file editor, and the rename guard and frozen identifiers |
-| `dist/` | Build output: `chimerafx-engine.js`, `builder/` (Studio), `plugin/` (unpacked plugin), `.ccx`; `web/` (`npm run photopea`), `effectcraft/` (`npm run effectcraft`), `craft/` with `ChimeraFX Studio.app` (`npm run craft`), and `blender/` with `ChimeraFX-Blender-<version>.zip` (`npm run blender`) |
+| `dist/` | Build output, not in the repository: `chimerafx-engine.js`, `builder/` (Studio), `plugin/` (unpacked plugin), `.ccx`; `web/` (`npm run photopea`; this project's copy is a checkout of the `gh-pages` branch, which GitHub Pages serves), `effectcraft/` (`npm run effectcraft`), `craft/` with `ChimeraFX Studio.app` (`npm run craft`), and `blender/` with `ChimeraFX-Blender-<version>.zip` (`npm run blender`) |
 
 Run all tests with `npm test`. It builds first, then runs every suite in `tests/`.
 
