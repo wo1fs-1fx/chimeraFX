@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    /* The ChimeraFX panel follows Photoshop's own theme (the --uxp-host-* colours) and font:
+       no web font here. The brand is two flex siblings ("Chimera" in the host text colour,
+       "FX" in ice on the dark themes), not mixed inline styling, which UXP draws unreliably. */
+    body { margin: 0; padding: 12px 12px 10px; color: var(--uxp-host-text-color, #ddd); font-size: 12px; }
+    .head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .brand { display: flex; flex-direction: row; align-items: center; }
+    .brand-name, .brand-fx { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand-name { color: var(--uxp-host-text-color, #ddd); }
+    .version { font-size: 10px; color: var(--uxp-host-text-color-secondary, #8f969d); }
+    .target { font-size: 11px; margin: 0 0 10px; color: var(--uxp-host-text-color, #ddd); }
+    .muted { color: var(--uxp-host-text-color-secondary, #8f969d); }
+    .small { font-size: 11px; }
+    .stack { display: flex; flex-direction: column; }
+    .stack sp-button { margin-bottom: 6px; }
+    .row { display: flex; flex-direction: row; align-items: center; margin: 2px 0; }
+    .section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--uxp-host-border-color, #3a3a3a); }
+    .label { font-size: 11px; font-weight: 700; color: var(--uxp-host-text-color-secondary, #8f969d); margin-bottom: 6px; }
+    .recent { display: flex; flex-direction: column; }
+    .recent-item { margin-bottom: 4px; }
+    .status { font-size: 11px; margin-top: 12px; color: var(--uxp-host-text-color-secondary, #8f969d); }
+    /* Ice and brick (the Studio's accent and error colours) on the dark themes, where they
+       read; deep versions of them on the medium and light themes. */
+    .brand-fx, .status.ok { color: #93d4ee; }
+    .status.error { color: #e8846f; }
+    @media (prefers-color-scheme: medium) { .brand-fx { color: #1d5a74; } .status.ok { color: #174a60; } .status.error { color: #8f2f1f; } }
+    @media (prefers-color-scheme: light) { .brand-fx { color: #1d5a74; } .status.ok { color: #174a60; } .status.error { color: #8f2f1f; } }
+    @media (prefers-color-scheme: lightest) { .brand-fx { color: #1d5a74; } .status.ok { color: #174a60; } .status.error { color: #8f2f1f; } }
+    /* The Studio window: the Studio page's background (lib/studio.js STUDIO_BG), so it never flashes. */
+    .cfx-studio-dialog { display: block; width: 100%; height: 100%; padding: 0; margin: 0; border: none; overflow: hidden; background-color: #1b1e21; }
+    .cfx-studio-view { display: block; width: 100%; height: 100%; border: 0; background-color: #1b1e21; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div class="brand" title="ChimeraFX"><span class="brand-name">Chimera</span><span class="brand-fx">FX</span></div>
+    <div class="version" id="version"></div>
+  </div>
+  <div class="target muted" id="target">…</div>
+
+  <div class="stack">
+    <sp-button id="btnOpen" variant="cta">Open ChimeraFX Studio</sp-button>
+    <sp-button id="btnReedit" variant="secondary" disabled>Re-edit Look</sp-button>
+    <sp-button id="btnLast" variant="secondary">Apply Last Look</sp-button>
+  </div>
+
+  <div class="section">
+    <div class="label">Options</div>
+    <div class="row"><sp-checkbox id="optMerged">Use all visible layers</sp-checkbox></div>
+    <div class="row"><sp-checkbox id="optOpacity" checked>Strength as layer opacity</sp-checkbox></div>
+    <div class="row" title="One layer per pass, with its opacity and blend mode; below 100%, the strength is the original on a layer above them, and tools in Top get a layer on top. Off: the whole look as one layer."><sp-checkbox id="optLayers">Passes as separate layers</sp-checkbox></div>
+  </div>
+
+  <div class="section">
+    <div class="label">Recent looks</div>
+    <div class="recent" id="recent"></div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <script src="main.js"></script>
+</body>
+</html>

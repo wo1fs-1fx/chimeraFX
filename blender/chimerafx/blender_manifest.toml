@@ -1,0 +1,32 @@
+schema_version = "1.0.0"
+
+# ChimeraFX for Blender: a compositor node whose look is built in ChimeraFX Studio and
+# rendered by ChimeraFX's engine (cfx-render). docs/BLENDER.md. `npm run blender` copies this
+# folder into dist/blender/, adds the Studio and cfx-render, and sets the version from
+# package.json.
+id = "chimerafx"
+version = "0.2.6"
+name = "ChimeraFX"
+tagline = "ChimeraFX looks as a compositor node, edited in ChimeraFX Studio"
+maintainer = "ChimeraFX"
+type = "add-on"
+
+website = "https://wo1fs-1fx.github.io/chimerafx/"
+tags = ["Compositing", "Render"]
+
+# Tested with Blender 5.2.2 (the compositor node API it uses changed in 5.x).
+blender_version_min = "5.2.0"
+
+# Blender asks add-ons to be GPL-compatible. This covers the add-on's Python code; the engine,
+# the Studio and cfx-render it starts are separate programs.
+license = ["SPDX:GPL-3.0-or-later"]
+
+# cfx-render is a native macOS (Apple Silicon) program.
+platforms = ["macos-arm64"]
+
+[permissions]
+files = "Caches the frames it renders and keeps your saved looks"
+network = "Local server (127.0.0.1) so ChimeraFX Studio can reach Blender"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc", ".DS_Store"]

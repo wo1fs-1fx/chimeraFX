@@ -1,16 +1,271 @@
-# ChimeraFX for Photopea
+# ChimeraFX
 
-The hosted build of ChimeraFX Studio, a cinematic look builder, set up as a
-[Photopea](https://www.photopea.com) plugin.
+ChimeraFX (formerly GFXr) is a cinematic look builder for Photoshop. It brings back the
+CS6-era way of working: you stack tools along a virtual camera, from the scene to the
+print, and see the result on a big live preview. Then you apply the look to your layer.
+The same Studio also runs in a browser and inside Photopea, a node brings it to Blender's
+compositor, an effect helper brings its engine to EffectCraft, and a small bridge brings it to
+ArtCraft's other Craft apps: PhotoCraft's layers, LightCraft's Edit In, linked images
+([Use it in other apps](#use-it-in-other-apps)).
 
-**Add it to Photopea:** open <https://wo1fs-1fx.github.io/chimerafx/photopea.html> and
-bookmark **Open Photopea with ChimeraFX**, or drop [`chimerafx.json`](chimerafx.json) onto
-Photopea.
+It is an independent homage, written from scratch. It contains no code, presets,
+names or artwork from any commercial product, and it is not affiliated with any of
+them.
 
-Then open an image, click **ChimeraFX** in Photopea's plugin bar, build a look and click
-**Apply to Photopea**. The look is added as a new layer, "ChimeraFX · <look>", clipped to
-the layer it was made from, with the look's strength as the layer opacity.
+```
+Subject  →  Matte  →  Lens  →  Camera  →  Post
+(scene)     (filters    (optics)  (film,      (lab, grading,
+             in front)            sensor)      finishing)
+```
 
-The files here are written by `npm run photopea` in the ChimeraFX project; update them
-from there rather than by hand. The Archivo font in `fonts/` is under the SIL Open Font
-License (`fonts/OFL.txt`).
+## What's inside
+
+- **40 tools in 6 groups**:
+  - **Light & Tone**: exposure, contrast, levels, curves, highlight rolloff, fade, spot exposure.
+  - **Color**: saturation, warm/cool, three-way color wheels, HSL range, teal & orange, split tone, tint, photo filter, duotone, black & white.
+  - **Film**: film stock, film print, bleach bypass, LUTs (21 built-in creative LUTs and 10 camera log to Rec.709 conversions, previewed on your image, or your own `.cube` files), film grain, two-strip.
+  - **Optics**: diffusion, glow, fog, graduated filter, star filter, shutter streak, halation, light leak.
+  - **Lens**: vignette, edge softness, swing-tilt, lens distortion, chromatic aberration.
+  - **Finishing**: clarity, skin smoothing, sharpen, letterbox.
+- **My Looks**, the left panel, holds only your own saved looks: ChimeraFX ships no
+  ready-made presets, so the library is yours. Each look is previewed on your own image.
+  - **Save look** (or ⌘/Ctrl+S) keeps the current look, every pass and Top included.
+  - Folders (a card's **Move to folder…** › **New folder…**), and a search over names,
+    folders, notes, the pass names you gave and the tools a look uses ("grain").
+  - Click a card, or drop it on the image, to load it. Drag it onto the passes to stack it.
+  - A card's menu (right-click, "…" or Shift+F10): Load, Stack on current look, Rename…,
+    Update with current look, Duplicate, Move to folder…, Export look…, Delete….
+  - "…" › **Export all looks…** / **Import looks…** move the whole library, folders
+    included, as one `.cfxlooks` pack.
+- **Passes**: stack layers of effects over your image, each with its own **opacity**,
+  **blend mode** and **source** (the original image or the passes below), like layers in
+  Photoshop. For five looks at 50% each over the original, pick five saved looks from the
+  **+** menu of the **Passes** panel: each comes in on top at half its strength (50% for a
+  look saved at 100%), and its Opacity slider sets its share. **Save look** keeps the whole
+  stack as one look. Stacking that saved stack into another look brings it in as itself at
+  half strength: exactly for passes that read the original with Normal blend, closely for
+  the others.
+- **Top**: the zone at the right end of the chain, above everything else. It takes any
+  tool, whatever its group, and applies it to the finished look at full strength (Strength
+  doesn't fade it), so a letterbox stays black and grain sits over every pass.
+- **31 built-in LUTs**: 21 creative looks and 10 camera log to Rec.709 conversions. A LUT
+  tool's **Browse…** shows them all on your own image (search, categories, click through
+  them); the **LUTs** group in Tools adds one in a click. **Load .cube…** takes your own,
+  and **Export…** saves any LUT as a `.cube` for other apps.
+- **Color picker and eyedroppers**: every color control opens a picker (saturation and
+  brightness square, hue strip, hex, RGB and HSB fields, your last 12 colors, an
+  eyedropper). Hue sliders, the three-way wheels and Warm / Cool's **White balance** pick
+  from the image; `I` starts the selected tool's main pick.
+- **ChimeraFX Studio**, the full-screen editor, in the Chimera look it shares with
+  ChimeraLink (graphite, silver, one ice accent):
+  - My Looks, the tool library, the pass panel and the chain of the active pass, with Top
+    at its end;
+  - color wheels, a curve editor and on-image handles;
+  - Before / Split / After views;
+  - waveform, RGB parade, vectorscope and histogram;
+  - undo/redo, look import/export (`.cfxlook`) and `.cube` LUT export.
+- **Engine**: 32-bit float, linear light. Color tools are baked into 3D LUTs. Spatial
+  tools are resolution independent, so the full-size render looks like the preview.
+
+## Try it in a browser (no Photoshop needed)
+
+Requires Node.js 20 or newer. There are no dependencies to install.
+
+```bash
+npm run build
+```
+
+```bash
+npm run serve
+```
+
+Then open http://127.0.0.1:4317/ui/index.html. The Studio starts on a built-in sample
+scene. You can open, drop or paste your own image, and export the result as PNG or JPEG
+at full resolution. To try the Photoshop flow against a built-in stand-in for the
+plugin, add `?host=photoshop` to the URL.
+
+## Using the Studio
+
+Add tools from **Tools** (click one, or drag it onto a stage of the chain at the bottom),
+select a chip to tune it in **Controls**, and stack passes in the **Passes** panel at the
+bottom left. The main keys (⌘ on a Mac, Ctrl elsewhere; the one-letter keys don't fire
+while you type in a field):
+
+| Key | What it does |
+|---|---|
+| ⌘/Ctrl+S | Save the current look to My Looks |
+| ⌘/Ctrl+Z, Shift+⌘/Ctrl+Z (or Ctrl+Y) | Undo, redo |
+| Delete, ⌘/Ctrl+D, `E` | Remove, duplicate, turn off or on the selected tool |
+| `I` | Pick the selected tool's main color from the image (Esc cancels) |
+| `\` (hold) | Show the original |
+| `F`, `1`, `+` / `-` | Fit, 100%, zoom in / out |
+| ⌥/Alt+`]`, ⌥/Alt+`[` | Edit the pass above / below |
+| ⌘/Ctrl+O, Shift+⌘/Ctrl+E | Open an image, export a PNG (in a browser) |
+
+In the My Looks and Tools search fields, Esc clears, ↓ moves to the first result and Enter
+loads or adds it. Every action, with the keys of pass rows, cards and chips, is in
+[ui/README.md](ui/README.md#using-it).
+
+## Install in Photoshop
+
+ChimeraFX is a UXP plugin for **Photoshop 2025 (26.0) or newer**, on macOS or Windows.
+
+1. Build the installer: `npm run package` creates `dist/ChimeraFX-<version>.ccx` (the
+   version comes from `package.json`).
+2. Double-click the `.ccx`. Creative Cloud warns that the plugin doesn't come from the
+   Adobe Marketplace; confirm to install it. You can also use Adobe's installer agent
+   (see [docs/PHOTOSHOP.md](docs/PHOTOSHOP.md#installing)).
+   If Creative Cloud says "Couldn't install plugin… Error code -2", copy the `.ccx` to a
+   folder whose path doesn't contain the letters "BL" (Creative Cloud garbles them),
+   such as Downloads, and open it from there.
+3. Restart Photoshop if it was open (not needed when updating from GFXr or an earlier
+   ChimeraFX: the update loads live). ChimeraFX appears under **Plugins › ChimeraFX**.
+
+To remove it, use Creative Cloud › Plugins › Manage plugins.
+
+**Upgrading from the GFXr name:** install the new `.ccx` over it; your looks, settings,
+documents and look files carry over. If the Plugins menu still says GFXr afterwards (what
+Adobe's command-line installer leaves: it adds the new version beside the old one), keep a
+copy of the plugin's data, remove GFXr, put the copy back and install again
+([how](docs/PHOTOSHOP.md#upgrading-from-gfxr)).
+
+**Going back to GFXr 0.1.5:** the build keeps older installers such as
+`dist/GFXr-0.1.5.ccx`, but 0.1.5 can't read the looks 0.2 has saved and overwrites them.
+First keep a copy: My Looks › … › Export all looks… (only 0.2 can import it back)
+([how](docs/PHOTOSHOP.md#going-back-to-gfxr-015)).
+
+## Use it in Photoshop
+
+1. Open an RGB document and select a pixel layer. With a text, adjustment or empty
+   layer selected, ChimeraFX works on all visible layers instead.
+2. Choose **Plugins › ChimeraFX › Open ChimeraFX Studio…** (or the button in the ChimeraFX panel).
+3. Build a look (or load one of your saved looks), then click **Apply**.
+
+ChimeraFX renders the look at full resolution (8, 16 or 32 bit) onto a new layer named
+**ChimeraFX · <look name>**, directly above your layer. The whole apply is one Undo step.
+
+- **Clipped to your layer.** Unless your layer is the Background, the ChimeraFX layer is a
+  clipping mask on it. Your layer's soft edges, blend mode (a Screen flare stays
+  Screen), opacity and mask still apply, exactly once. If your layer is itself
+  clipped to another layer, the look joins that clipping group instead, and your
+  layer's own blend mode, opacity and mask don't carry over (the panel says so).
+- **Framed to the canvas**, like a Photoshop filter: a vignette or letterbox on a
+  cut-out sits where it would on the whole picture, and grain and glow have the same
+  size on every layer.
+- **Strength** becomes the layer's opacity, so you can still dial it in afterwards.
+  Turn off "Strength as layer opacity" in the panel to bake it into the pixels instead.
+  A look with tools in **Top** (applied above everything else, at full strength) bakes a
+  strength below 100% into the pixels, since a layer's opacity would fade Top too.
+- **Passes in one layer.** By default a stacked look's passes are baked into the one
+  ChimeraFX layer, each at its own opacity and blend mode. Change them with Re-edit Look.
+- **Passes as separate layers.** Turn on **Pass layers** beside Apply in the Studio (or
+  "Passes as separate layers" in the panel, which Apply Last Look and the recent looks use)
+  to get one layer per pass instead, like a stack of looks built by hand: each pass layer
+  has its pass's opacity and blend mode and is clipped to your layer. Below 100%, the
+  strength is **Original · <look name>** above the passes: your layer's own pixels at the
+  rest of the opacity (Strength 80% → 20%), which fades every pass together. Tools in Top
+  get a layer of their own, **Top · <look name>**, on top at 100%; it shows the passes as
+  they were applied, so after changing them in the Layers panel, Re-edit Look redraws it.
+  Tweak the pass layers' opacities, blend modes, order and eyes in the Layers panel:
+  Re-edit Look starts from what the Layers panel shows, and Apply replaces only the layers
+  ChimeraFX made (layers you add between them, and masks you add to them, stay). There is
+  no group, because Photoshop can't clip one to your layer. 32-bit documents always get one
+  layer, since Photoshop blends 32-bit layers in linear light
+  ([details](docs/PHOTOSHOP.md#passes-as-separate-layers)).
+- **Re-edit Look**: select a ChimeraFX layer (for separate layers: any of its layers) and
+  click Re-edit Look in the panel, or choose
+  **Plugins › ChimeraFX › Re-edit ChimeraFX Look…** (works with the panel closed). The Studio
+  reopens with that look, starting from the layer's current opacity, and Apply
+  re-renders it from the original layer into the same layer (a name you gave the layer
+  is kept). The look is saved inside the document, so this still works after closing
+  and reopening the PSD.
+- **Apply Last Look** (panel button or Plugins menu) applies your last look in one
+  click. The panel also lists recent looks. With a ChimeraFX layer selected, a new look
+  starts from that layer's original pixels and lands just above it (above the whole look,
+  for separate layers), so you can stack alternatives without grading a grade.
+- **Use all visible layers** renders from a merged copy of everything visible instead of
+  only the selected layer. Re-editing such a look uses only what is under it.
+
+## Use it in Photopea
+
+ChimeraFX Studio also runs as a plugin in [Photopea](https://www.photopea.com), the free
+browser-based editor. It is hosted at <https://wo1fs-1fx.github.io/chimerafx/>: open
+<https://wo1fs-1fx.github.io/chimerafx/photopea.html>, bookmark **Open Photopea with
+ChimeraFX**, open Photopea through that link, and click **ChimeraFX** in its plugin bar.
+(To host your own copy or publish an update, `npm run photopea -- https://<you>.github.io/<repo>/`
+writes a ready folder and prints the link.) **Apply to Photopea** renders the look at full
+resolution as a new layer **ChimeraFX · <look>** (clipped to the selected layer, strength
+as opacity); the panel stays open, so each further Apply adds another pass. As in
+Photoshop, a look with tools in Top and a strength below 100% is applied with its strength
+baked in, at 100% layer opacity, because the layer opacity would fade Top too. Setup,
+details and limits: [docs/PHOTOPEA.md](docs/PHOTOPEA.md).
+
+## Use it in other apps
+
+ChimeraFX was built as a Photoshop plugin. [docs/HOSTS.md](docs/HOSTS.md) explains what
+works in other apps today, how to set it up, and what full support would take.
+
+| App | Status | How |
+|---|---|---|
+| **Photoshop** 2025 (26.0)+ | Full support | The plugin (above), at 8, 16 or 32 bit, with Re-edit Look. Checked in Photoshop 2026 with 0.1.x and with 0.2.0 (passes, Top, built-in LUTs, drag and drop, Apply at 8 and 16 bit, Re-edit, a 2.2 MB look import), and passes as separate layers with 0.2.4 (8 and 16 bit, Re-edit from the Layers panel, back to one layer) ([details](docs/PHOTOSHOP.md#tested-in-photoshop-2026-272-macos-apple-silicon)) |
+| **Photopea** | Works | The Studio as a Photopea plugin (above), hosted at <https://wo1fs-1fx.github.io/chimerafx/>: every tool, pass and Top, as 8-bit layers, without Re-edit. Checked in Photopea's own plugin panel (2026-12-04) |
+| **Blender** 5.2+ (macOS) | Works for stills | A **ChimeraFX** node in the compositor (`npm run blender`): **Edit Look…** renders a preview and opens the Studio on it, Apply stores the look in the node, and every render (F12) shows it, rendered by `cfx-render`. Not yet for animation renders ([docs/BLENDER.md](docs/BLENDER.md)) |
+| **EffectCraft** (ArtCraft) | Works; checked in EffectCraft 0.26.0 (2026-12-05) | An effect helper with 39 effects: **ChimeraFX Look** applies a look exported from the Studio (passes, Top and built-in LUTs included), and every tool except Curves and LUT is an effect of its own ([docs/EFFECTCRAFT.md](docs/EFFECTCRAFT.md)) |
+| **PhotoCraft** (ArtCraft) | Full looks; checked in PhotoCraft 0.23.1 (2026-12-05) | `npm run craft`, then `chimerafx-craft photocraft` (or **ChimeraFX Studio.app**; with PhotoCraft 0.23.1 ChimeraFX starts PhotoCraft itself so that it can connect): the Studio opens on the active layer and **Apply to PhotoCraft** adds "ChimeraFX · <look>" clipped to it, Strength as its opacity, one undo step, with Re-edit ([docs/CRAFT.md](docs/CRAFT.md#photocraft)) |
+| **LightCraft**, **VectorCraft**, **FigCraft**, **DesignCraft** (ArtCraft) | Full looks on image files; checked in LightCraft 0.22.0 (the others follow their sources) | **ChimeraFX Studio.app** as the external editor: LightCraft's Edit in Other Editor (16-bit TIFF), VectorCraft's Edit Original, linked images. Apply writes the look into the file ([docs/CRAFT.md](docs/CRAFT.md)) |
+| **After Effects** (native effect above), **Final Cut Pro**, **FilmCraft** (ArtCraft) | Color only, today (Final Cut Pro, FilmCraft) | **Look › Export .cube (33)…** in the Studio, loaded into the app's LUT effect (FilmCraft: Lumetri Color › Creative › Look, Intensity as Strength), its amount set as the export message says: color tools only (standard `.cube` files, not yet tried in these apps) ([docs/HOSTS.md](docs/HOSTS.md#full-support-in-after-effects-final-cut-pro-and-photocraft), [docs/CRAFT.md](docs/CRAFT.md#colour-only-cube-luts)) |
+
+## Limits
+
+- **Not a Smart Filter.** Photoshop's modern plugin system (UXP) can't add entries to
+  the Filter menu, so the look lives on its own layer and Re-edit Look stands in for
+  double-clicking a Smart Filter. A native C++ filter could add real Smart Filter
+  support. That needs Adobe's Photoshop SDK and code signing, and is a possible next
+  phase.
+- **RGB documents only.** CMYK, Lab, grayscale and indexed documents are refused with a
+  message. Color math assumes sRGB primaries; other RGB profiles work, but hues can
+  shift slightly.
+- **Large files.** The final render runs on the CPU. In Photoshop 2026 on an Apple
+  Silicon Mac, a 9 MP photo took 2–3 seconds and a 36 MP photo about 10 seconds with
+  heavy looks; Photoshop's memory rose by about 0.5 GB during the 36 MP render. Above
+  about 50 MP, memory gets tight. A stacked look takes about the sum of its passes' render
+  times and roughly 0.4–0.5 GB more memory at 36 MP in 8 or 16 bit, about 1 GB more in
+  32 bit (from the engine's own measurements, not yet checked in Photoshop).
+- **Studio preview colors.** The preview treats pixels as sRGB, so on Display P3,
+  Adobe RGB or ProPhoto documents it looks a little less saturated than Photoshop does
+  (the applied layer is correct). On 32-bit documents the preview is clipped at white,
+  while the final render keeps values above it.
+- **Closing the Studio without Apply** (Cancel or the close button) discards the unsaved
+  look. In Photoshop, Esc first cancels what is open (an eyedropper pick, a popup, a
+  search); with nothing open it closes the Studio, but if the look has changes you haven't
+  applied it asks first ("Close without applying?", with Keep editing as the default).
+- **Lens Distortion on a cut-out** distorts what is inside the cut-out but not its
+  outline, because the ChimeraFX layer is clipped to the original layer.
+- **My Looks in a browser or Photopea** lives in the page's storage, which browsers cap at
+  about 5 MB. A look that uses your own `.cube` LUT carries the whole cube (about 2.2 MB
+  for a 65-point one), so a few of those fill it; a save that doesn't fit is undone and
+  explained. Keep such looks as files (Look › Export look…). Where the browser refuses
+  that storage (Photopea in a private window, or with site data blocked), My Looks keeps
+  looks for the session only and says so. In Photoshop, My Looks lives in the plugin's own
+  file store.
+
+## Project layout
+
+| Path | What |
+|---|---|
+| `engine/src/` | Look engine: color math, pipeline, LUTs, tools ([docs/ENGINE.md](docs/ENGINE.md)) |
+| `ui/` | ChimeraFX Studio, plain HTML/CSS/JS ([docs/UI.md](docs/UI.md), [ui/README.md](ui/README.md)) |
+| `photoshop/` | UXP plugin: manifest, panel, Photoshop I/O, Studio bridge ([docs/PHOTOSHOP.md](docs/PHOTOSHOP.md)) |
+| `photopea/` | Photopea plugin descriptor, bookmark builder and test harness; `npm run photopea` ([docs/PHOTOPEA.md](docs/PHOTOPEA.md)) |
+| `effectcraft/` | ChimeraFX effects for EffectCraft, an external effect helper (`npm run effectcraft`, [docs/EFFECTCRAFT.md](docs/EFFECTCRAFT.md)) |
+| `blender/` | The Blender add-on: the ChimeraFX compositor node, the server the Studio talks to, and its tests (`npm run blender`, [docs/BLENDER.md](docs/BLENDER.md)) |
+| `craft/` | ChimeraFX for ArtCraft's Craft apps: the bridge the Studio talks to, PhotoCraft over its control channel, image files for LightCraft and linked images, PNG/TIFF (`npm run craft`, [docs/CRAFT.md](docs/CRAFT.md)) |
+| `docs/` | Specs and guides: [ENGINE](docs/ENGINE.md), [UI](docs/UI.md), [PHOTOSHOP](docs/PHOTOSHOP.md), [PHOTOPEA](docs/PHOTOPEA.md), [EFFECTCRAFT](docs/EFFECTCRAFT.md), [CRAFT](docs/CRAFT.md) (ArtCraft's apps), [HOSTS](docs/HOSTS.md) (other apps) and [RESEARCH-NOTES](docs/RESEARCH-NOTES.md) |
+| `scripts/` | `build`, `serve`, `package`, `icons`, `photopea` (the folder to host for Photopea), `build-effectcraft` (the EffectCraft helper), `build-blender` (the Blender add-on) and `build-craft` (the Craft bridge and ChimeraFX Studio.app) |
+| `tests/` | `node:test` suites: engine, every tool, the built-in LUTs, 48 reference looks (`tests/fixtures/`), passes and Top, the UI (headless, with a small fake DOM), the plugin against a simulated Photoshop, the Photopea host against a fake Photopea, the Blender host against a fake add-on server and the add-on inside Blender (skipped without Blender 5.2+), the EffectCraft helper against a mock EffectCraft, the Craft bridge and PhotoCraft route against a stand-in PhotoCraft, PNG/TIFF and the file editor, and the rename guard and frozen identifiers |
+| `dist/` | Build output: `chimerafx-engine.js`, `builder/` (Studio), `plugin/` (unpacked plugin), `.ccx`; `web/` (`npm run photopea`), `effectcraft/` (`npm run effectcraft`), `craft/` with `ChimeraFX Studio.app` (`npm run craft`), and `blender/` with `ChimeraFX-Blender-<version>.zip` (`npm run blender`) |
+
+Run all tests with `npm test`. It builds first, then runs every suite in `tests/`.
+
+[docs/RESEARCH-NOTES.md](docs/RESEARCH-NOTES.md) covers the history ChimeraFX pays homage
+to, and the naming rules that keep it original.

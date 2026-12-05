@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChimeraFX · Photopea harness</title>
+  <!--
+    Development harness (not part of the product). It frames https://www.photopea.com in its
+    documented "Live Messaging" mode, where this page is the outer environment (OE), and can
+    frame ChimeraFX Studio next to it (?studio=1). Every message is relayed between the two:
+    scripts and ArrayBuffers from the Studio go to Photopea, and everything Photopea sends
+    ("done", app.echoToOE strings, saveToOE files) goes back to the Studio, exactly as
+    Photopea broadcasts replies to its plugin iframes. So the Studio runs its real Photopea
+    code path against the real app, without hosting it anywhere or a local-network prompt.
+
+    Served by scripts/serve.mjs: http://127.0.0.1:4317/photopea/harness.html?studio=1
+    Options: studioUrl=<Studio address>, studioWidth=1250px, layout=rows, log=0, ppconfig=<JSON>.
+    Console API (window.PPH): ready, run(script) -> { echoes, files }, post(data, n), testPng(w, h),
+    decode(buffer), lines (message log), stats, photopea / studio (the two iframes).
+  -->
+  <style>
+    html, body { height: 100%; margin: 0; background: #1b1c1f; color: #ddd; font: 12px/1.4 -apple-system, system-ui, sans-serif; }
+    .wrap { display: flex; height: 100%; }
+    .wrap.rows { flex-direction: column; }
+    iframe { border: 0; flex: 1 1 50%; min-width: 0; min-height: 0; background: #222; }
+    #log { position: fixed; right: 6px; bottom: 6px; max-width: 46%; max-height: 30%; overflow: auto; padding: 6px 8px; border-radius: 6px;
+      background: rgba(0, 0, 0, 0.78); white-space: pre-wrap; font: 11px/1.35 ui-monospace, Menlo, monospace; pointer-events: none; }
+    #log:empty { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="wrap"></div>
+  <div id="log"></div>
+  <script>
+    (function () {
+      'use strict';
+      var params = new URLSearchParams(location.search);
+      var wrap = document.getElementById('wrap');
+      var logEl = document.getElementById('log');
+      if (params.get('layout') === 'rows') wrap.className = 'wrap rows';
+
+      var pp = document.createElement('iframe');
+      pp.id = 'photopea';
+      pp.title = 'Photopea';
+      // A '#' config skips photopea.com's landing page and starts the editor right away.
+      pp.src = 'https://www.photopea.com/#' + encodeURIComponent(params.get('ppconfig') || '{"environment":{}}');
+      wrap.appendChild(pp);
+
+      var studio = null;
+      if (params.get('studio') === '1') {
+        studio = document.createElement('iframe');
+        studio.id = 'studio';
+        studio.title = 'ChimeraFX Studio';
+        studio.src = params.get('studioUrl') || '../ui/index.html?host=photopea';
+        if (params.get('studioWidth')) studio.style.flex = '0 0 ' + params.get('studioWidth');
+        wrap.appendChild(studio);
+      }
+
+      var lines = [];
+      function describe(d) {
+        if (typeof d === 'string') return d.length > 160 ? JSON.stringify(d.slice(0, 160)) + '… (' + d.length + ' chars)' : JSON.stringify(d);
+        if (d instanceof ArrayBuffer) return 'ArrayBuffer(' + d.byteLength + ')';
+        return Object.prototype.toString.call(d);
+      }
+      function log(dir, d) {
+        lines.push(new Date().toISOString().slice(11, 23) + ' ' + dir + ' ' + describe(d));
+        if (lines.length > 400) lines.shift();
+        if (params.get('log') !== '0') logEl.textContent = lines.slice(-14).join('\n');
+      }
+
+      var readyResolve;
+      var ready = new Promise(function (r) { readyResolve = r; });
+      var listeners = [];
+      var stats = { toPhotopea: 0, fromPhotopea: 0, scriptsFromStudio: [], buffersFromStudio: 0 };
+
+      window.addEventListener('message', function (e) {
+        if (e.source === pp.contentWindow) {
+          stats.fromPhotopea += 1;
+          log('PP→', e.data);
+          if (e.data === 'done') readyResolve(true);
+          listeners.slice().forEach(function (fn) { try { fn(e.data); } catch (err) { console.error(err); } });
+          if (studio && studio.contentWindow) studio.contentWindow.postMessage(e.data, '*');
+        } else if (studio && e.source === studio.contentWindow) {
+          log('ST→', e.data);
+          if (typeof e.data === 'string') stats.scriptsFromStudio.push(e.data.length > 4000 ? e.data.slice(0, 4000) + '…[' + e.data.length + ']' : e.data);
+          else stats.buffersFromStudio += 1;
+          stats.toPhotopea += 1;
+          pp.contentWindow.postMessage(e.data, '*');
+        }
+      });
+
+      var seq = 0;
+      /**
+       * Runs a script in Photopea and collects every reply until its own end marker:
+       * resolves { echoes: [string], files: [ArrayBuffer], ms }.
+       */
+      function run(script, opts) {
+        opts = opts || {};
+        seq += 1;
+        var tag = 'pph' + seq + ':';
+        var full = 'app.echoToOE(' + JSON.stringify(tag + 'b') + ');' + script + ';app.echoToOE(' + JSON.stringify(tag + 'z') + ');';
+        return new Promise(function (resolve, reject) {
+          var out = { echoes: [], files: [], all: [], ms: 0, begun: false };
+          var t0 = performance.now();
+          var timer = setTimeout(function () { finish(new Error('timeout; got ' + JSON.stringify(out.all.map(describe)))); }, opts.timeout || 60000);
+          function finish(err) {
+            clearTimeout(timer);
+            listeners.splice(listeners.indexOf(onMsg), 1);
+            out.ms = Math.round(performance.now() - t0);
+            if (err) reject(err); else resolve(out);
+          }
+          function onMsg(d) {
+            out.all.push(d);
+            if (d === tag + 'b') { out.begun = true; return; }
+            if (d === tag + 'z') { finish(null); return; }
+            if (!out.begun) return;
+            if (typeof d === 'string') { if (d !== 'done') out.echoes.push(d); }
+            else out.files.push(d);
+          }
+          listeners.push(onMsg);
+          stats.toPhotopea += 1;
+          log('H→', full);
+          pp.contentWindow.postMessage(full, '*');
+        });
+      }
+
+      /** Posts a raw message (script string or ArrayBuffer) to Photopea and returns the next `n` replies. */
+      function post(data, n, timeoutMs) {
+        return new Promise(function (resolve) {
+          var got = [];
+          var timer = setTimeout(function () { done(); }, timeoutMs || 3000);
+          function done() { clearTimeout(timer); listeners.splice(listeners.indexOf(onMsg), 1); resolve(got); }
+          function onMsg(d) { got.push(d); if (n && got.length >= n) done(); }
+          listeners.push(onMsg);
+          log('H→', data);
+          pp.contentWindow.postMessage(data, '*');
+        });
+      }
+
+      /** A deterministic RGBA test image as PNG bytes (canvas-encoded; opaque unless alpha). */
+      function testPng(w, h, opts) {
+        opts = opts || {};
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var g = c.getContext('2d');
+        var id = g.createImageData(w, h), d = id.data;
+        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+          var i = (y * w + x) * 4;
+          d[i] = (x * 255 / Math.max(1, w - 1)) | 0;
+          d[i + 1] = (y * 255 / Math.max(1, h - 1)) | 0;
+          d[i + 2] = ((x ^ y) * 7) & 255;
+          d[i + 3] = opts.alpha ? (x < w / 4 ? 0 : 255) : 255;
+        }
+        g.putImageData(id, 0, 0);
+        return new Promise(function (resolve) {
+          c.toBlob(function (b) { b.arrayBuffer().then(function (ab) { resolve({ buffer: ab, rgba: d }); }); }, 'image/png');
+        });
+      }
+
+      /** Decodes PNG bytes with the browser (premultiplication aside, exact for opaque pixels). */
+      function decode(buf) {
+        return createImageBitmap(new Blob([buf], { type: 'image/png' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(function (bmp) {
+          var c = document.createElement('canvas');
+          c.width = bmp.width; c.height = bmp.height;
+          var g = c.getContext('2d');
+          g.drawImage(bmp, 0, 0);
+          return { width: bmp.width, height: bmp.height, data: g.getImageData(0, 0, bmp.width, bmp.height).data };
+        });
+      }
+
+      window.PPH = { ready: ready, run: run, post: post, testPng: testPng, decode: decode, lines: lines, stats: stats, photopea: pp, studio: studio };
+    })();
+  </script>
+</body>
+</html>

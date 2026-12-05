@@ -1,0 +1,127 @@
+{
+  "format": "chimerafx.look",
+  "version": 2,
+  "name": "Bloom and Focus",
+  "category": "",
+  "notes": "",
+  "strength": 0.85,
+  "passes": [
+    {
+      "id": "pass_0",
+      "name": "Pass 1",
+      "enabled": true,
+      "opacity": 1,
+      "blend": "normal",
+      "source": "original",
+      "tools": [
+        {
+          "id": "t_native_m",
+          "type": "clarity",
+          "stage": "subject",
+          "enabled": true,
+          "params": {
+            "amount": 0.3,
+            "radius": 0.02,
+            "midtones": 0.7
+          }
+        },
+        {
+          "id": "t_native_n",
+          "type": "skinSmooth",
+          "stage": "subject",
+          "enabled": true,
+          "params": {
+            "amount": 0.5,
+            "detail": 0.004,
+            "range": 1
+          }
+        },
+        {
+          "id": "t_native_j",
+          "type": "diffusion",
+          "stage": "matte",
+          "enabled": true,
+          "params": {
+            "strength": 0.4,
+            "size": 0.03,
+            "highlights": 0.5,
+            "mode": "mist",
+            "tint": "#ffffff"
+          }
+        },
+        {
+          "id": "t_native_k",
+          "type": "glow",
+          "stage": "lens",
+          "enabled": true,
+          "params": {
+            "threshold": 0.7,
+            "intensity": 0.5,
+            "size": 0.05,
+            "tint": "#ffd9a0",
+            "knee": 0.15
+          }
+        },
+        {
+          "id": "t_native_p",
+          "type": "swingTilt",
+          "stage": "lens",
+          "enabled": true,
+          "params": {
+            "center": {
+              "x": 0.5,
+              "y": 0.5
+            },
+            "angle": 0,
+            "focus": 0.15,
+            "falloff": 0.35,
+            "blur": 0.012
+          }
+        },
+        {
+          "id": "t_native_l",
+          "type": "halation",
+          "stage": "camera",
+          "enabled": true,
+          "params": {
+            "threshold": 0.82,
+            "size": 0.012,
+            "intensity": 0.8,
+            "tint": "#ff3c14"
+          }
+        },
+        {
+          "id": "t_native_o",
+          "type": "sharpen",
+          "stage": "post",
+          "enabled": true,
+          "params": {
+            "amount": 0.5,
+            "radius": 1,
+            "threshold": 0.01
+          }
+        }
+      ]
+    }
+  ],
+  "top": {
+    "tools": [
+      {
+        "id": "t_native_q",
+        "type": "edgeSoftness",
+        "stage": "top",
+        "enabled": true,
+        "params": {
+          "amount": 0.01,
+          "size": 0.6,
+          "softness": 0.6,
+          "roundness": 0.5,
+          "center": {
+            "x": 0.5,
+            "y": 0.5
+          }
+        }
+      }
+    ]
+  }
+}

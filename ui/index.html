@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ChimeraFX Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- The ChimeraFX mark's paints (UI.dom.markSvg fills .brand-mark at boot): the light on the
+       triangles' dots, from the top left, and the node's glow. Rendered but invisible (not
+       display:none), so the gradient and the filter paint. -->
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="cfx-lit" gradientUnits="userSpaceOnUse" x1="2.823" y1="3.481" x2="13.149" y2="16.217"><stop offset="0" stop-color="#e6e8eb"/><stop offset=".25" stop-color="#d4d6d9"/><stop offset=".5" stop-color="#bfc2c5"/><stop offset=".75" stop-color="#a7abaf"/><stop offset="1" stop-color="#898e93"/></linearGradient><filter id="cfx-glow" filterUnits="userSpaceOnUse" x="6" y="6" width="6" height="6"><feGaussianBlur stdDeviation=".45"/><feComponentTransfer><feFuncA type="linear" slope=".9"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  </svg>
+  <div id="app" class="app is-booting">
+    <header class="toolbar" id="toolbar">
+      <div class="tb-group tb-left">
+        <div class="brand" title="ChimeraFX Studio">
+          <span class="brand-mark" id="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">Chimera<span class="brand-fx">FX</span></span>
+          <span class="brand-ver" id="brand-ver"></span>
+        </div>
+        <button type="button" class="icon-btn" id="btn-left-panel" title="Show / hide My Looks" aria-label="Toggle My Looks panel" aria-pressed="true" data-icon="panelLeft"></button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <div class="look-title">
+          <span class="look-label">Look</span>
+          <button type="button" class="look-name" id="look-name" title="Rename look">
+            <span class="look-name-text">Untitled Look</span>
+            <span class="look-name-edit" data-icon="edit" data-size="12"></span>
+          </button>
+        </div>
+        <button type="button" class="btn btn-ghost has-caret" id="btn-look-menu" aria-haspopup="menu" aria-expanded="false" title="Look menu: new, save, import, export">
+          <span class="btn-label">Look</span><span class="caret" data-icon="chevronDown" data-size="12"></span>
+        </button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <button type="button" class="icon-btn" id="btn-undo" title="Undo" aria-label="Undo" disabled data-icon="undo"></button>
+        <button type="button" class="icon-btn" id="btn-redo" title="Redo" aria-label="Redo" disabled data-icon="redo"></button>
+      </div>
+
+      <div class="tb-group tb-center">
+        <div id="view-mode" class="view-mode"></div>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <div class="zoom-group">
+          <button type="button" class="btn btn-ghost btn-zoom" id="btn-fit" title="Fit to view (F)"><span data-icon="fit" data-size="14"></span><span class="btn-label">Fit</span></button>
+          <button type="button" class="btn btn-ghost btn-zoom" id="btn-100" title="Zoom to 100% — preview pixels 1:1 (1)"><span class="btn-label">100%</span></button>
+          <span class="zoom-label" id="zoom-label" aria-live="off">—</span>
+        </div>
+      </div>
+
+      <div class="tb-group tb-right">
+        <span class="status-pill" id="status-pill" style="display:none"><span class="status-spin" data-icon="spinner" data-size="12"></span><span class="status-text"></span></span>
+        <span class="host-info" id="host-info"></span>
+        <button type="button" class="btn btn-ghost" id="btn-scopes" aria-pressed="false" title="Show / hide scopes"><span data-icon="scopes" data-size="15"></span><span class="btn-label">Scopes</span></button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <button type="button" class="btn browser-only" id="btn-open" title="Open an image (⌘O) — or drop / paste one"><span data-icon="image" data-size="15"></span><span class="btn-label">Open</span></button>
+        <button type="button" class="btn btn-primary has-caret browser-only" id="btn-export" aria-haspopup="menu" aria-expanded="false" title="Export the image, the look or a .cube LUT"><span data-icon="download" data-size="15"></span><span class="btn-label">Export</span><span class="caret" data-icon="chevronDown" data-size="12"></span></button>
+        <button type="button" class="btn btn-ghost ps-only" id="btn-pass-layers" aria-pressed="false" aria-label="Passes as separate layers" title="Passes as separate layers" hidden><span data-icon="layers" data-size="15"></span><span class="btn-label">Pass layers</span></button>
+        <button type="button" class="btn ps-only" id="btn-cancel" title="Close without changing the document">Cancel</button>
+        <button type="button" class="btn btn-primary ps-only" id="btn-apply" title="Render the look on the layer in Photoshop"><span data-icon="apply" data-size="15"></span><span class="btn-label">Apply</span></button>
+        <button type="button" class="icon-btn" id="btn-right-panel" title="Show / hide the tools panel" aria-label="Toggle tools panel" aria-pressed="true" data-icon="panelRight"></button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel panel-left" id="panel-left" aria-label="My Looks">
+        <div class="panel-head">
+          <span class="panel-title">My Looks</span>
+          <button type="button" class="icon-btn icon-btn-sm" id="btn-left-close" title="Hide panel" aria-label="Hide My Looks panel" data-icon="chevronLeft" data-size="14"></button>
+        </div>
+        <div class="panel-body presets" id="presets"></div>
+      </aside>
+
+      <section class="viewer" id="viewer" aria-label="Preview"></section>
+
+      <aside class="panel panel-right" id="panel-right" aria-label="Tools and controls">
+        <div class="tabs" role="tablist" aria-label="Right panel">
+          <button type="button" role="tab" class="tab" id="tab-tools" aria-controls="pane-tools"><span data-icon="tools" data-size="14"></span><span>Tools</span></button>
+          <button type="button" role="tab" class="tab" id="tab-controls" aria-controls="pane-controls"><span data-icon="sliders" data-size="14"></span><span>Controls</span><span class="tab-badge"></span></button>
+        </div>
+        <div class="tab-panes">
+          <div class="tab-pane library" id="pane-tools" role="tabpanel" aria-labelledby="tab-tools"></div>
+          <div class="tab-pane controls" id="pane-controls" role="tabpanel" aria-labelledby="tab-controls" hidden></div>
+        </div>
+        <div class="scopes-dock" id="scopes-dock" hidden>
+          <div class="scopes-head">
+            <span class="panel-title">Scopes</span>
+            <div class="scopes-modes" id="scopes-modes"></div>
+            <button type="button" class="icon-btn icon-btn-sm" id="btn-scopes-close" title="Hide scopes" aria-label="Hide scopes" data-icon="close" data-size="13"></button>
+          </div>
+          <div class="scopes-body" id="scopes-body"></div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="chain" id="chain" aria-label="Look chain"></footer>
+  </div>
+
+  <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+    <div class="drop-card">
+      <span data-icon="upload" data-size="26"></span>
+      <div class="drop-title">Drop to open</div>
+      <div class="drop-sub">Images · looks (.cfxlook, .json) · look packs (.cfxlooks) · .cube LUTs</div>
+    </div>
+  </div>
+  <div id="overlay-root"></div>
+
+  <!-- DEV-SCRIPTS -->
+  <script src="../dist/chimerafx-engine.js"></script>
+  <script src="src/00-dom.js"></script>
+  <script src="src/10-host.js"></script>
+  <script src="src/20-state.js"></script>
+  <script src="src/30-renderer.js"></script>
+  <script src="src/40-viewer.js"></script>
+  <script src="src/50-widgets.js"></script>
+  <script src="src/55-luts.js"></script>
+  <script src="src/60-controls.js"></script>
+  <script src="src/70-chain.js"></script>
+  <script src="src/72-passes.js"></script>
+  <script src="src/75-library.js"></script>
+  <script src="src/80-presets.js"></script>
+  <script src="src/85-scopes.js"></script>
+  <script src="src/90-app.js"></script>
+  <!-- /DEV-SCRIPTS -->
+</body>
+</html>

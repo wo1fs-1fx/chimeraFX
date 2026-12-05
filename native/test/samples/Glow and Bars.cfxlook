@@ -1,0 +1,77 @@
+{
+  "format": "chimerafx.look",
+  "version": 2,
+  "name": "Glow and Bars",
+  "category": "",
+  "notes": "",
+  "strength": 0.8,
+  "passes": [
+    {
+      "id": "pass_0",
+      "name": "Pass 1",
+      "enabled": true,
+      "opacity": 1,
+      "blend": "normal",
+      "source": "original",
+      "tools": [
+        {
+          "id": "t_native_f",
+          "type": "glow",
+          "stage": "lens",
+          "enabled": true,
+          "params": {
+            "threshold": 0.65,
+            "intensity": 0.9,
+            "size": 0.05,
+            "tint": "#ffd9a0",
+            "knee": 0.15
+          }
+        },
+        {
+          "id": "t_native_g",
+          "type": "chromaticAberration",
+          "stage": "lens",
+          "enabled": true,
+          "params": {
+            "amount": 0.4,
+            "balance": 0,
+            "falloff": 1.5,
+            "center": {
+              "x": 0.5,
+              "y": 0.5
+            }
+          }
+        },
+        {
+          "id": "t_native_h",
+          "type": "grain",
+          "stage": "camera",
+          "enabled": true,
+          "params": {
+            "amount": 0.3,
+            "size": 1.5,
+            "color": 0.15,
+            "response": "film"
+          }
+        }
+      ]
+    }
+  ],
+  "top": {
+    "tools": [
+      {
+        "id": "t_native_i",
+        "type": "letterbox",
+        "stage": "top",
+        "enabled": true,
+        "params": {
+          "aspect": "2.39",
+          "custom": 2.39,
+          "color": "#000000",
+          "opacity": 1,
+          "offset": 0
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChimeraFX — widgets &amp; scopes gallery</title>
+<!--
+  Dev gallery for ui/src/50-widgets.js (UI.widgets) and ui/src/85-scopes.js (UI.scopes).
+  Open over http (node scripts/serve.mjs → http://127.0.0.1:4317/ui/dev/widgets.html) or
+  straight from disk. No network requests. Add ?css=link to load ../widgets.css instead
+  of relying on the runtime-injected styles.
+-->
+<script>
+  if (/[?&]css=link\b/.test(location.search)) document.write('<link rel="stylesheet" href="../widgets.css">');
+</script>
+<style>
+  /* The Studio's theme (docs/UI.md, "Style guide"): graphite, silver, the ice accent, Archivo. */
+  @font-face { font-family: "Archivo"; src: url("../fonts/archivo-var.woff") format("woff"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #1b1e21; color: #dadde0; }
+  body { font: 12px/1.4 "Archivo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid #292d32; background: rgba(29, 32, 36, 0.96); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+  header h1 { margin: 0; font-size: 14px; font-weight: 560; font-stretch: 112%; }
+  header h1 b { font-weight: 600; font-stretch: 125%; }
+  header h1 i { color: #93d4ee; font-style: normal; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { padding: 2px 8px; border: 1px solid #292d32; border-radius: 6px; background: #15181a; color: #8f969d; font-size: 11.5px; white-space: nowrap; }
+  .chip.ok { color: #93d4ee; border-color: rgba(147, 212, 238, 0.35); }
+  .chip.warn { color: #e2b062; border-color: rgba(226, 176, 98, 0.35); }
+  .spacer { flex: 1; }
+  button.act { height: 26px; padding: 0 11px; border: 1px solid #383e45; border-radius: 8px; background: #2a2f34; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); color: #dadde0; font: inherit; font-weight: 520; cursor: pointer; }
+  button.act:hover { background: #31373d; }
+  button.act:focus-visible { outline: 2px solid #93d4ee; outline-offset: 2px; }
+  main { display: grid; grid-template-columns: 324px minmax(0, 1fr); gap: 16px; padding: 16px; align-items: start; }
+  .panel { border: 1px solid #292d32; border-radius: 12px; background: linear-gradient(180deg, #23272b, #202327); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+  .panel > h2 { margin: 0; padding: 10px 12px; border-bottom: 1px solid #292d32; color: #dadde0; font-size: 13px; font-weight: 560; font-stretch: 112%; }
+  .sec { padding: 10px 12px 12px; border-bottom: 1px solid #292d32; }
+  .sec:last-child { border-bottom: 0; }
+  .sec > h3 { margin: 0 0 8px; color: #8f969d; font-size: 12px; font-weight: 600; font-stretch: 112%; }
+  .stack > * + * { margin-top: 6px; }
+  .wheels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .wheel-big { display: flex; justify-content: center; }
+  .right { display: grid; gap: 16px; min-width: 0; }
+  .preview-wrap { padding: 12px; }
+  .preview-wrap canvas { display: block; width: 100%; height: auto; border-radius: 8px; background: #000; }
+  .meta { display: flex; gap: 14px; margin-top: 8px; color: #8f969d; font-size: 11px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+  .scopes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; }
+  .scopes figure { margin: 0; }
+  .scopes figcaption { margin-bottom: 5px; color: #8f969d; font-size: 11px; display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+  .tabbed { padding: 0 12px 12px; max-width: 360px; }
+  .bench { padding: 0 12px 12px; color: #b5babf; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .bench table { border-collapse: collapse; }
+  .bench td, .bench th { padding: 2px 12px 2px 0; text-align: left; font-weight: 500; }
+  .bench th { color: #636a71; }
+  .log { height: 210px; margin: 0; padding: 8px 12px; overflow: auto; list-style: none; font: 11px/1.5 ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace; color: #b5babf; }
+  .log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log .fin { color: #93d4ee; }
+  .log .t { color: #636a71; }
+  .note { padding: 8px 12px; color: #636a71; font-size: 11px; border-top: 1px solid #292d32; }
+  .row2 { display: flex; gap: 8px; align-items: center; }
+  .row2 select { height: 24px; border: 1px solid #30353a; border-radius: 7px; background: #15181a; color: #dadde0; font: inherit; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>Chimera<i>FX</i></b> · widgets &amp; scopes gallery</h1>
+  <div class="chips" id="chips"></div>
+  <div class="spacer"></div>
+  <button class="act" id="btn-random" title="setValue() on every widget with random values — the event log must stay silent">setValue: random</button>
+  <button class="act" id="btn-defaults" title="setValue() back to the defaults (no callbacks expected)">setValue: defaults</button>
+  <button class="act" id="btn-disable" title="setDisabled() on every widget">Disable all</button>
+  <button class="act" id="btn-bench" title="Synchronous render timing of each scope mode">Benchmark scopes</button>
+</header>
+
+<main>
+  <section class="panel" id="controls">
+    <h2>Controls (324 px, like the app panel)</h2>
+    <div class="sec stack" id="sec-sliders"><h3>Sliders</h3></div>
+    <div class="sec stack" id="sec-switches"><h3>Toggle · choice</h3></div>
+    <div class="sec stack" id="sec-colors"><h3>Color swatches</h3></div>
+    <div class="sec stack" id="sec-picking"><h3>Color picking: popover (color + hue modes), hue chips, eyedropper buttons</h3></div>
+    <div class="sec" id="sec-pickwheel"><h3>Wheel with a head action (a tint color through the popover)</h3><div class="wheel-big" id="pickwheel"></div></div>
+    <div class="sec" id="sec-wheels"><h3>Three-way wheels (size 92) + level sliders</h3><div class="wheels" id="wheels"></div></div>
+    <div class="sec" id="sec-bigwheel"><h3>Color wheel (size 168)</h3><div class="wheel-big" id="bigwheel"></div></div>
+    <div class="sec" id="sec-curve"><h3>Curves (histogram backdrop = rendered output)</h3></div>
+    <div class="sec stack" id="sec-misc">
+      <h3>Point · LUT · text</h3>
+      <div class="row2"><span style="color:#8f969d">LUT source (stub UI.host)</span>
+        <select id="lut-source">
+          <option value="sample">Generated warm .cube</option>
+          <option value="broken">Broken .cube (error test)</option>
+          <option value="picker">Real file picker</option>
+          <option value="cancel">Cancel</option>
+        </select>
+      </div>
+    </div>
+    <div class="note">Shift = fine drag · Shift+arrows = 10× · double-click a slider label / wheel to reset · drag curve points off the box to delete · scrub the H/A/X/Y labels. There is no viewer here, so popovers hide their eyedropper (the app picks from the image) and recent colors stay in memory; “Sample screen” shows where window.EyeDropper exists.</div>
+  </section>
+
+  <div class="right">
+    <section class="panel">
+      <h2>Preview (procedural 1400×788 test image through ChimeraFX.Session)</h2>
+      <div class="preview-wrap">
+        <canvas id="preview"></canvas>
+        <div class="meta" id="meta"></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Scopes — every mode (UI.scopes.create)</h2>
+      <div class="scopes" id="scopes"></div>
+      <div class="tabbed" id="tabbed"></div>
+      <div class="bench" id="bench"></div>
+    </section>
+    <section class="panel">
+      <h2>Event log (onInput / onChange)</h2>
+      <ul class="log" id="log"></ul>
+    </section>
+  </div>
+</main>
+
+<script src="../../dist/chimerafx-engine.js"></script>
+<script src="../src/00-dom.js" onerror="window.__gxDomMissing = true"></script>
+<script>
+  // Tiny local stand-in for UI.dom when ui/src/00-dom.js is not available.
+  // (50-widgets.js and 85-scopes.js do not use UI.dom; this only keeps the page self-contained.)
+  window.ChimeraFXUI = window.ChimeraFXUI || {};
+  if (!window.ChimeraFXUI.dom) {
+    window.ChimeraFXUI.dom = {
+      $: function (s, r) { return (r || document).querySelector(s); },
+      $$: function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); },
+      on: function (el, ev, fn, o) { el.addEventListener(ev, fn, o); return function () { el.removeEventListener(ev, fn, o); }; },
+      clamp: function (x, a, b) { return x < a ? a : (x > b ? b : x); },
+      stub: true
+    };
+  }
+</script>
+<script src="../src/50-widgets.js"></script>
+<script src="../src/85-scopes.js"></script>
+<script>
+(function () {
+  'use strict';
+  var UI = window.ChimeraFXUI, LS = window.ChimeraFX, W = UI.widgets, S = UI.scopes;
+  function $(id) { return document.getElementById(id); }
+
+  // ---------------------------------------------------------------- status chips
+  function chip(text, cls) { var c = document.createElement('span'); c.className = 'chip ' + (cls || ''); c.textContent = text; $('chips').appendChild(chip.last = c); return c; }
+  chip(LS ? 'engine ' + LS.VERSION + ' · ' + LS.listTools().length + ' tools' : 'engine missing', LS ? 'ok' : 'warn');
+  chip(UI.dom && !UI.dom.stub ? 'UI.dom: 00-dom.js' : 'UI.dom: local stub', UI.dom && !UI.dom.stub ? 'ok' : 'warn');
+  // Widgets/scopes inject their CSS lazily (first factory call); do it now so the chip is accurate.
+  W.ensureStyles();
+  S.ensureStyles();
+  chip(document.getElementById('gx-widgets-css') ? 'CSS: injected' : 'CSS: widgets.css linked', 'ok');
+  chip('dpr ' + (window.devicePixelRatio || 1));
+
+  // ---------------------------------------------------------------- event log
+  var logEl = $('log'), t0 = Date.now();
+  function fmtValue(v) {
+    if (v && typeof v === 'object' && v.b64) return '{packed ' + (v.kind || '3d') + ' LUT "' + v.title + '" size ' + v.size + '}';
+    var s = JSON.stringify(v);
+    return s && s.length > 140 ? s.slice(0, 137) + '…' : s;
+  }
+  /** info: undefined = onChange callback, object = onInput info, null = a note from the page itself. */
+  function log(name, v, info) {
+    var li = document.createElement('li');
+    var fin = info === undefined || !!(info && info.final);
+    var tail = info === null ? '' : (info === undefined ? '  (onChange)' : '  final:' + !!info.final + (info.name ? ' name:' + info.name : ''));
+    var ts = document.createElement('span');
+    ts.className = 't';
+    ts.textContent = ((Date.now() - t0) / 1000).toFixed(2) + 's ';
+    li.appendChild(ts);
+    li.appendChild(document.createTextNode(info === null ? '— ' + name : name + ' → ' + fmtValue(v) + tail));
+    if (fin) li.className = 'fin';
+    logEl.insertBefore(li, logEl.firstChild);
+    while (logEl.childNodes.length > 200) logEl.removeChild(logEl.lastChild);
+  }
+  function logger(name, apply) {
+    return function (v, info) { log(name, v, info); if (apply) apply(v, info); };
+  }
+
+  // ---------------------------------------------------------------- test image + look
+  function makeTestImage(w, h) {
+    var d = new Uint8ClampedArray(w * h * 4);
+    function hash(x, y) { var n = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+    var chips = [[255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255], [0, 0, 255], [255, 0, 255]];
+    for (var y = 0; y < h; y++) {
+      var v = y / (h - 1);
+      for (var x = 0; x < w; x++) {
+        var u = x / (w - 1), i = (y * w + x) * 4, r, g, b;
+        if (v < 0.62) {
+          var t = v / 0.62;
+          r = 26 + 205 * t * t; g = 56 + 118 * t; b = 100 + 40 * (1 - t) + 18 * t;
+          var dx = u - 0.74, dy = (v - 0.44) * h / w, dd = Math.sqrt(dx * dx + dy * dy);
+          var glow = Math.exp(-dd * dd / 0.0012) * 240 + Math.exp(-dd / 0.07) * 70;
+          r += glow; g += glow * 0.86; b += glow * 0.58;
+        } else {
+          var t2 = (v - 0.62) / 0.38;
+          r = 78 - 44 * t2 + 16 * Math.sin(u * 41 + v * 9); g = 60 - 32 * t2 + 9 * Math.sin(u * 37); b = 42 - 22 * t2;
+        }
+        var ex = (u - 0.3) / 0.075, ey = (v - 0.5) / 0.17, e2 = ex * ex + ey * ey;
+        if (e2 < 1) { var sh = 0.62 + 0.3 * (1 - (ex + 1) / 2) + 0.12 * (1 - e2); r = 236 * sh; g = 176 * sh; b = 142 * sh; }
+        if (v >= 0.84 && v < 0.88) { r = g = b = u * 255; }
+        if (v >= 0.9) {
+          var k = Math.min(11, Math.floor(u * 12)), c = chips[k % 6], f = k < 6 ? 0.75 : 1;
+          r = c[0] * f; g = c[1] * f; b = c[2] * f;
+        } else {
+          var nz = (hash(x, y) - 0.5) * 9;
+          r += nz; g += nz; b += nz;
+        }
+        d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+      }
+    }
+    return { data: d, width: w, height: h };
+  }
+
+  var IMG = makeTestImage(1400, 788);
+  var canvas = $('preview'), pctx = canvas.getContext('2d');
+  canvas.width = IMG.width; canvas.height = IMG.height;
+  var out = new Uint8ClampedArray(IMG.data.length);
+  var session = null, look = null, strength = 1, tools = {};
+  if (LS && LS.Session) {
+    var src = LS.image.fromInterleaved(IMG.data, IMG.width, IMG.height, { components: 4, bitDepth: 8 });
+    session = new LS.Session(src, { sourceWidth: IMG.width, sourceHeight: IMG.height });
+    look = LS.look.create('Gallery Look');
+    var want = [['exposure', 'subject'], ['contrast', 'subject'], ['spotExposure', 'subject', { stops: 0.6 }], ['threeWay', 'post'], ['curves', 'post'], ['lut', 'post']];
+    want.forEach(function (w) { if (LS.getTool(w[0])) tools[w[0]] = LS.look.addTool(look, w[0], w[1], w[2]); });
+    if (tools.spotExposure) tools.spotExposure.enabled = false;
+  }
+  function setParam(type, key, v) { if (tools[type]) { tools[type].params[key] = v; rerender(); } }
+
+  // ---------------------------------------------------------------- scopes
+  var scopes = S.MODES.map(function (mode) {
+    var fig = document.createElement('figure'), cap = document.createElement('figcaption');
+    var sc = S.create({ mode: mode });
+    var name = document.createElement('span'), ms = document.createElement('span');
+    name.textContent = S.LABELS[mode] + '  (' + mode + ')';
+    cap.appendChild(name); cap.appendChild(ms);
+    fig.appendChild(cap); fig.appendChild(sc.el);
+    $('scopes').appendChild(fig);
+    sc.cap = ms;
+    return sc;
+  });
+  var tabbed = S.create({ mode: 'vectorscope', tabs: true, height: 200, onModeChange: function (m) { log('tabbed scope mode', m); } });
+  $('tabbed').appendChild(tabbed.el);
+
+  var queued = false, curveRef = null;
+  function rerender() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () {
+      queued = false;
+      var t1 = performance.now(), ms = 0;
+      if (session) {
+        // A version 2 look: the strength lives on the look; encode with the strength the engine
+        // says (it is already inside the render when the look has tools in Top).
+        look.strength = strength;
+        var res = session.render(look);
+        LS.image.toRGBA8(res, { out: out, original: IMG.data, strength: LS.look.encodeStrength(look) });
+        ms = performance.now() - t1;
+      } else out.set(IMG.data);
+      pctx.putImageData(new ImageData(out, IMG.width, IMG.height), 0, 0);
+      scopes.forEach(function (sc) { sc.update(out, IMG.width, IMG.height); });
+      tabbed.update({ data: out, width: IMG.width, height: IMG.height });
+      var th = performance.now();
+      var hist = S.histogram(out, IMG.width, IMG.height);
+      var hms = performance.now() - th;
+      if (curveRef) curveRef.setHistogram(hist);
+      requestAnimationFrame(function () {
+        var tot = 0;
+        scopes.forEach(function (sc) { tot += sc.lastRenderMs(); sc.cap.textContent = sc.lastRenderMs().toFixed(1) + ' ms'; });
+        $('meta').textContent = 'look render ' + ms.toFixed(1) + ' ms · 4 scopes ' + tot.toFixed(1) + ' ms (last frame) · UI.scopes.histogram (exact, 1.1 MP) ' + hms.toFixed(1) + ' ms · tools: ' + (look ? LS.look.allTools(look).map(function (t) { return t.type + (t.enabled ? '' : ' (off)'); }).join(', ') : 'n/a');
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- widgets
+  var all = [];
+  function add(parent, w, name) { $(parent).appendChild(w.el); w.name = name; all.push(w); return w; }
+
+  add('sec-sliders', W.slider({ label: 'Exposure', min: -5, max: 5, step: 0.01, value: 0, defaultValue: 0, unit: 'stops', hint: 'Photographic stops.',
+    onInput: logger('exposure.stops', function (v) { setParam('exposure', 'stops', v); }) }), 'exposure');
+  add('sec-sliders', W.slider({ label: 'Contrast', min: -1, max: 1, step: 0.01, value: 0, defaultValue: 0, display: 'percent',
+    onInput: logger('contrast.amount', function (v) { setParam('contrast', 'amount', v); }) }), 'contrast');
+  add('sec-sliders', W.slider({ label: 'Pivot', min: 0.1, max: 0.9, step: 0.01, value: 0.46, defaultValue: 0.46, hint: 'Tone that stays fixed.',
+    onInput: logger('contrast.pivot', function (v) { setParam('contrast', 'pivot', v); }) }), 'pivot');
+  add('sec-sliders', W.slider({ label: 'Hue', min: 0, max: 360, step: 1, value: 30, defaultValue: 30, unit: '°', gradient: W.gradients.hue(0, 360), onInput: logger('hue') }), 'hue');
+  add('sec-sliders', W.slider({ label: 'Temperature', min: -100, max: 100, step: 1, value: 0, defaultValue: 0, gradient: W.gradients.temperature, onInput: logger('temperature') }), 'temperature');
+  add('sec-sliders', W.slider({ label: 'Input Black (step 0.001)', min: 0, max: 0.5, step: 0.001, value: 0, defaultValue: 0, display: 'percent', onInput: logger('inBlack') }), 'inBlack');
+  add('sec-sliders', W.slider({ label: 'Midtones', min: 0.2, max: 5, step: 0.01, value: 1, defaultValue: 1, unit: 'x', onInput: logger('gamma') }), 'gamma');
+  add('sec-sliders', W.slider({ label: 'Look strength', min: 0, max: 1, step: 0.01, value: 1, defaultValue: 1, display: 'percent',
+    onInput: logger('strength', function (v) { strength = v; rerender(); }) }), 'strength');
+  add('sec-sliders', W.slider({ label: 'Compact', compact: true, min: -1, max: 1, step: 0.01, value: 0, defaultValue: 0, onInput: logger('compact') }), 'compact');
+
+  add('sec-switches', W.toggle({ label: 'Spot light (Spot Exposure tool)', value: false, hint: 'Enables the spotExposure tool in the gallery look.',
+    onChange: logger('spot.enabled', function (v) { if (tools.spotExposure) { tools.spotExposure.enabled = v; rerender(); } }) }), 'spot');
+  add('sec-switches', W.choice({ label: 'Mode (segmented)', options: [{ value: 'tint', label: 'Tint' }, { value: 'nd', label: 'ND' }, { value: 'screen', label: 'Screen' }], value: 'tint', onChange: logger('mode') }), 'mode');
+  add('sec-switches', W.choice({ label: 'Response (4 options)', options: [{ value: 'film', label: 'Film' }, { value: 'flat', label: 'Flat' }, { value: 'shadows', label: 'Shadows' }, { value: 'highlights', label: 'Highlights' }], value: 'film', onChange: logger('response') }), 'response');
+  add('sec-switches', W.choice({ label: 'Aspect (select)', options: ['2.76', '2.39', '2.35', '2.0', '1.85', '1.78'].map(function (a) { return { value: a, label: a + ':1' }; }).concat([{ value: 'custom', label: 'Custom' }]), value: '2.39', onChange: logger('aspect') }), 'aspect');
+  add('sec-switches', W.choice({ label: 'Film stock (long labels → select)', options: [{ value: 'neutral', label: 'Neutral Negative' }, { value: 'tungsten500', label: 'Tungsten 500T' }, { value: 'daylight50', label: 'Fine Daylight 50D' }, { value: 'vintage70s', label: 'Faded ’70s' }], value: 'neutral', onChange: logger('stock') }), 'stock');
+
+  add('sec-colors', W.colorSwatch({ label: 'Lift color', value: '#808080', hint: 'Mid gray = neutral.', onInput: logger('liftColor') }), 'liftColor');
+  add('sec-colors', W.colorSwatch({ label: 'Glow tint', value: '#ffd9a0', onInput: logger('glowTint') }), 'glowTint');
+  add('sec-colors', W.colorSwatch({ label: 'Shadow color', value: '#1b2a49', onInput: logger('shadowColor') }), 'shadowColor');
+
+  // ---------------------------------------------------------------- colour picking
+  add('sec-picking', W.colorSwatch({ label: 'Tint (default, recent colors)', value: '#3a6ea5', defaultValue: '#3a6ea5', hint: 'Double-click the label to reset.', onInput: logger('tint') }), 'tint');
+  // A hue slider with an accessory: a chip that opens the popover in hue mode (strip limited to 150–250°) and an eyedropper button.
+  var coolHue = 195, coolChip = null, coolSlider = null;
+  coolChip = W.colorChip({ value: W.hueChipColor(coolHue, null), title: 'Cool Hue: choose a hue', onClick: function (anchor) {
+    coolChip.setExpanded(true);
+    W.colorPopover({ anchor: anchor, title: 'Cool Hue', mode: 'hue', hueRange: [150, 250], value: coolHue, defaultValue: 195,
+      onInput: function (v, info) { coolHue = v.hue; coolSlider.setValue(coolHue); coolChip.setValue(W.hueChipColor(coolHue, null)); log('coolHue (popover)', v, info); },
+      onClose: function () { coolChip.setExpanded(false); } });
+  } });
+  var coolDrop = W.dropper({ title: 'Pick Cool Hue from the image', onClick: function () { coolDrop.setActive(!coolDrop.isActive()); log('dropper ' + (coolDrop.isActive() ? 'on' : 'off') + ' (the app runs UI.viewer.startEyedropper)', null, null); } });
+  coolSlider = add('sec-picking', W.slider({ label: 'Cool Hue (accessory)', min: 150, max: 250, step: 1, value: coolHue, defaultValue: 195, unit: '°', gradient: W.gradients.hue(150, 250),
+    accessory: [coolChip.el, coolDrop.el], onInput: logger('coolHue', function (v) { coolHue = v; coolChip.setValue(W.hueChipColor(v, null)); }) }), 'coolHue');
+  // A hue paired with an amount (split tone): the popover adds an amount strip.
+  var tone = { hue: 200, amount: 0.3 }, toneChip = null, toneSlider = null;
+  toneChip = W.colorChip({ value: W.hueChipColor(tone.hue, tone.amount), title: 'Shadow Hue: choose a hue', onClick: function (anchor) {
+    toneChip.setExpanded(true);
+    W.colorPopover({ anchor: anchor, title: 'Shadow Hue', mode: 'hue', value: { hue: tone.hue, amount: tone.amount }, defaultValue: { hue: 200, amount: 0.3 },
+      onInput: function (v, info) { tone = { hue: v.hue, amount: v.amount }; toneSlider.setValue(tone.hue); toneChip.setValue(W.hueChipColor(tone.hue, tone.amount)); log('shadowHue + amount (popover)', v, info); },
+      onClose: function () { toneChip.setExpanded(false); } });
+  } });
+  toneSlider = add('sec-picking', W.slider({ label: 'Shadow Hue (hue + amount)', min: 0, max: 360, step: 1, value: tone.hue, defaultValue: 200, unit: '°', gradient: W.gradients.hue(0, 360),
+    accessory: [toneChip.el], onInput: logger('shadowHue', function (v) { tone.hue = v; toneChip.setValue(W.hueChipColor(v, tone.amount)); }) }), 'shadowHue');
+  // The labelled eyedropper button (the app's White balance row).
+  var wbRow = document.createElement('div');
+  wbRow.className = 'gx-w row2';
+  wbRow.style.justifyContent = 'space-between';
+  wbRow.appendChild(document.createTextNode('White balance'));
+  var wbDrop = W.dropper({ text: 'Pick', title: 'Click something that should be white or gray', onClick: function () { wbDrop.setActive(!wbDrop.isActive()); log('White balance dropper ' + (wbDrop.isActive() ? 'on' : 'off'), null, null); } });
+  wbRow.appendChild(wbDrop.el);
+  $('sec-picking').appendChild(wbRow);
+  // A wheel with a head action: choose a tint color; the puck lands where the wheel draws it (LS.pick.wheelFromColor).
+  var tintWheel = null;
+  var wheelDrop = W.dropper({ title: 'Choose a tint color', onClick: function () {
+    W.colorPopover({ anchor: wheelDrop.el, title: 'Tint wheel', value: LS.pick.wheelColor(tintWheel.getValue()),
+      onInput: function (hex, info) { var v = LS.pick.wheelFromColor(hex, tintWheel.getValue().angle); tintWheel.setValue(v); log('tint wheel (popover ' + hex + ')', v, info); } });
+  } });
+  tintWheel = add('pickwheel', W.colorWheel({ label: 'Tint wheel', value: { angle: 30, amount: 0.3 }, size: 140, actions: wheelDrop.el, onInput: logger('tintWheel') }), 'tintWheel');
+
+  ['shadows', 'midtones', 'highlights'].forEach(function (k) {
+    var wl = W.colorWheel({ label: k.charAt(0).toUpperCase() + k.slice(1), value: { angle: 0, amount: 0 }, size: 92,
+      onInput: logger('threeWay.' + k, function (v) { setParam('threeWay', k, v); }) });
+    add('wheels', wl, k);
+    var lv = W.slider({ compact: true, min: -1, max: 1, step: 0.01, value: 0, defaultValue: 0, hint: k + ' level',
+      onInput: logger('threeWay.' + k + 'Level', function (v) { setParam('threeWay', k + 'Level', v); }) });
+    wl.footer.appendChild(lv.el);
+    lv.name = k + 'Level';
+    all.push(lv);
+  });
+  add('bigwheel', W.colorWheel({ label: 'Big wheel', value: { angle: 35, amount: 0.4 }, size: 168, onInput: logger('bigWheel') }), 'bigWheel');
+
+  curveRef = add('sec-curve', W.curveEditor({ value: tools.curves ? tools.curves.params.curve : undefined,
+    onInput: logger('curves.curve', function (v) { setParam('curves', 'curve', v); }) }), 'curve');
+
+  add('sec-misc', W.pointField({ label: 'Spot center', value: tools.spotExposure ? tools.spotExposure.params.center : { x: 0.5, y: 0.45 },
+    hint: 'Normalized image coordinates.', onInput: logger('spot.center', function (v) { setParam('spotExposure', 'center', v); }) }), 'point');
+  add('sec-misc', W.lutField({ label: 'LUT', value: null,
+    onInput: logger('lut.lut', function (v, info) {
+      if (!tools.lut) return;
+      tools.lut.params.lut = v;
+      if (tools.lut.params.name !== undefined) tools.lut.params.name = v && v.title ? v.title : '';
+      rerender();
+    }) }), 'lut');
+  add('sec-misc', W.textField({ label: 'Look name', value: 'Gallery Look', placeholder: 'Untitled Look', onInput: logger('name') }), 'name');
+
+  // Stub host for the LUT field (the gallery does not load 10-host.js).
+  function sampleCube() {
+    var n = 17, fns = [function (c) { c[0] *= 1.12; c[1] *= 1.0; c[2] *= 0.84; var y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; for (var i = 0; i < 3; i++) c[i] = y + (c[i] - y) * 1.15; }];
+    if (LS && LS.lut && LS.lut.bakeDisplayCube) return LS.lut.serializeCube(LS.lut.bakeDisplayCube(fns, n, 'Gallery Warm'));
+    return '';
+  }
+  if (!UI.host) {
+    UI.host = {
+      kind: 'gallery-stub',
+      openFile: function (opts) {
+        var mode = $('lut-source').value;
+        if (mode === 'cancel') return Promise.resolve(null);
+        if (mode === 'broken') return Promise.resolve({ name: 'broken.cube', text: 'TITLE "Broken"\nLUT_3D_SIZE 33\n0 0 0\n1 1 1\n' });
+        if (mode === 'sample') return Promise.resolve({ name: 'gallery-warm.cube', text: sampleCube() });
+        return new Promise(function (resolve) {
+          var input = document.createElement('input');
+          input.type = 'file';
+          input.accept = [].concat(opts && opts.accept || []).join(',');
+          input.onchange = function () {
+            var f = input.files && input.files[0];
+            if (!f) { resolve(null); return; }
+            var fr = new FileReader();
+            fr.onload = function () { resolve({ name: f.name, text: String(fr.result) }); };
+            fr.onerror = function () { resolve(null); };
+            fr.readAsText(f);
+          };
+          input.click();
+        });
+      }
+    };
+  }
+
+  // ---------------------------------------------------------------- header actions
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  var RANDOM = {
+    exposure: function () { return rnd(-2, 2); }, contrast: function () { return rnd(-1, 1); }, pivot: function () { return rnd(0.1, 0.9); },
+    hue: function () { return rnd(0, 360); }, temperature: function () { return rnd(-100, 100); }, inBlack: function () { return rnd(0, 0.5); },
+    gamma: function () { return rnd(0.2, 5); }, strength: function () { return rnd(0, 1); }, compact: function () { return rnd(-1, 1); },
+    spot: function () { return Math.random() > 0.5; }, mode: function () { return ['tint', 'nd', 'screen'][Math.floor(rnd(0, 3))]; },
+    response: function () { return ['film', 'flat', 'shadows', 'highlights'][Math.floor(rnd(0, 4))]; }, aspect: function () { return ['2.76', '2.39', '1.85', 'custom'][Math.floor(rnd(0, 4))]; },
+    stock: function () { return ['neutral', 'tungsten500', 'daylight50'][Math.floor(rnd(0, 3))]; },
+    liftColor: function () { return '#' + Math.floor(rnd(0, 0xffffff)).toString(16).padStart(6, '0'); },
+    glowTint: function () { return '#' + Math.floor(rnd(0, 0xffffff)).toString(16).padStart(6, '0'); },
+    shadowColor: function () { return '#' + Math.floor(rnd(0, 0xffffff)).toString(16).padStart(6, '0'); },
+    shadows: function () { return { angle: rnd(0, 360), amount: rnd(0, 1) }; }, midtones: function () { return { angle: rnd(0, 360), amount: rnd(0, 1) }; },
+    highlights: function () { return { angle: rnd(0, 360), amount: rnd(0, 1) }; }, bigWheel: function () { return { angle: rnd(0, 360), amount: rnd(0, 1) }; },
+    shadowsLevel: function () { return rnd(-1, 1); }, midtonesLevel: function () { return rnd(-1, 1); }, highlightsLevel: function () { return rnd(-1, 1); },
+    curve: function () { var a = rnd(0.15, 0.35), b = rnd(0.65, 0.85); return { master: [[0, 0], [a, a - 0.08], [b, b + 0.08], [1, 1]], r: [[0, 0], [0.5, rnd(0.4, 0.6)], [1, 1]], g: [[0, 0], [1, 1]], b: [[0, 0.05], [1, 0.95]] }; },
+    point: function () { return { x: rnd(0, 1), y: rnd(0, 1) }; }, name: function () { return 'Random ' + Math.floor(rnd(0, 1000)); },
+    // A built-in LUT reference ({ builtin, v, title }, as looks store them), or none.
+    lut: function () { var L = LS && LS.lutLibrary, list = L ? L.list() : []; return list.length && Math.random() < 0.8 ? L.ref(list[Math.floor(rnd(0, list.length))].id) : null; },
+    tint: function () { return '#' + Math.floor(rnd(0, 0xffffff)).toString(16).padStart(6, '0'); }, coolHue: function () { return rnd(150, 250); },
+    shadowHue: function () { return rnd(0, 360); }, tintWheel: function () { return { angle: rnd(0, 360), amount: rnd(0, 1) }; }
+  };
+  var DEFAULTS = {
+    exposure: 0, contrast: 0, pivot: 0.46, hue: 30, temperature: 0, inBlack: 0, gamma: 1, strength: 1, compact: 0, spot: false, mode: 'tint',
+    response: 'film', aspect: '2.39', stock: 'neutral', liftColor: '#808080', glowTint: '#ffd9a0', shadowColor: '#1b2a49',
+    shadows: { angle: 0, amount: 0 }, midtones: { angle: 0, amount: 0 }, highlights: { angle: 0, amount: 0 }, bigWheel: { angle: 35, amount: 0.4 },
+    shadowsLevel: 0, midtonesLevel: 0, highlightsLevel: 0, curve: { master: [[0, 0], [1, 1]], r: [[0, 0], [1, 1]], g: [[0, 0], [1, 1]], b: [[0, 0], [1, 1]] },
+    point: { x: 0.5, y: 0.45 }, lut: null, name: 'Gallery Look', tint: '#3a6ea5', coolHue: 195, shadowHue: 200, tintWheel: { angle: 30, amount: 0.3 }
+  };
+  function applyAll(src) {
+    var fired = 0, realLog = log;
+    log = function () { fired++; realLog.apply(null, arguments); };
+    try {
+      all.forEach(function (w) { var f = src[w.name]; if (f !== undefined) w.setValue(typeof f === 'function' ? f() : f); });
+    } finally { log = realLog; }
+    log('setValue on ' + all.length + ' widgets → callbacks fired: ' + fired + (fired ? ' ✗ (expected 0)' : ' ✓'), null, null);
+  }
+  $('btn-random').addEventListener('click', function () { applyAll(RANDOM); });
+  $('btn-defaults').addEventListener('click', function () { applyAll(DEFAULTS); });
+  var disabled = false;
+  $('btn-disable').addEventListener('click', function () {
+    disabled = !disabled;
+    all.forEach(function (w) { if (w.setDisabled) w.setDisabled(disabled); });
+    this.textContent = disabled ? 'Enable all' : 'Disable all';
+  });
+  $('btn-bench').addEventListener('click', function () {
+    var rows = [], runs = 20;
+    scopes.forEach(function (sc) {
+      sc.update(out, IMG.width, IMG.height);
+      sc.render(); // warm up
+      var tot = 0, max = 0;
+      for (var i = 0; i < runs; i++) { var t = sc.render(); tot += t; if (t > max) max = t; }
+      rows.push('<tr><td>' + S.LABELS[sc.getMode()] + '</td><td>' + (tot / runs).toFixed(2) + ' ms avg</td><td>' + max.toFixed(2) + ' ms max</td></tr>');
+    });
+    var t2 = performance.now();
+    for (var j = 0; j < runs; j++) S.histogram(out, IMG.width, IMG.height);
+    rows.push('<tr><td>UI.scopes.histogram (exact)</td><td>' + ((performance.now() - t2) / runs).toFixed(2) + ' ms avg</td><td></td></tr>');
+    $('bench').innerHTML = '<table><tr><th>Synchronous render, ' + IMG.width + '×' + IMG.height + ' input</th><th></th><th></th></tr>' + rows.join('') + '</table>';
+  });
+
+  rerender();
+})();
+</script>
+</body>
+</html>

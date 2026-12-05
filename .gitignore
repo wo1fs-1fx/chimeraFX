@@ -1,0 +1,20 @@
+# Build output: npm run build / package / photopea / blender / craft / effectcraft
+# (dist/web is the gh-pages checkout that npm run photopea writes)
+dist/
+
+# CMake build folder of the native After Effects effect (npm run native:build)
+native/build/
+
+# Python bytecode (Blender writes it next to the add-on's sources)
+__pycache__/
+*.pyc
+
+# Node modules (the project has no dependencies; keep stray installs out)
+node_modules/
+
+# Editors, macOS Finder litter, local agent settings
+.vscode/
+.idea/
+*.swp
+.DS_Store
+.claude/

@@ -1,0 +1,23 @@
+{
+  "name": "chimerafx",
+  "version": "0.2.6",
+  "private": true,
+  "description": "ChimeraFX — a cinematic look builder for Photoshop, in the spirit of the classic look-builder plugins of the CS6 era.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "effectcraft": "node scripts/build-effectcraft.mjs",
+    "blender": "node scripts/build-blender.mjs",
+    "craft": "node scripts/build-craft.mjs",
+    "test": "node scripts/build.mjs && node --test tests/*.test.mjs",
+    "serve": "node scripts/serve.mjs",
+    "package": "node scripts/package.mjs",
+    "icons": "node scripts/icons.mjs",
+    "photopea": "node scripts/photopea.mjs",
+    "native:build": "node scripts/build.mjs --engine && cmake -S native -B native/build && cmake --build native/build",
+    "native:test": "npm run native:build && node --test native/test/compare.test.mjs",
+    "native:install": "sh native/ae/install.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

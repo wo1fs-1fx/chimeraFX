@@ -1,0 +1,148 @@
+{
+  "format": "chimerafx.look",
+  "version": 2,
+  "name": "Five Soft Passes",
+  "category": "",
+  "notes": "",
+  "strength": 1,
+  "passes": [
+    {
+      "id": "pass_0",
+      "name": "Base",
+      "enabled": true,
+      "opacity": 1,
+      "blend": "normal",
+      "source": "original",
+      "tools": [
+        {
+          "id": "t_native_8",
+          "type": "exposure",
+          "stage": "subject",
+          "enabled": true,
+          "params": {
+            "stops": 0.15,
+            "offset": 0
+          }
+        },
+        {
+          "id": "t_native_9",
+          "type": "grain",
+          "stage": "camera",
+          "enabled": true,
+          "params": {
+            "amount": 0.2,
+            "size": 1.5,
+            "color": 0.15,
+            "response": "film"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pass_1",
+      "name": "Warm",
+      "enabled": true,
+      "opacity": 0.5,
+      "blend": "normal",
+      "source": "original",
+      "tools": [
+        {
+          "id": "t_native_a",
+          "type": "warmCool",
+          "stage": "subject",
+          "enabled": true,
+          "params": {
+            "temperature": 45,
+            "tint": 0
+          }
+        },
+        {
+          "id": "t_native_b",
+          "type": "fade",
+          "stage": "post",
+          "enabled": true,
+          "params": {
+            "lift": 0.08,
+            "liftColor": "#808080",
+            "crush": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "pass_2",
+      "name": "Bleach",
+      "enabled": true,
+      "opacity": 0.5,
+      "blend": "softLight",
+      "source": "previous",
+      "tools": [
+        {
+          "id": "t_native_c",
+          "type": "bleachBypass",
+          "stage": "post",
+          "enabled": true,
+          "params": {
+            "amount": 0.8,
+            "contrast": 0.5,
+            "desaturation": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "pass_3",
+      "name": "Mono",
+      "enabled": true,
+      "opacity": 0.35,
+      "blend": "luminosity",
+      "source": "original",
+      "tools": [
+        {
+          "id": "t_native_d",
+          "type": "blackWhite",
+          "stage": "post",
+          "enabled": true,
+          "params": {
+            "filter": "orange",
+            "red": 0.3,
+            "green": 0.59,
+            "blue": 0.11,
+            "amount": 1,
+            "contrast": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "pass_4",
+      "name": "Edges",
+      "enabled": true,
+      "opacity": 0.6,
+      "blend": "normal",
+      "source": "previous",
+      "tools": [
+        {
+          "id": "t_native_e",
+          "type": "vignette",
+          "stage": "post",
+          "enabled": true,
+          "params": {
+            "amount": -2.2,
+            "size": 0.8,
+            "softness": 0.7,
+            "roundness": 0.5,
+            "center": {
+              "x": 0.5,
+              "y": 0.5
+            },
+            "color": "#1a0f08"
+          }
+        }
+      ]
+    }
+  ],
+  "top": {
+    "tools": []
+  }
+}
