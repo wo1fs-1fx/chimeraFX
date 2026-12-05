@@ -8,64 +8,120 @@
   <!--
     The bookmark builder for ChimeraFX in Photopea (docs/PHOTOPEA.md). scripts/photopea.mjs
     copies it next to the hosted Studio as photopea.html, where it works out the Studio's
-    address by itself. It loads nothing from the network.
+    address by itself. It loads nothing from the network: the Archivo font comes from the
+    hosted folder's fonts/ (or ../ui/fonts/ in the repository), and the mark is inline.
+    The Chimera look, as in the Studio (docs/UI.md, "Style guide"): graphite, silver and
+    one orange accent; the one primary action is the silver button.
   -->
   <style>
-    :root { --bg: #0f1012; --panel: #17181b; --border: #26282d; --text: #e6e6e6; --muted: #8a8f98; --accent: #ff7a1a; --teal: #35c2c1; }
+    @font-face {
+      font-family: "Archivo";
+      src: url("fonts/archivo-var.woff") format("woff"), url("../ui/fonts/archivo-var.woff") format("woff");
+      font-weight: 100 900;
+      font-stretch: 62% 125%;
+      font-display: swap;
+    }
+    :root {
+      color-scheme: dark;
+      --graphite: #1b1e21; --well: #15181a; --edge: #30353a; --edge-soft: #292d32; --bevel: rgba(255, 255, 255, 0.05);
+      --silver: #dadde0; --pewter: #8f969d; --text-2: #b5babf;
+      --orange: #ff964f; --orange-dim: rgba(255, 150, 79, 0.16); --amber: #e2b062; --amber-rgb: 226, 176, 98;
+      --ctl: #2a2f34; --ctl-hover: #31373d; --ctl-edge: #383e45; --focus-edge: #a5806b;
+      --sheet: linear-gradient(180deg, #25292e, #1f2226);
+      --silver-btn: linear-gradient(180deg, #eef0f2, #bcc1c6); --silver-btn-hover: linear-gradient(180deg, #f6f7f8, #c9cdd2);
+      --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    main { max-width: 760px; margin: 0 auto; padding: 36px 24px 60px; }
-    h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.01em; }
-    h1 span { color: var(--accent); }
-    h2 { margin: 30px 0 8px; font-size: 15px; }
-    p { margin: 6px 0; color: var(--muted); }
-    label { display: block; margin: 14px 0 4px; font-size: 12px; color: var(--muted); }
-    input, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); font: 13px/1.4 ui-monospace, Menlo, monospace; }
+    html { background: var(--graphite); }
+    body { margin: 0; background: var(--graphite); color: var(--silver); font: 14px/1.5 "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    ::selection { background: rgba(255, 150, 79, 0.28); }
+    .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    main { max-width: 760px; margin: 0 auto; padding: 44px 24px 64px; }
+    .brand { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; }
+    .brand .mark { flex: none; width: 54px; height: 42px; overflow: visible; } /* 3 px a block */
+    h1 { margin: 0; font-size: 26px; font-weight: 600; font-stretch: 125%; letter-spacing: 0.01em; line-height: 1.2; }
+    h1 span { color: var(--orange); }
+    .lede { margin: 0 0 6px; color: var(--text-2); font-size: 15px; }
+    .card { margin-top: 18px; padding: 20px 22px 22px; border: 1px solid var(--edge-soft); border-radius: 18px; background: var(--sheet); box-shadow: inset 0 1px 0 var(--bevel); }
+    h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 15px; font-weight: 560; font-stretch: 112%; }
+    .step { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--orange-dim); color: var(--orange); font-size: 12px; font-weight: 600; }
+    p { margin: 6px 0; color: var(--pewter); }
+    b { color: var(--silver); font-weight: 600; }
+    label { display: block; margin: 14px 0 6px; color: var(--pewter); font-size: 12px; }
+    input, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--edge); border-radius: 9px; background: var(--well); color: var(--silver); font: 13px/1.4 var(--mono); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); }
+    input:focus, textarea:focus { outline: none; border-color: var(--focus-edge); box-shadow: 0 0 0 3px var(--orange-dim); }
     textarea { min-height: 150px; resize: vertical; }
     .row { display: flex; gap: 12px; }
     .row > div { flex: 1; }
-    .btn { display: inline-block; margin: 10px 8px 0 0; padding: 9px 16px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; text-decoration: none; cursor: pointer; }
-    .btn-primary { border-color: var(--accent); background: var(--accent); color: #111; font-weight: 600; }
-    .warn { display: none; margin-top: 10px; padding: 8px 10px; border: 1px solid #6b4a1e; border-radius: 6px; color: #ffcf99; }
+    .btn { display: inline-flex; align-items: center; margin: 12px 8px 0 0; padding: 9px 16px; border: 1px solid var(--ctl-edge); border-radius: 9px; background: var(--ctl); color: var(--silver); font: inherit; font-weight: 520; text-decoration: none; cursor: pointer; box-shadow: inset 0 1px 0 var(--bevel), 0 1px 2px rgba(0, 0, 0, 0.5); }
+    .btn:hover { background: var(--ctl-hover); }
+    .btn:active { transform: translateY(1px); }
+    .btn:focus-visible, a:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+    .btn-primary { border-color: transparent; background: var(--silver-btn); color: var(--well); font-weight: 600; }
+    .btn-primary:hover { background: var(--silver-btn-hover); }
+    .warn { display: none; margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(var(--amber-rgb), 0.4); border-radius: 9px; background: rgba(var(--amber-rgb), 0.08); color: var(--amber); }
     .warn.on { display: block; }
-    code { color: var(--teal); }
-    ol { color: var(--muted); padding-left: 20px; }
+    code { color: var(--silver); font-family: var(--mono); font-size: 0.92em; }
+    ol { margin: 8px 0 0; padding-left: 20px; color: var(--pewter); }
+    ol li { margin: 5px 0; }
+    a { color: var(--orange); }
+    .foot { margin: 26px 2px 0; color: var(--pewter); font-size: 12.5px; }
+    @media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
   </style>
 </head>
 <body>
+  <!-- The mark's paints, as in ui/index.html: the light on the triangles' dots, from the top
+       left, and the node's glow. Rendered but invisible (not display:none), so they paint. -->
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="cfx-lit" gradientUnits="userSpaceOnUse" x1="2.823" y1="3.481" x2="13.149" y2="16.217"><stop offset="0" stop-color="#e6e8eb"/><stop offset=".25" stop-color="#d4d6d9"/><stop offset=".5" stop-color="#bfc2c5"/><stop offset=".75" stop-color="#a7abaf"/><stop offset="1" stop-color="#898e93"/></linearGradient><filter id="cfx-glow" filterUnits="userSpaceOnUse" x="6" y="6" width="6" height="6"><feGaussianBlur stdDeviation=".45"/><feComponentTransfer><feFuncA type="linear" slope=".9"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  </svg>
   <main>
-    <h1>Chimera<span>FX</span> in Photopea</h1>
-    <p>Run ChimeraFX Studio as a Photopea plugin: build a look next to your document, then <b>Apply to Photopea</b> adds it as a new layer, with the look's strength as the layer opacity.</p>
+    <!-- The ChimeraFX mark: UI.dom.markSvg({ className: 'mark', width: 54, height: 42 }) (tests check they match). -->
+    <header class="brand">
+      <svg xmlns="http://www.w3.org/2000/svg" class="mark" viewBox="0 0 18 14" width="54" height="42" aria-hidden="true" focusable="false"><g fill="url(#cfx-lit)"><circle cx="6.5" cy="0.5" r=".39"/><circle cx="7.5" cy="0.5" r=".39"/><circle cx="8.5" cy="0.5" r=".39"/><circle cx="9.5" cy="0.5" r=".39"/><circle cx="10.5" cy="0.5" r=".39"/><circle cx="11.5" cy="0.5" r=".39"/><circle cx="5.5" cy="1.5" r=".39"/><circle cx="6.5" cy="1.5" r=".39"/><circle cx="7.5" cy="1.5" r=".39"/><circle cx="8.5" cy="1.5" r=".39"/><circle cx="9.5" cy="1.5" r=".39"/><circle cx="10.5" cy="1.5" r=".39"/><circle cx="11.5" cy="1.5" r=".39"/><circle cx="12.5" cy="1.5" r=".39"/><circle cx="5.5" cy="2.5" r=".39"/><circle cx="6.5" cy="2.5" r=".39"/><circle cx="7.5" cy="2.5" r=".39"/><circle cx="8.5" cy="2.5" r=".39"/><circle cx="9.5" cy="2.5" r=".39"/><circle cx="10.5" cy="2.5" r=".39"/><circle cx="11.5" cy="2.5" r=".39"/><circle cx="12.5" cy="2.5" r=".39"/><circle cx="6.5" cy="3.5" r=".39"/><circle cx="7.5" cy="3.5" r=".39"/><circle cx="8.5" cy="3.5" r=".39"/><circle cx="9.5" cy="3.5" r=".39"/><circle cx="10.5" cy="3.5" r=".39"/><circle cx="11.5" cy="3.5" r=".39"/><circle cx="6.5" cy="4.5" r=".39"/><circle cx="7.5" cy="4.5" r=".39"/><circle cx="8.5" cy="4.5" r=".39"/><circle cx="9.5" cy="4.5" r=".39"/><circle cx="10.5" cy="4.5" r=".39"/><circle cx="11.5" cy="4.5" r=".39"/><circle cx="7.5" cy="5.5" r=".39"/><circle cx="8.5" cy="5.5" r=".39"/><circle cx="9.5" cy="5.5" r=".39"/><circle cx="10.5" cy="5.5" r=".39"/><circle cx="1.5" cy="6.5" r=".39"/><circle cx="2.5" cy="6.5" r=".39"/><circle cx="8.5" cy="6.5" r=".39"/><circle cx="9.5" cy="6.5" r=".39"/><circle cx="15.5" cy="6.5" r=".39"/><circle cx="16.5" cy="6.5" r=".39"/><circle cx="0.5" cy="7.5" r=".39"/><circle cx="1.5" cy="7.5" r=".39"/><circle cx="2.5" cy="7.5" r=".39"/><circle cx="3.5" cy="7.5" r=".39"/><circle cx="4.5" cy="7.5" r=".39"/><circle cx="13.5" cy="7.5" r=".39"/><circle cx="14.5" cy="7.5" r=".39"/><circle cx="15.5" cy="7.5" r=".39"/><circle cx="16.5" cy="7.5" r=".39"/><circle cx="17.5" cy="7.5" r=".39"/><circle cx="0.5" cy="8.5" r=".39"/><circle cx="1.5" cy="8.5" r=".39"/><circle cx="2.5" cy="8.5" r=".39"/><circle cx="3.5" cy="8.5" r=".39"/><circle cx="4.5" cy="8.5" r=".39"/><circle cx="5.5" cy="8.5" r=".39"/><circle cx="12.5" cy="8.5" r=".39"/><circle cx="13.5" cy="8.5" r=".39"/><circle cx="14.5" cy="8.5" r=".39"/><circle cx="15.5" cy="8.5" r=".39"/><circle cx="16.5" cy="8.5" r=".39"/><circle cx="17.5" cy="8.5" r=".39"/><circle cx="0.5" cy="9.5" r=".39"/><circle cx="1.5" cy="9.5" r=".39"/><circle cx="2.5" cy="9.5" r=".39"/><circle cx="3.5" cy="9.5" r=".39"/><circle cx="4.5" cy="9.5" r=".39"/><circle cx="5.5" cy="9.5" r=".39"/><circle cx="6.5" cy="9.5" r=".39"/><circle cx="11.5" cy="9.5" r=".39"/><circle cx="12.5" cy="9.5" r=".39"/><circle cx="13.5" cy="9.5" r=".39"/><circle cx="14.5" cy="9.5" r=".39"/><circle cx="15.5" cy="9.5" r=".39"/><circle cx="16.5" cy="9.5" r=".39"/><circle cx="17.5" cy="9.5" r=".39"/><circle cx="0.5" cy="10.5" r=".39"/><circle cx="1.5" cy="10.5" r=".39"/><circle cx="2.5" cy="10.5" r=".39"/><circle cx="3.5" cy="10.5" r=".39"/><circle cx="4.5" cy="10.5" r=".39"/><circle cx="5.5" cy="10.5" r=".39"/><circle cx="6.5" cy="10.5" r=".39"/><circle cx="11.5" cy="10.5" r=".39"/><circle cx="12.5" cy="10.5" r=".39"/><circle cx="13.5" cy="10.5" r=".39"/><circle cx="14.5" cy="10.5" r=".39"/><circle cx="15.5" cy="10.5" r=".39"/><circle cx="16.5" cy="10.5" r=".39"/><circle cx="17.5" cy="10.5" r=".39"/><circle cx="0.5" cy="11.5" r=".39"/><circle cx="1.5" cy="11.5" r=".39"/><circle cx="2.5" cy="11.5" r=".39"/><circle cx="3.5" cy="11.5" r=".39"/><circle cx="4.5" cy="11.5" r=".39"/><circle cx="5.5" cy="11.5" r=".39"/><circle cx="12.5" cy="11.5" r=".39"/><circle cx="13.5" cy="11.5" r=".39"/><circle cx="14.5" cy="11.5" r=".39"/><circle cx="15.5" cy="11.5" r=".39"/><circle cx="16.5" cy="11.5" r=".39"/><circle cx="17.5" cy="11.5" r=".39"/><circle cx="0.5" cy="12.5" r=".39"/><circle cx="1.5" cy="12.5" r=".39"/><circle cx="2.5" cy="12.5" r=".39"/><circle cx="3.5" cy="12.5" r=".39"/><circle cx="4.5" cy="12.5" r=".39"/><circle cx="13.5" cy="12.5" r=".39"/><circle cx="14.5" cy="12.5" r=".39"/><circle cx="15.5" cy="12.5" r=".39"/><circle cx="16.5" cy="12.5" r=".39"/><circle cx="17.5" cy="12.5" r=".39"/><circle cx="1.5" cy="13.5" r=".39"/><circle cx="2.5" cy="13.5" r=".39"/><circle cx="15.5" cy="13.5" r=".39"/><circle cx="16.5" cy="13.5" r=".39"/></g><g fill="#fc8c45"><circle cx="8.5" cy="8.5" r=".39" filter="url(#cfx-glow)"/><circle cx="9.5" cy="8.5" r=".39" filter="url(#cfx-glow)"/><circle cx="8.5" cy="9.5" r=".39" filter="url(#cfx-glow)"/><circle cx="9.5" cy="9.5" r=".39" filter="url(#cfx-glow)"/></g></svg>
+      <h1>Chimera<span>FX</span> in Photopea</h1>
+    </header>
+    <p class="lede">Run ChimeraFX Studio as a Photopea plugin: build a look next to your document, then <b>Apply to Photopea</b> adds it as a new layer, with the look's strength as the layer opacity.</p>
 
-    <label for="studio">Address of the hosted Studio (the folder made by <code>npm run photopea</code>, on HTTPS)</label>
-    <input id="studio" type="url" spellcheck="false">
-    <div class="row">
-      <div><label for="w">Panel width</label><input id="w" type="number" min="320" max="4000" step="10" value="1080"></div>
-      <div><label for="h">Panel height</label><input id="h" type="number" min="240" max="3000" step="10" value="760"></div>
-    </div>
-    <p>Photopea opens the panel to the left of its plugin bar and doesn't keep it inside the window: 1080 × 760 fits a window at least 1714 × 864 px. In a smaller window ChimeraFX lays itself out in the part that shows; on a large screen you can make the panel bigger.</p>
-    <div class="warn" id="warn">Photopea runs on HTTPS, so browsers block a plugin page served over plain http:// (local addresses only work in some browsers, after a local-network permission prompt).</div>
+    <section class="card">
+      <label for="studio" style="margin-top: 0">Address of the hosted Studio (the folder made by <code>npm run photopea</code>, on HTTPS)</label>
+      <input id="studio" type="url" spellcheck="false">
+      <div class="row">
+        <div><label for="w">Panel width</label><input id="w" type="number" min="320" max="4000" step="10" value="1080"></div>
+        <div><label for="h">Panel height</label><input id="h" type="number" min="240" max="3000" step="10" value="760"></div>
+      </div>
+      <p>Photopea opens the panel to the left of its plugin bar and doesn't keep it inside the window: 1080 × 760 fits a window at least 1714 × 864 px. In a smaller window ChimeraFX lays itself out in the part that shows; on a large screen you can make the panel bigger.</p>
+      <div class="warn" id="warn">Photopea runs on HTTPS, so browsers block a plugin page served over plain http:// (local addresses only work in some browsers, after a local-network permission prompt).</div>
+    </section>
 
-    <h2>1. Bookmark this link</h2>
-    <p>It opens Photopea with ChimeraFX in the plugin bar on the right.</p>
-    <a class="btn btn-primary" id="open" target="_blank" rel="noopener">Open Photopea with ChimeraFX</a>
-    <button class="btn" id="copy" type="button">Copy link</button>
-    <label for="link">Link</label>
-    <input id="link" readonly>
+    <section class="card">
+      <h2><span class="step">1</span>Bookmark this link</h2>
+      <p>It opens Photopea with ChimeraFX in the plugin bar on the right.</p>
+      <a class="btn btn-primary" id="open" target="_blank" rel="noopener">Open Photopea with ChimeraFX</a>
+      <button class="btn" id="copy" type="button">Copy link</button>
+      <label for="link">Link</label>
+      <input id="link" readonly>
+    </section>
 
-    <h2>2. Or add the plugin descriptor</h2>
-    <p>Save it as <code>chimerafx.json</code>, then drop it onto Photopea, or publish it in Photopea's plugin gallery (Window › Plugins › Add Plugin; needs a Photopea account).</p>
-    <button class="btn" id="download" type="button">Download chimerafx.json</button>
-    <label for="json">chimerafx.json</label>
-    <textarea id="json" readonly></textarea>
+    <section class="card">
+      <h2><span class="step">2</span>Or add the plugin descriptor</h2>
+      <p>Save it as <code>chimerafx.json</code>, then drop it onto Photopea, or publish it in Photopea's plugin gallery (Window › Plugins › Add Plugin; needs a Photopea account).</p>
+      <button class="btn" id="download" type="button">Download chimerafx.json</button>
+      <label for="json">chimerafx.json</label>
+      <textarea id="json" readonly></textarea>
+    </section>
 
-    <h2>Using it</h2>
-    <ol>
-      <li>Open an image in Photopea and select the layer to grade (with a group, text or adjustment layer selected, ChimeraFX reads everything visible).</li>
-      <li>Click the ChimeraFX button in Photopea's plugin bar. The Studio reads the image.</li>
-      <li>Build a look, then click <b>Apply to Photopea</b>. Apply again for more passes; each lands on top of the last.</li>
-      <li>Switched documents or layers? Click <b>Reload</b>.</li>
-    </ol>
+    <section class="card">
+      <h2>Using it</h2>
+      <ol>
+        <li>Open an image in Photopea and select the layer to grade (with a group, text or adjustment layer selected, ChimeraFX reads everything visible).</li>
+        <li>Click the ChimeraFX button in Photopea's plugin bar. The Studio reads the image.</li>
+        <li>Build a look, then click <b>Apply to Photopea</b>. Apply again for more passes; each lands on top of the last.</li>
+        <li>Switched documents or layers? Click <b>Reload</b>.</li>
+      </ol>
+    </section>
+
+    <p class="foot">ChimeraFX also runs in Photoshop, After Effects, Blender and ArtCraft's apps. Source, installers and docs: <a href="https://github.com/wo1fs-1fx/chimeraFX">github.com/wo1fs-1fx/chimeraFX</a>.</p>
   </main>
   <script>
     (function () {

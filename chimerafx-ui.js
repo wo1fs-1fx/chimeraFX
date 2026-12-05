@@ -347,10 +347,11 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 
   // ---------------------------------------------------------------------------
   // The ChimeraFX mark — the Chimera family's 18 x 14 dot grid (three triangles)
-  // with the ChimeraFX node: split-tone, ice over amber. Data only; nothing touches
-  // the DOM here. scripts/icons.mjs draws the plugin and panel icons from the same
-  // rows (tests/ui-static.test.mjs checks that the two copies match).
-  //   '#' triangle dot · 'c' cool node dot · 'w' warm node dot · '.' empty
+  // with the ChimeraFX node lit between their tips: 2 x 2 dots of orange, like
+  // ChimeraLink's ice node. Data only; nothing touches the DOM here.
+  // scripts/icons.mjs draws the plugin and panel icons from the same rows
+  // (tests/ui-static.test.mjs checks that the two copies match).
+  //   '#' triangle dot · 'o' node dot · '.' empty
   // markSvg() paints with the gradient #cfx-lit and the filter #cfx-glow, defined
   // once in the <svg class="sprite"> at the top of ui/index.html.
   // ---------------------------------------------------------------------------
@@ -363,14 +364,14 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     '.......####.......',
     '.##.....##.....##.',
     '#####........#####',
-    '######..cc..######',
-    '#######.ww.#######',
+    '######..oo..######',
+    '#######.oo.#######',
     '#######....#######',
     '######......######',
     '#####........#####',
     '.##............##.'
   ]);
-  var MARK_INK = { lit: { '#': 'url(#cfx-lit)', c: '#8ecde6', w: '#e2b062' }, dim: { '#': '#4a5057', c: '#30353b', w: '#30353b' } };
+  var MARK_INK = { lit: { '#': 'url(#cfx-lit)', o: '#fc8c45' }, dim: { '#': '#4a5057', o: '#30353b' } };
 
   /**
    * markSvg({ className, width, height, dim }) -> SVG markup string of the mark
@@ -380,7 +381,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   D.markSvg = function (o) {
     o = o || {};
     var ink = o.dim ? MARK_INK.dim : MARK_INK.lit;
-    var dots = { '#': [], c: [], w: [] };
+    var dots = { '#': [], o: [] };
     D.MARK_ROWS.forEach(function (row, y) {
       for (var x = 0; x < row.length; x++) {
         var k = row.charAt(x);
@@ -391,7 +392,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     });
     return '<svg xmlns="' + SVGNS + '" class="' + (o.className || 'cfx-mark') + '" viewBox="0 0 18 14" width="' + (o.width || 36) +
       '" height="' + (o.height || 28) + '" aria-hidden="true" focusable="false">' +
-      ['#', 'c', 'w'].map(function (k) { return '<g fill="' + ink[k] + '">' + dots[k].join('') + '</g>'; }).join('') + '</svg>';
+      ['#', 'o'].map(function (k) { return '<g fill="' + ink[k] + '">' + dots[k].join('') + '</g>'; }).join('') + '</svg>';
   };
 
   // ---------------------------------------------------------------------------
@@ -750,12 +751,25 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
  * whole protocol in a normal browser tab: ui/index.html?host=photoshop).
  * Photopea mode is selected by ?host=photopea, or when the page is framed by photopea.com
  * (location.ancestorOrigins; document.referrer once the page has booted).
+ *   blender    the ChimeraFX add-on in Blender serves the Studio from a small HTTP server on
+ *              127.0.0.1 and opens it in a browser window (?host=blender&session=<token>). Every
+ *              request carries the token in a header. init reads the ChimeraFX node: its look,
+ *              the render size and the frame Blender rendered for it (raw RGBA8, display-
+ *              referred); storage is a folder Blender keeps; apply sends the look back and
+ *              Blender renders it on the node; reload asks Blender to render the preview again.
+ *              Files open and save as in the browser (docs/BLENDER.md).
+ *   craft      a Craft app of ArtCraft's suite (PhotoCraft…): the ChimeraFX bridge
+ *              (craft/chimerafx-craft.mjs) serves the Studio exactly as the Blender add-on does
+ *              (?host=craft&app=<id>&session=<token>, the same /api/ routes and session header).
+ *              init reads the app's active layer; apply renders the look there at full size and
+ *              adds it as a layer; reload reads the layer again (docs/CRAFT.md).
  *
  * API: kind · detect() · init() · apply(look, options) · cancel() · openFile({ accept, binary }) ·
  *      saveFile({ name, text | bytes | blob, mime }) · storage.get/read/set · onStatus(fn) · KEYS ·
  *      passLayers() / setPassLayers(on) / passLayersBlocked() (Photoshop: "Passes as separate
- *      layers") · reload() (Photopea: read the image again) · photopea { allLayers, setAllLayers,
- *      state() } · png { encode, decode }
+ *      layers") · reload() (Photopea: read the image again; Blender: render it again) ·
+ *      photopea { allLayers, setAllLayers, state() } · blender { timing, state() } · craft { timing, state(), app() } ·
+ *      appName() (the app the Studio applies to, for messages) · png { encode, decode }
  */
 (function (UI, LS) {
   'use strict';
@@ -810,6 +824,8 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     var q = query('host');
     if (q === 'photoshop' || q === 'ps') return 'photoshop';
     if (q === 'photopea' || q === 'pp') return 'photopea';
+    if (q === 'blender') return 'blender';
+    if (q === 'craft') return 'craft';
     return framedByPhotopea(withDom) ? 'photopea' : 'browser';
   }
   H.kind = detectKind(false);
@@ -1361,10 +1377,11 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
         } else {
           var s = msg.look && typeof msg.look.strength === 'number' ? msg.look.strength : 1;
           if (msg.options && msg.options.passLayers && msg.look) {
-            // Like the plugin: one layer per pass in a group whose opacity is the strength, Top above it.
+            // Like the plugin: one layer per pass, the original above them at 100% − strength, Top on top.
             var n = LS.look.layerPasses(msg.look).length, top = LS.look.hasActiveTop(msg.look);
-            reply({ type: 'cfx:status', busy: false, text: 'Mock host: applied as the group “ChimeraFX · ' + name + '” at ' + Math.round(s * 100) + '% opacity with ' +
-              n + (n === 1 ? ' pass layer' : ' pass layers') + (top ? ' and a Top layer above it' : '') + '. Photoshop closes this window at this point.' });
+            reply({ type: 'cfx:status', busy: false, text: 'Mock host: applied “' + name + '” as ' + n + (n === 1 ? ' pass layer' : ' pass layers') +
+              (s < 1 ? ', the original at ' + Math.round((1 - s) * 100) + '% above them for the ' + Math.round(s * 100) + '% strength' : '') +
+              (top ? ' and a Top layer' : '') + '. Photoshop closes this window at this point.' });
             return;
           }
           // Like the plugin: baked (100%) in bake mode, or when tools in Top sit above a faded look.
@@ -2119,6 +2136,221 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   };
 
   // ---------------------------------------------------------------------------
+  // Blender host (docs/BLENDER.md)
+  // ---------------------------------------------------------------------------
+  // The page comes from the add-on's server (same origin), so requests are plain fetches to
+  // /api/…. The session token in the header is what lets this window, and only this one,
+  // drive Blender: another page can't read it, and a cross-site request can't send the header
+  // without a preflight the add-on never approves. A newer Edit Look… replaces the session;
+  // this window's requests are then refused with a message saying so.
+  var BL_HEADER = 'X-ChimeraFX-Session';
+  // Timeouts in ms (UI.host.blender.timing; the tests shorten them).
+  var BL_TIMING = {
+    request: 30000,        // init, storage, the image
+    apply: 300000,         // Blender renders the look at full size (cfx-render), then answers
+    render: 3600000        // a preview render can take as long as the scene takes
+  };
+  var bl = { session: null, applying: false, rendering: false, requests: 0 };
+
+  // Craft apps use the same server protocol through the ChimeraFX bridge (kind 'craft').
+  var CRAFT_APPS = { photocraft: 'PhotoCraft', lightcraft: 'LightCraft', filmcraft: 'FilmCraft', effectcraft: 'EffectCraft' };
+  function isServerHost() { return H.kind === 'blender' || H.kind === 'craft'; }
+  /** Craft, editing an image file (chimerafx-craft edit; LightCraft's Edit in Other Editor…). */
+  function isFileHost() { return H.kind === 'craft' && query('app') === 'file'; }
+  /** The app a server host stands for, for messages: Blender, the Craft app's name, or the file. */
+  function srvName() {
+    if (H.kind !== 'craft') return 'Blender';
+    if (isFileHost()) return H.info && H.info.docName ? String(H.info.docName) : 'the file';
+    if (H.info && H.info.appName) return String(H.info.appName);
+    var a = query('app');
+    return (a && CRAFT_APPS[a]) || 'the Craft app';
+  }
+  H.appName = function () {
+    return isServerHost() ? srvName() : H.kind === 'photopea' ? 'Photopea' : H.kind === 'photoshop' ? 'Photoshop' : '';
+  };
+
+  function blSession() {
+    if (bl.session === null) bl.session = query('session') || '';
+    return bl.session;
+  }
+
+  function blNotReached() {
+    if (H.kind === 'craft') {
+      return new Error('The ChimeraFX bridge for ' + srvName() + ' isn’t running any more. Start it again ' +
+        '(chimerafx-craft ' + (query('app') || 'photocraft') + '): it opens a new ChimeraFX Studio window.');
+    }
+    return new Error('Blender is not reachable. Is it still open, with the ChimeraFX add-on enabled? ' +
+      'Open ChimeraFX Studio again with Edit Look… on the ChimeraFX node.');
+  }
+
+  /**
+   * One request to the add-on. opts: { method, json (body), binary (resolve an ArrayBuffer),
+   * timeout }. Resolves the JSON answer; an answer that isn't 2xx rejects with the add-on's
+   * { error } text when it sent one.
+   */
+  function blFetch(path, opts) {
+    opts = opts || {};
+    var F = window.fetch;
+    if (typeof F !== 'function') return Promise.reject(new Error('This browser can’t talk to ' + srvName() + ' (it has no fetch).'));
+    var headers = {};
+    headers[BL_HEADER] = blSession();
+    if (opts.json !== undefined) headers['Content-Type'] = 'application/json';
+    var Ctrl = window.AbortController, ctrl = typeof Ctrl === 'function' ? new Ctrl() : null;
+    var init = { method: opts.method || 'GET', headers: headers, cache: 'no-store' };
+    if (opts.json !== undefined) init.body = JSON.stringify(opts.json);
+    if (ctrl) init.signal = ctrl.signal;
+    var route = path.split('?')[0];
+    bl.requests += 1;
+    // The timeout settles the request itself: a fetch that ignores the abort must not leave
+    // the Studio waiting.
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      function settle(fn, v) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        bl.requests -= 1;
+        fn(v);
+      }
+      var timer = setTimeout(function () {
+        if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } }
+        settle(reject, new Error(srvName() + ' did not answer in time (' + route + ').'));
+      }, opts.timeout || BL_TIMING.request);
+      var p;
+      try { p = Promise.resolve(F.call(window, path, init)); } catch (e) { p = Promise.reject(e); }
+      p.then(function (res) {
+        if (!res.ok) {
+          return res.text().then(function (text) {
+            var msg = '';
+            try { var j = JSON.parse(text); msg = j && j.error ? String(j.error) : ''; } catch (e) { msg = ''; }
+            throw new Error(msg || (srvName() + ' answered ' + res.status + ' to ' + route + '.'));
+          });
+        }
+        return opts.binary ? res.arrayBuffer() : res.json();
+      }).then(function (v) { settle(resolve, v); }, function (err) {
+        // fetch rejects with a TypeError when nothing listens on the port any more.
+        settle(reject, err && err.name === 'TypeError' ? blNotReached() : err);
+      });
+    });
+  }
+
+  /** The frame Blender rendered for the node: meta { width, height, url } -> { width, height, data, full: false }. */
+  function blImage(meta) {
+    if (!meta || !(meta.width > 0) || !(meta.height > 0) || !meta.url) return Promise.resolve(null);
+    emitStatus({ text: H.kind === 'craft' ? 'Receiving the image from ' + srvName() + '…' : 'Receiving the render from Blender…', busy: true, phase: 'init' });
+    return blFetch(String(meta.url), { binary: true, timeout: BL_TIMING.request * 4 }).then(function (buf) {
+      var bytes = new Uint8Array(buf), need = meta.width * meta.height * 4;
+      if (bytes.length !== need) {
+        throw new Error(srvName() + ' sent ' + bytes.length + ' bytes for a ' + meta.width + ' × ' + meta.height + ' image (' + need + ' expected).');
+      }
+      return { width: meta.width, height: meta.height, data: new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.length), full: false };
+    });
+  }
+
+  /** An /api/init (or /api/render) answer -> what init resolves: { info, look, settings, image }. */
+  function blLoad(res) {
+    res = res || {};
+    var info = res.info && typeof res.info === 'object' ? res.info : {};
+    info.host = H.kind;
+    H.info = info;
+    H.settings = res.settings && typeof res.settings === 'object' ? res.settings : {};
+    return blImage(res.image).then(function (img) {
+      emitStatus({ text: '', busy: false, phase: 'init' });
+      return { info: H.info, look: res.look && typeof res.look === 'object' ? res.look : null, settings: H.settings, image: img };
+    });
+  }
+
+  function blInit() {
+    if (!blSession()) {
+      return Promise.reject(new Error(H.kind === 'craft'
+        ? 'This window isn’t connected to ' + srvName() + '. Start ChimeraFX for ' + srvName() + ' (chimerafx-craft ' + (query('app') || 'photocraft') + '): it opens ChimeraFX Studio on the active layer.'
+        : 'This window isn’t connected to Blender. Open ChimeraFX Studio with Edit Look… on the ChimeraFX node in Blender’s compositor.'));
+    }
+    emitStatus({ text: 'Connecting to ' + srvName() + '…', busy: true, phase: 'init' });
+    return blFetch('/api/init').then(blLoad).catch(function (err) {
+      emitStatus({ text: '', busy: false, phase: 'init' });
+      throw err;
+    });
+  }
+
+  /**
+   * Sends the look to the node. Blender stores it in the node (it is saved with the .blend),
+   * renders it on the node's last frame with cfx-render and answers with what it did; that
+   * message ends the Apply (status, phase 'host').
+   */
+  function blApply(look, options) {
+    if (bl.applying) return Promise.reject(new Error('An Apply is already running.'));
+    look = JSON.parse(JSON.stringify(look || {}));
+    var name = look.name || 'Look';
+    bl.applying = true;
+    emitStatus({
+      text: isFileHost() ? 'Rendering “' + name + '” at full size and writing it into ' + srvName() + '…'
+        : H.kind === 'craft' ? 'Rendering “' + name + '” at full size and adding it to ' + srvName() + '…' : 'Rendering “' + name + '” in Blender…',
+      busy: true, progress: 0.4, phase: 'host'
+    });
+    return blFetch('/api/apply', { method: 'POST', json: { look: look, options: options || {} }, timeout: BL_TIMING.apply }).then(function (r) {
+      bl.applying = false;
+      emitStatus({ text: (r && r.message) ? String(r.message) : 'Applied “' + name + '” in ' + srvName() + '.', busy: false, phase: 'host' });
+      return true;
+    }, function (err) {
+      bl.applying = false;
+      throw err;
+    });
+  }
+
+  /** Re-render: Blender renders the preview again (preview samples and size), then it is read like at init. */
+  function blReload() {
+    if (bl.rendering) return Promise.reject(new Error(H.kind === 'craft' ? 'ChimeraFX is already reading the image from ' + srvName() + '.' : 'Blender is already rendering the preview.'));
+    if (bl.applying) return Promise.reject(new Error('Wait until the Apply has finished.'));
+    bl.rendering = true;
+    emitStatus({ text: H.kind === 'craft' ? 'Reading the image from ' + srvName() + '…' : 'Rendering the preview in Blender…', busy: true, phase: 'init' });
+    return blFetch('/api/render', { method: 'POST', json: {}, timeout: BL_TIMING.render }).then(blLoad).then(function (r) {
+      bl.rendering = false;
+      return { info: r.info, image: r.image, look: r.look };
+    }, function (err) {
+      bl.rendering = false;
+      emitStatus({ text: '', busy: false, phase: 'init' });
+      throw err;
+    });
+  }
+
+  H.blender = {
+    HEADER: BL_HEADER,
+    timing: BL_TIMING,
+    /** For tests and debugging: what the bridge is doing. */
+    state: function () {
+      return { session: blSession(), applying: bl.applying, rendering: bl.rendering, requests: bl.requests };
+    }
+  };
+  /** Craft apps talk through the same server code (the ChimeraFX bridge). */
+  H.craft = {
+    HEADER: BL_HEADER, timing: BL_TIMING, state: H.blender.state,
+    app: function () { return query('app') || ''; },
+    /** True when the Studio edits an image file rather than an app's layer. */
+    isFile: isFileHost
+  };
+  // The bridge quits a little after its Studio window closes (craft/bridge.mjs): the window pings
+  // it every minute while open, and says goodbye when it closes (/api/bye; a beacon can't carry
+  // the session header, so that one route takes the token in the query). Not every browser
+  // delivers the goodbye, so the pings decide in the end.
+  var PING_MS = 60000;
+  function craftPing() {
+    if (H.kind !== 'craft' || !blSession() || typeof window.fetch !== 'function') return;
+    var headers = {};
+    headers[BL_HEADER] = blSession();
+    try { Promise.resolve(window.fetch('/api/ping', { headers: headers, cache: 'no-store' })).catch(function () {}); } catch (e) { /* the bridge is gone */ }
+    window.setTimeout(craftPing, PING_MS);
+  }
+  if (H.kind === 'craft' && typeof window.setTimeout === 'function') window.setTimeout(craftPing, PING_MS);
+  if (H.kind === 'craft' && typeof window.addEventListener === 'function') {
+    window.addEventListener('pagehide', function () {
+      try {
+        if (navigator && typeof navigator.sendBeacon === 'function' && blSession()) navigator.sendBeacon('/api/bye?session=' + encodeURIComponent(blSession()));
+      } catch (e) { /* the window is closing anyway */ }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // Public API
   // ---------------------------------------------------------------------------
   var initPromise = null;
@@ -2144,6 +2376,10 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
           return { info: res.info, look: session && session.look ? session.look : null, settings: H.settings, image: res.image };
         });
       });
+    } else if (H.kind === 'blender' || H.kind === 'craft') {
+      // Blender: the look is the node's own (null for a new node). Craft: the bridge sends the
+      // look to start from (the last session's, kept in its storage).
+      initPromise = blInit();
     } else {
       initPromise = Promise.all([H.storage.get(H.KEYS.settings), H.storage.get(H.KEYS.session)]).then(function (r) {
         var session = r[1];
@@ -2163,6 +2399,15 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   H.storage = {
     /** The value of `key`, or null when nothing (or nothing readable) is stored. */
     get: function (key) {
+      if (isServerHost()) {
+        // Blender (or the Craft bridge) keeps it in a folder of its own: no local fallback, for the reason below.
+        return blFetch('/api/storage?key=' + encodeURIComponent(key)).then(function (r) {
+          return r && r.value !== undefined ? r.value : null;
+        }, function (err) {
+          if (window.console) console.warn('[ChimeraFX] storage.get via ' + srvName() + ' failed:', err && err.message);
+          throw err;
+        });
+      }
       if (H.kind !== 'photoshop') return Promise.resolve(lsGet(key));
       // No local fallback here: the plugin's page has no localStorage, so a fallback would
       // read "nothing saved" and the next save would overwrite what Photoshop has stored.
@@ -2174,11 +2419,11 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     /**
      * A detailed read for data that must never be overwritten by mistake (My Looks):
      * Promise<{ state: 'ok' | 'absent' | 'blocked' | 'unreadable', value, raw }>. Browser and
-     * Photopea: localStorage, as lsRead reports it. Photoshop: the plugin's store through the
-     * storage RPC ('ok' or 'absent', raw null); a failed request rejects, as get does.
+     * Photopea: localStorage, as lsRead reports it. Photoshop and Blender: the host's store
+     * ('ok' or 'absent', raw null); a failed request rejects, as get does.
      */
     read: function (key) {
-      if (H.kind !== 'photoshop') return Promise.resolve(lsRead(key));
+      if (H.kind !== 'photoshop' && !isServerHost()) return Promise.resolve(lsRead(key));
       return H.storage.get(key).then(function (v) {
         return v === null || v === undefined ? { state: 'absent', value: null, raw: null } : { state: 'ok', value: v, raw: null };
       });
@@ -2189,6 +2434,12 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
      * (the error has quota: true) or Photoshop could not store it.
      */
     set: function (key, value) {
+      if (isServerHost()) {
+        return blFetch('/api/storage?key=' + encodeURIComponent(key), { method: 'PUT', json: { value: value === undefined ? null : value } })
+          .then(function () { return true; }, function (err) {
+            throw new Error(srvName() + ' could not store it (' + ((err && err.message) || 'no answer') + ').');
+          });
+      }
       if (H.kind !== 'photoshop') {
         try { return Promise.resolve(lsSet(key, value)); } catch (e) { return Promise.reject(e); }
       }
@@ -2239,8 +2490,8 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 
   /**
    * Photoshop: "Passes as separate layers" — Apply makes one layer per pass (its opacity and
-   * blend mode) in a group whose opacity is the strength, and a Top layer above the group,
-   * instead of one layer. Starts from the plugin's settings at init (for a re-edit: how that
+   * blend mode), clipped to the layer like one look layer, with the strength as the original on
+   * a layer above them and a Top layer on top, instead of one layer. Starts from the plugin's settings at init (for a re-edit: how that
    * look was applied); setPassLayers changes it for this window (the plugin remembers what a
    * new look is applied with). Always false in the other hosts and in 32-bit documents.
    */
@@ -2263,9 +2514,12 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
    * Photoshop: the plugin closes the window, then renders the look on the layer.
    * Photopea: renders here and adds the layer; progress and the result come as status
    * messages (phase 'host'); resolves true when the layer is in the document.
+   * Blender: sends the look to the ChimeraFX node, which stores it and renders it on its last
+   * frame (cfx-render); Blender's answer ends the Apply as a status message.
    */
   H.apply = function (look, options) {
     if (H.kind === 'photopea') return ppApply(look, options);
+    if (isServerHost()) return blApply(look, options);
     if (H.kind !== 'photoshop') return Promise.resolve(false);
     try {
       post({ type: 'cfx:apply', look: look, options: options || { strengthMode: 'opacity' } });
@@ -2294,9 +2548,11 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   /**
    * Photopea: reads the image again (the panel stays open while the user switches documents
    * or layers). Resolves { info, image } like init (image null when no document is open).
+   * Blender: renders the node's preview again (preview samples and size), then reads it.
    */
   H.reload = function () {
-    if (H.kind !== 'photopea') return Promise.reject(new Error('Reload works in Photopea only.'));
+    if (isServerHost()) return blReload();
+    if (H.kind !== 'photopea') return Promise.reject(new Error('Reload works in Photopea, Blender and the Craft apps only.'));
     if (pp.job) return Promise.reject(new Error('Wait until the Apply has finished.'));
     ppListen();
     return ppLoad();
@@ -2675,15 +2931,16 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 
   /**
    * Adds a tool (index = position within the stage, default end) and selects it. Stage 'top'
-   * puts it in the look's Top group, any other stage in the active pass; a stage the tool
-   * can't take falls back to its default stage.
+   * puts it in the look's Top group, any other stage in pass `passId` (default: the active
+   * pass; the stacked chain drops into any pass's row); a stage the tool can't take falls back
+   * to its default stage. Selecting it makes its pass active.
    */
-  S.addTool = function (type, stage, index, params) {
+  S.addTool = function (type, stage, index, params, passId) {
     var def = LS.getTool(type);
     if (!def || !S.look) return null;
     checkpoint('Add ' + def.name, null);
     var st = stage && LS.stageAllows(def, stage) ? stage : def.defaultStage;
-    var pass = st === 'top' ? null : S.pass();
+    var pass = st === 'top' ? null : (S.getPass(passId) || S.pass());
     var tool = LS.look.addTool(S.look, type, st, params, index === null ? undefined : index, pass ? { passId: pass.id } : null);
     S.emit('look', { kind: 'structure', op: 'add', toolId: tool.id, passId: pass ? pass.id : null });
     S.select(tool.id);
@@ -2706,20 +2963,21 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 
   /**
    * Moves a tool to `stage` at `index` (position among the stage's other tools). Into 'top' it
-   * moves to the Top group; out of Top it goes to the active pass; between home stages it
-   * stays in its own pass. Returns false if the tool can't go there or nothing would change.
+   * moves to the Top group. To a home stage it goes to pass `passId` when given (the stacked
+   * chain's rows: another pass), else it stays in its own pass (out of Top: the active pass).
+   * Returns false if the tool can't go there or nothing would change.
    */
-  S.moveTool = function (id, stage, index) {
+  S.moveTool = function (id, stage, index, passId) {
     var tool = S.getTool(id);
     if (!tool) return false;
     var def = S.def(tool);
     if (!def || !LS.stageAllows(def, stage)) return false;
     var from = S.passOfTool(id); // null: the tool is in Top
-    var to = stage === 'top' ? null : (from || S.pass());
+    var to = stage === 'top' ? null : (S.getPass(passId) || from || S.pass());
     var others = S.stageTools(stage, to ? to.id : null).filter(function (t) { return t !== tool; });
     var target = index === undefined || index === null ? others.length : D.clamp(index | 0, 0, others.length);
-    if (tool.stage === stage && S.indexInStage(tool) === target) return false;
-    checkpoint((tool.stage === stage ? 'Reorder ' : 'Move ') + def.name, null);
+    if (tool.stage === stage && from === to && S.indexInStage(tool) === target) return false;
+    checkpoint((tool.stage === stage && from === to ? 'Reorder ' : 'Move ') + def.name, null);
     LS.look.moveTool(S.look, id, stage, target, to ? { passId: to.id } : null);
     S.emit('look', { kind: 'structure', op: 'move', toolId: id, passId: to ? to.id : null });
     return true;
@@ -2733,6 +2991,30 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     var copy = LS.look.duplicateTool(S.look, id);
     if (!copy) return null;
     S.emit('look', { kind: 'structure', op: 'duplicate', toolId: copy.id, passId: passIdOfTool(copy.id) });
+    S.select(copy.id);
+    return copy;
+  };
+
+  /**
+   * Option/Alt-drag of a chip: a copy of tool `id` goes to `stage`, at `index` among the tools
+   * already there (the original included, since it stays; default: the end), in pass `passId`
+   * (default: the tool's own pass; 'top' needs none). One undo step; selects the copy. Returns
+   * it, or null when `stage` doesn't take the tool.
+   */
+  S.duplicateToolTo = function (id, stage, index, passId) {
+    var tool = S.getTool(id);
+    if (!tool) return null;
+    var def = S.def(tool);
+    if (!def || !LS.stageAllows(def, stage)) return null;
+    var to = stage === 'top' ? null : (S.getPass(passId) || S.passOfTool(id) || S.pass());
+    var there = S.stageTools(stage, to ? to.id : null);
+    var target = index === undefined || index === null ? there.length : D.clamp(index | 0, 0, there.length);
+    checkpoint('Duplicate ' + S.toolName(tool), null);
+    var copy = LS.look.duplicateTool(S.look, id); // right after the original, for now
+    if (!copy) return null;
+    // Among the tools at the target, the copy excluded: the ones that were there before.
+    LS.look.moveTool(S.look, copy.id, stage, target, to ? { passId: to.id } : null);
+    S.emit('look', { kind: 'structure', op: 'duplicate', toolId: copy.id, passId: to ? to.id : null });
     S.select(copy.id);
     return copy;
   };
@@ -2900,6 +3182,24 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     checkpoint('Duplicate pass ' + passLabel(p), null);
     var copy = LS.look.duplicatePass(S.look, id);
     if (!copy) return null;
+    emitLook({ kind: 'structure', op: 'duplicatePass', passId: copy.id, sourceId: id }, copy.id);
+    return copy;
+  };
+
+  /**
+   * Option/Alt-drag of a pass: a copy of pass `id` (fresh ids, named '… copy') inserted at
+   * `index` among the passes (bottom = 0 … passes.length = on top), made active. One undo step.
+   * Returns the copy, or null (no such pass, or the look already has LS.look.MAX_PASSES).
+   */
+  S.duplicatePassTo = function (id, index) {
+    var p = S.getPass(id);
+    if (!p || passCount() >= LS.look.MAX_PASSES) return null;
+    var n = passCount();
+    var to = LS.util.clamp(LS.util.finite(Number(index), n) | 0, 0, n);
+    checkpoint('Duplicate pass ' + passLabel(p), null);
+    var copy = LS.look.duplicatePass(S.look, id); // directly above the original, for now
+    if (!copy) return null;
+    if (LS.look.passIndex(S.look, copy.id) !== to) LS.look.movePass(S.look, copy.id, to);
     emitLook({ kind: 'structure', op: 'duplicatePass', passId: copy.id, sourceId: id }, copy.id);
     return copy;
   };
@@ -7297,14 +7597,14 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   --gx-label: #b5babf;
   --gx-muted: #8f969d;
   --gx-faint: #636a71;
-  --gx-accent: #93d4ee;
-  --gx-accent-hi: #93d4ee;
-  --gx-accent-dim: rgba(147, 212, 238, 0.16);
-  --gx-teal: #93d4ee;
-  --gx-danger: #dc7462;
+  --gx-accent: #ff964f;
+  --gx-accent-hi: #ff964f;
+  --gx-accent-dim: rgba(255, 150, 79, 0.16);
+  --gx-teal: #ff964f;
+  --gx-danger: #e36b67;
   --gx-btn: #2a2f34;
   --gx-btn-hi: #31373d;
-  --gx-focus: #6f8f9c;
+  --gx-focus: #a5806b;
   --gx-bevel: rgba(255, 255, 255, 0.05);
   --gx-fill: #a3a8ad;
   --gx-knob: linear-gradient(180deg, #f2f4f5, #c3c8cc);
@@ -7365,14 +7665,14 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 .gx-w .gx-scrub { cursor: ew-resize; touch-action: none; }
 .gx-w .gx-pf { display: inline-flex; align-items: baseline; }
 
-/* toggle: Chimera's switch (recessed track, silver knob, ice when on) */
+/* toggle: Chimera's switch (recessed track, silver knob, orange when on) */
 .gx-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; }
 .gx-toggle > .gx-label { flex: 1 1 auto; cursor: pointer; }
 .gx-toggle:hover > .gx-label { color: var(--gx-text); }
 .gx-w .gx-switch { position: relative; flex: none; width: 30px; height: 18px; padding: 0; border: 1px solid var(--gx-border); border-radius: 9px; outline: none; background: var(--gx-field); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5); cursor: pointer; transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s; }
 .gx-w .gx-switch:hover { border-color: var(--gx-border-hi); }
 .gx-w .gx-switch-knob { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--gx-knob-off); transition: transform 0.2s ease; }
-.gx-w .gx-switch[aria-checked="true"] { border-color: rgba(147, 212, 238, 0.55); background: rgba(147, 212, 238, 0.22); }
+.gx-w .gx-switch[aria-checked="true"] { border-color: rgba(255, 150, 79, 0.55); background: rgba(255, 150, 79, 0.22); }
 .gx-w .gx-switch[aria-checked="true"] .gx-switch-knob { transform: translateX(12px); background: var(--gx-knob); }
 .gx-w .gx-switch:focus-visible { box-shadow: 0 0 0 2px var(--gx-bg), 0 0 0 4px var(--gx-accent); }
 
@@ -7382,7 +7682,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 .gx-w .gx-seg-btn { flex: 1 1 0; min-width: 0; height: 20px; padding: 0 6px; overflow: hidden; border: 0; border-radius: 6px; outline: none; background: transparent; color: var(--gx-muted); font-size: 11px; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; transition: background-color 0.12s, color 0.12s, box-shadow 0.12s; }
 .gx-w .gx-seg-btn:hover { color: var(--gx-text); }
 .gx-w .gx-seg-btn.is-on { background: var(--gx-raised); color: var(--gx-text); box-shadow: inset 0 1px 0 var(--gx-bevel), 0 1px 2px rgba(0, 0, 0, 0.5); }
-.gx-w .gx-seg-btn:focus-visible { box-shadow: inset 0 0 0 2px rgba(147, 212, 238, 0.7); }
+.gx-w .gx-seg-btn:focus-visible { box-shadow: inset 0 0 0 2px rgba(255, 150, 79, 0.7); }
 .gx-w .gx-select-wrap { position: relative; }
 .gx-w .gx-select { display: block; width: 100%; height: 24px; padding: 0 26px 0 8px; border: 1px solid var(--gx-border); border-radius: 7px; outline: none; background: var(--gx-field); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); color: var(--gx-text); font-size: 11.5px; -webkit-appearance: none; -moz-appearance: none; appearance: none; cursor: pointer; transition: border-color 0.12s, box-shadow 0.12s; }
 .gx-w .gx-select:hover { border-color: var(--gx-border-hi); }
@@ -7400,7 +7700,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 .gx-w .gx-btn:active { transform: translateY(1px); }
 .gx-w .gx-btn:focus-visible { border-color: var(--gx-accent); box-shadow: 0 0 0 1px var(--gx-accent); }
 .gx-w .gx-btn.is-busy { opacity: 0.6; pointer-events: none; }
-/* eyedropper button (an icon, or a small labelled button) and the colour chip button; ice while a pick runs */
+/* eyedropper button (an icon, or a small labelled button) and the colour chip button; orange while a pick runs */
 .gx-w .gx-dropper { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid transparent; border-radius: 5px; outline: none; background: transparent; color: var(--gx-muted); cursor: pointer; transition: color 0.12s, background-color 0.12s, border-color 0.12s, box-shadow 0.12s; }
 .gx-w .gx-dropper:hover { background: rgba(255, 255, 255, 0.06); color: var(--gx-text); }
 .gx-w .gx-dropper:focus-visible { border-color: var(--gx-accent); }
@@ -7409,7 +7709,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 .gx-w .gx-dropper.has-text:hover { background: var(--gx-btn-hi); }
 .gx-w .gx-dropper.has-text:active { transform: translateY(1px); }
 .gx-w .gx-dropper.has-text:focus-visible { border-color: var(--gx-accent); box-shadow: 0 0 0 1px var(--gx-accent); }
-.gx-w .gx-dropper.is-active, .gx-w .gx-dropper.is-active:hover { border-color: rgba(147, 212, 238, 0.55); background: rgba(147, 212, 238, 0.16); color: var(--gx-accent); }
+.gx-w .gx-dropper.is-active, .gx-w .gx-dropper.is-active:hover { border-color: rgba(255, 150, 79, 0.55); background: rgba(255, 150, 79, 0.16); color: var(--gx-accent); }
 .gx-w .gx-chipbtn { display: block; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; outline: none; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.5); transition: box-shadow 0.12s; }
 .gx-w .gx-chipbtn:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.5); }
 .gx-w .gx-chipbtn:focus-visible, .gx-w .gx-chipbtn[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--gx-bg), 0 0 0 3.5px var(--gx-accent); }
@@ -7451,7 +7751,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 .gx-pop .gx-pop-head { display: flex; align-items: center; gap: 6px; min-height: 20px; margin: -2px -2px 8px 0; }
 .gx-pop .gx-pop-title { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--gx-label); font-size: 11.5px; font-weight: 560; white-space: nowrap; text-overflow: ellipsis; }
 .gx-pop .gx-pop-tools { display: flex; flex: none; gap: 2px; }
-.gx-pop .gx-icon-btn.is-active { border-color: rgba(147, 212, 238, 0.55); background: rgba(147, 212, 238, 0.16); color: var(--gx-accent); }
+.gx-pop .gx-icon-btn.is-active { border-color: rgba(255, 150, 79, 0.55); background: rgba(255, 150, 79, 0.16); color: var(--gx-accent); }
 .gx-pop .gx-hue.is-big { height: 16px; margin-top: 0; border-radius: 8px; }
 .gx-pop .gx-hue.is-big > canvas { border-radius: 8px; }
 .gx-pop .gx-hue.is-big .gx-hue-cursor { height: 20px; }
@@ -9303,28 +9603,48 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 
 /* ---- ui/src/70-chain.js ---- */
 /*
- * ChimeraFX Studio — the chain strip (UI.chain).
+ * ChimeraFX Studio — the chain (UI.chain): the footer's stacked table of passes.
  *
- * One zone per ChimeraFX.STAGES entry: the five home stages (left -> right = the path of
- * light) show the tools of the ACTIVE PASS (UI.state.pass()), and the sixth, Top (behind a
- * .zone-sep divider instead of a chevron), shows the look's one global Top group, which
- * takes any tool. Chips: icon, name, one-line summary (ChimeraFX.look.toolSummary), eye
- * toggle and remove. Click selects; chips are HTML5-draggable to reorder within a stage or
- * move to another stage that allows the tool (ChimeraFX.stageAllows; Top always does);
- * library tools can be dropped in. While a tool is dragged, zones that don't accept it are
- * dimmed (a saved look or a pass being dragged, S.drag.kind 'look' / 'pass', dims nothing).
- * Each zone has a "+" menu listing the tools allowed there; Top's head carries a "100%" tag
- * (Strength doesn't fade it).
+ * ONE ROW PER PASS, top pass first like the pass panel (UI.passes, 72-passes.js), which is the
+ * table's first column: each pass card sits beside its row. The other columns are the five
+ * home stages (ChimeraFX.STAGES without Top), left -> right = the path of light; their names
+ * head the columns once, chevrons between them. A cell is one stage of one pass: a well with
+ * that pass's chips of that stage, a "+" (the tools the stage takes) and, while empty, a dashed
+ * "+" hint ("+ drop a tool" in the active row). Chips: icon, name, one-line summary
+ * (ChimeraFX.look.toolSummary), eye toggle and remove. Top, the look's one global group applied
+ * after every pass at 100% (Strength doesn't fade it: a "100%" tag in its head), is ONE column
+ * at the right end of the footer, outside the scrolling table, beside every row: its chips
+ * stack top to bottom, then wrap into further columns (at most 34% of the footer; more scroll
+ * inside it).
  *
- * The pass panel (UI.passes, 72-passes.js) is the footer's first column: it picks the pass
- * the zones show, and its head holds the Strength slider built here. A saved look dragged
- * from My Looks can be dropped anywhere on the strip: it is stacked on top of the passes.
+ * The table scrolls both ways (.chain-scroll): the column heads stick to its top, the pass
+ * column to its left. The active pass's card is raised with an ice edge and its row tinted; a
+ * hidden pass dims its row's chips. A click on a row (not on a chip) makes its pass active; a
+ * click on a chip selects it, which makes its pass active too.
  *
- * Keyboard on a focused chip: Enter/Space select · Left/Right focus neighbours ·
- * Alt+Left/Right move the tool (hopping to the next stage that allows it, Top included) ·
- * Delete remove · E enable/disable. A focused or selected chip (or a focused zone "+") is
- * scrolled into view, never left under the pinned Top zone (CH.revealChip); switching passes
- * or loading a look starts the strip at its first zone (undo / redo keep its place).
+ * Drag & drop: chips are HTML5-draggable to reorder within a cell, move to another stage that
+ * allows the tool (ChimeraFX.stageAllows; Top always does) or into another pass's row; with
+ * Option (Alt on Windows) held at the drop a copy goes there instead (CH.isCopyDrag); library
+ * tools can be dropped into any cell. While a tool is dragged, cells that don't take it are
+ * dimmed. A saved look or a pass card being dragged (S.drag.kind 'look' / 'pass') dims nothing
+ * and drops BETWEEN rows, anywhere on the table: UI.passes handles those drops and draws the
+ * insertion line across the table. A saved look dropped on Top is stacked on top of the passes.
+ *
+ * Keyboard on a focused chip (and on a cell's "+" or hint): Enter/Space select · Left/Right the
+ * previous / next chip or "+" of the row (past its end: Top) · Up/Down the same stage in the
+ * row above / below (in Top: the previous / next Top chip) · Alt+Left/Right move the tool
+ * (hopping to the next stage that allows it, Top included) · Alt+Up/Down move it to the pass
+ * above / below (in Top: earlier / later) · Delete remove · E enable/disable. Only one row's
+ * chips and "+" are in the Tab order: the row holding the keyboard, else the active pass's
+ * (Top's are always). A chip, "+" or hint that takes the keyboard focus, and a selected chip,
+ * is scrolled into view clear of the sticky heads (CH.revealChip); a pointer's focus scrolls
+ * nothing, so a click lands on what it aimed at.
+ *
+ * Height: the footer's height is --chain-h on the root element. Automatic: every row, up to 30%
+ * of the window below the toolbar in whole rows, then the table scrolls (CH.autoHeight). The
+ * handle on the footer's top edge (a separator: drag, arrows, Home / End) sets a height of the
+ * user's own, kept by 90-app through the state event 'chainHeight' { height } and given back
+ * with CH.setHeight; double-click (or Enter) goes back to automatic.
  */
 (function (UI, LS) {
   'use strict';
@@ -9333,12 +9653,38 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   var CH = UI.chain = {};
   var DRAG_MIME = 'application/x-chimerafx-tool';
 
-  var root, zonesEl, strengthWrap, strengthWidget = null, strengthCompact = false;
-  var renderedPassId = null;       // the pass whose tools the zones show
-  var zones = Object.create(null); // stage id -> { el, list, hint, count, indicator }
+  /**
+   * Sizes in px, the same as the Chain CSS (tests/ui-passes.test.mjs checks both): the column
+   * heads' row, a pass row, the gap between rows, the table's top and bottom padding, the room
+   * under the table for a horizontal scrollbar and the footer's top border.
+   */
+  var SIZE = Object.freeze({ head: 22, row: 52, gap: 4, top: 6, bottom: 2, bar: 6, border: 1 });
+  CH.SIZE = SIZE;
+  /** The automatic height takes at most this share of the window below the toolbar (whole rows). */
+  var AUTO_SHARE = 0.3;
+  /** A height of the user's own leaves the viewer at least this tall. */
+  var MIN_VIEWER = 220;
+
+  var HOME = LS.STAGES.filter(function (st) { return !st.any; });
+  var TOP = LS.STAGES.filter(function (st) { return st.any; })[0] || { id: 'top', label: 'Top', any: true, description: '' };
+  /** Grid column of home stage i: 1 is the pass column, 2 a gap, then stages and chevrons alternate. */
+  function colOf(i) { return 3 + 2 * i; }
+
+  var root = null, scrollEl, tableEl, headBand, passesEl = null, handle, strengthWrap, strengthWidget = null, strengthCompact = false;
+  var colHeads = Object.create(null); // stage id -> its column head
+  var lanes = Object.create(null);   // pass id -> { id, bg, cells: { stage: cell }, sig, row, name }
+  var laneOrder = '';                // the pass ids top first, as the rows are in the DOM
+  var topCell = null;                // the Top column: { el, list, hint, add, count, indicator, stage }
+  var topSig = null;
+  var renderedPassId = null;         // the active pass when the rows were last synced
+  var currentLane = null;            // the row whose chips and "+" are in the Tab order
+  var lastLane = null;               // the row the keyboard was in last (Left from Top goes back to it)
   var summaryQueue = Object.create(null);
   var summaryRaf = null;
-  var errorToolId = null;          // the tool that made the last render fail, until the next frame
+  var errorToolId = null;            // the tool that made the last render fail, until the next frame
+  var userH = null;                  // the user's own height (px), null: automatic
+  var appliedH = 0;                  // the height the footer has now
+  var pendingH;                      // a CH.setHeight before init
 
   // ---------------------------------------------------------------------------
   // Chips
@@ -9356,71 +9702,161 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     var x = h('button', { type: 'button', class: 'chip-btn chip-x', tabindex: '-1', title: 'Remove (Delete)', 'aria-label': 'Remove ' + name }, D.icon('close', 13));
     var el = h('div', {
       class: ['chip', tool.id === S.selectedId && 'is-selected', off && 'is-disabled', tool.id === errorToolId && 'is-error'],
-      draggable: 'true', tabindex: '0', role: 'button',
+      draggable: 'true', tabindex: '-1', role: 'button',
       'data-id': tool.id, 'aria-pressed': tool.id === S.selectedId ? 'true' : 'false',
       title: def && def.description ? name + ' — ' + def.description : name
     },
     h('span', { class: 'chip-icon' }, D.toolIcon(def && def.icon, 16)),
     h('span', { class: 'chip-text' },
       h('span', { class: 'chip-name' }, name),
-      h('span', { class: 'chip-sum' }, summaryOf(tool) || ' ')),
+      h('span', { class: 'chip-sum' }, summaryOf(tool) || ' ')),
     h('span', { class: 'chip-btns' }, eye, x));
     eye.addEventListener('click', function (e) { e.stopPropagation(); S.toggleTool(tool.id); });
     x.addEventListener('click', function (e) { e.stopPropagation(); S.removeTool(tool.id); });
     el.addEventListener('click', function () { S.select(tool.id); S.emit('showControls'); });
-    el.addEventListener('keydown', onChipKey);
+    el.addEventListener('keydown', onStopKey);
     el.addEventListener('dragstart', onChipDragStart);
     el.addEventListener('dragend', onDragEnd);
     return el;
   }
 
-  function chipEls() { return D.$$('.chip', zonesEl); }
-
+  function chipEl(id) { return id && root ? D.$('.chip[data-id="' + id + '"]', root) : null; }
   function focusChip(id) {
-    var el = id ? D.$('.chip[data-id="' + id + '"]', zonesEl) : null;
+    var el = chipEl(id);
     if (el) el.focus();
   }
 
-  function onChipKey(e) {
-    var el = e.currentTarget, id = el.getAttribute('data-id');
-    var tool = S.getTool(id);
-    if (!tool) return;
-    if (e.key === 'Enter' || e.key === ' ') {
+  // ---------------------------------------------------------------------------
+  // Keyboard: the stops of a row (chips and "+", or an empty cell's hint) and of Top
+  // ---------------------------------------------------------------------------
+  function cellStops(cell) {
+    if (cell.el.classList.contains('is-empty')) return [cell.hint];
+    var chips = D.$$('.chip', cell.list);
+    return cell.stage.any ? chips : chips.concat([cell.add]);
+  }
+  /** The keyboard stops of pass `passId`'s row, cell by cell (null: Top's chips, or its hint). */
+  function stopsOf(passId) {
+    if (!passId) return topCell ? cellStops(topCell) : [];
+    var lane = lanes[passId];
+    if (!lane) return [];
+    var out = [];
+    HOME.forEach(function (st) { out = out.concat(cellStops(lane.cells[st.id])); });
+    return out;
+  }
+  /** The pass whose row holds `el` (null for Top or outside the rows). */
+  function laneOf(el) {
+    var cell = el && el.closest ? el.closest('.zone') : null;
+    return cell ? cell.getAttribute('data-pass') || null : null;
+  }
+  function rowIds() { return passRows().map(function (p) { return p.id; }); }
+
+  /** Where Left / Right / Up / Down go from stop `el` (null: nowhere). */
+  function nextStop(el, key) {
+    var passId = laneOf(el), stops = stopsOf(passId), i = stops.indexOf(el);
+    if (i < 0) return null;
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      var dir = key === 'ArrowRight' ? 1 : -1;
+      if (stops[i + dir]) return stops[i + dir];
+      if (passId && dir > 0) return stopsOf(null)[0] || null;           // past the row's end: Top
+      if (!passId && dir < 0) {                                         // before Top: back to the row
+        var back = stopsOf(lanes[lastLane] ? lastLane : (S.pass() ? S.pass().id : null));
+        return back[back.length - 1] || null;
+      }
+      return null;
+    }
+    var down = key === 'ArrowDown';
+    if (!passId) return stops[i + (down ? 1 : -1)] || null;              // Top: previous / next
+    // The same stage of the row above / below, at the same place among its stops.
+    var cell = el.closest('.zone'), stage = cell.getAttribute('data-stage');
+    var at = cellStops(lanes[passId].cells[stage]).indexOf(el);
+    var ids = rowIds(), r = ids.indexOf(passId) + (down ? 1 : -1);
+    if (r < 0 || r >= ids.length || !lanes[ids[r]]) return null;
+    var there = cellStops(lanes[ids[r]].cells[stage]);
+    return there[Math.min(Math.max(at, 0), there.length - 1)] || null;
+  }
+
+  /** Keys on a chip, a cell's "+" or an empty cell's hint. */
+  function onStopKey(e) {
+    var el = e.currentTarget, k = e.key;
+    var isChip = el.classList.contains('chip');
+    var id = isChip ? el.getAttribute('data-id') : null;
+    var tool = id ? S.getTool(id) : null;
+    if (isChip && !tool) return;
+    if (isChip && (k === 'Enter' || k === ' ')) {
       e.preventDefault();
       S.select(id);
       S.emit('showControls');
-    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+    } else if (isChip && (k === 'Delete' || k === 'Backspace')) {
       e.preventDefault();
       e.stopPropagation();
       if (e.repeat) return;
-      var all = chipEls(), i = all.indexOf(el);
-      var next = all[i + 1] || all[i - 1];
-      var nextId = next ? next.getAttribute('data-id') : null;
+      var stops = stopsOf(laneOf(el)), i = stops.indexOf(el);
+      var next = stops[i + 1] && stops[i + 1].classList.contains('chip') ? stops[i + 1] : (stops[i - 1] || null);
+      var nextId = next && next.classList.contains('chip') ? next.getAttribute('data-id') : null;
+      var cellEl = el.closest('.zone');
       S.removeTool(id);
-      focusChip(nextId);
-    } else if ((e.key === 'e' || e.key === 'E') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (nextId) focusChip(nextId);
+      else if (cellEl) {
+        var c = cellOf(cellEl), s = c ? cellStops(c) : [];
+        if (s[0]) s[0].focus();
+      }
+    } else if (isChip && (k === 'e' || k === 'E') && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
       e.stopPropagation();
       S.toggleTool(id);
       focusChip(id);
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    } else if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      var dir = e.key === 'ArrowRight' ? 1 : -1;
-      if (e.altKey) { moveByKeyboard(tool, dir); return; }
-      var list = chipEls(), j = list.indexOf(el) + dir;
-      if (j >= 0 && j < list.length) list[j].focus();
+      if (e.altKey) { if (tool) moveByKeyboard(tool, k); return; }
+      var to = nextStop(el, k);
+      if (to) focusStop(to, laneOf(el));
     }
   }
 
-  /** Alt+Arrow: move within the stage, or hop to the nearest neighbouring stage that allows the tool (Top included). */
-  function moveByKeyboard(tool, dir) {
+  /**
+   * Moves the keyboard to stop `to` (coming from row `fromLane`, null for Top): its row takes the
+   * Tab order and it is scrolled into view. (focusin does the same, but not every engine sends it
+   * while the window itself has no focus.)
+   */
+  function focusStop(to, fromLane) {
+    if (fromLane) lastLane = fromLane;
+    to.focus();
+    var lane = laneOf(to);
+    if (lane) { lastLane = lane; if (lane !== currentLane) syncTabs(lane); }
+    revealChip(to);
+  }
+
+  /** The cell record of a cell element. */
+  function cellOf(cellEl) {
+    if (!cellEl) return null;
+    if (topCell && cellEl === topCell.el) return topCell;
+    var lane = lanes[cellEl.getAttribute('data-pass')];
+    return lane ? lane.cells[cellEl.getAttribute('data-stage')] || null : null;
+  }
+
+  /**
+   * Alt+Arrow on a chip. Left / Right: move within the stage, or hop to the nearest neighbouring
+   * stage that allows the tool (Top included). Up / Down: to the same stage of the pass above /
+   * below (a selected tool stays selected: its new pass becomes active); in Top, earlier / later.
+   */
+  function moveByKeyboard(tool, key) {
     var def = S.def(tool);
     if (!def) return;
-    var same = S.stageTools(tool.stage);
+    var vertical = key === 'ArrowUp' || key === 'ArrowDown';
+    var dir = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
+    if (vertical && tool.stage !== 'top') {
+      var ps = LS.look.passesOf(S.look), from = S.passOfTool(tool.id);
+      var to = ps[ps.indexOf(from) + (key === 'ArrowUp' ? 1 : -1)]; // look.passes runs bottom -> top
+      if (to && S.moveTool(tool.id, tool.stage, S.indexInStage(tool), to.id) && S.selectedId === tool.id) S.select(tool.id);
+      focusChip(tool.id);
+      return;
+    }
+    var same = S.stageTools(tool.stage, tool.stage === 'top' ? null : (S.passOfTool(tool.id) || {}).id);
     var i = same.indexOf(tool);
     if ((dir < 0 && i > 0) || (dir > 0 && i < same.length - 1)) {
       S.moveTool(tool.id, tool.stage, i + dir);
-    } else {
+    } else if (!vertical) {
       var si = LS.STAGE_INDEX[tool.stage] + dir;
       while (si >= 0 && si < LS.STAGES.length) {
         var sid = LS.STAGES[si].id;
@@ -9434,6 +9870,24 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     focusChip(tool.id);
   }
 
+  /** Tab order: the stops of one row (the row holding the keyboard, else the active pass's) and Top's. */
+  function syncTabs(passId) {
+    if (!root) return;
+    var a = document.activeElement;
+    var focused = a && root.contains(a) ? laneOf(a) : null;
+    currentLane = passId && lanes[passId] ? passId : (focused || (S.pass() ? S.pass().id : null));
+    Object.keys(lanes).forEach(function (id) {
+      var on = id === currentLane, lane = lanes[id];
+      HOME.forEach(function (st) {
+        var c = lane.cells[st.id];
+        D.$$('.chip', c.list).forEach(function (el) { el.tabIndex = on ? 0 : -1; });
+        c.add.tabIndex = on ? 0 : -1;
+        c.hint.tabIndex = on ? 0 : -1;
+      });
+    });
+    if (topCell) D.$$('.chip', topCell.list).forEach(function (el) { el.tabIndex = 0; });
+  }
+
   // ---------------------------------------------------------------------------
   // Drag & drop
   // ---------------------------------------------------------------------------
@@ -9442,7 +9896,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     var tool = S.getTool(id), def = tool && S.def(tool);
     if (!tool || !def) { e.preventDefault(); return; }
     try {
-      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.effectAllowed = 'copyMove'; // Option/Alt at the drop duplicates (CH.isCopyDrag)
       e.dataTransfer.setData('text/plain', 'chimerafx-tool:' + id);
       e.dataTransfer.setData(DRAG_MIME, id);
     } catch (err) { /* some engines restrict custom types */ }
@@ -9453,12 +9907,12 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 
   function onDragEnd(e) {
     if (e && e.currentTarget && e.currentTarget.classList) e.currentTarget.classList.remove('is-drag-source');
-    D.$$('.is-drag-source', zonesEl).forEach(function (el) { el.classList.remove('is-drag-source'); });
+    if (root) D.$$('.is-drag-source', root).forEach(function (el) { el.classList.remove('is-drag-source'); });
     S.setDrag(null);
   }
   CH.endDrag = onDragEnd;
 
-  /** True if a zone takes the tool being dragged. Saved looks and passes (kinds 'look', 'pass') don't drop on zones. */
+  /** True if a cell of `stage` takes the tool being dragged. Saved looks and passes (kinds 'look', 'pass') don't drop on cells. */
   function allowed(stage) {
     var d = S.drag;
     if (!isToolDrag(d)) return false;
@@ -9467,56 +9921,106 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     return !!d.stages && d.stages.indexOf(stage) >= 0;
   }
   function isLookDrag(d) { return !!d && d.kind === 'look'; }
-  /** A tool from the library (kind 'new') or a chip (kind 'move'): the only drags zones light up for. */
+  /** A tool from the library (kind 'new') or a chip (kind 'move'): the only drags cells light up for. */
   function isToolDrag(d) { return !!d && d.kind !== 'look' && d.kind !== 'pass'; }
 
-  /** Insertion index among the zone's chips (excluding the one being dragged) + indicator x. */
-  function dropSlot(z, clientX) {
+  /**
+   * True when a chip drag duplicates instead of moving: Option (Alt on Windows) is held, as
+   * Option/Alt-drag duplicates a layer or an effect in Photoshop. Read on every dragover and at
+   * the drop (the key can change mid-drag) and kept on S.drag.copy, so the drop slot counts the
+   * original, which stays; the strip gets is-copy-drag (the original stays undimmed).
+   */
+  CH.isCopyDrag = function (e) {
+    var d = S.drag, move = !!d && d.kind === 'move';
+    var copy = move && !!(e && e.altKey);
+    if (move) d.copy = copy;
+    if (root) root.classList.toggle('is-copy-drag', copy);
+    return copy;
+  };
+
+  function dragChips(z) {
     var d = S.drag;
-    var chips = D.$$('.chip', z.list).filter(function (c) { return !(d && d.kind === 'move' && c.getAttribute('data-id') === d.id); });
-    var listRect = z.el.getBoundingClientRect();
+    // A moved chip leaves its place, so it doesn't count; a duplicated one (Option/Alt) stays.
+    return D.$$('.chip', z.list).filter(function (c) { return !(d && d.kind === 'move' && !d.copy && c.getAttribute('data-id') === d.id); });
+  }
+
+  /** A row's cell: the insertion index among its chips (excluding the one being dragged) + the indicator's x. */
+  function dropSlot(z, clientX) {
+    var chips = dragChips(z);
+    var box = z.el.getBoundingClientRect();
     var idx = chips.length, x;
     for (var i = 0; i < chips.length; i++) {
       var r = chips[i].getBoundingClientRect();
       if (clientX < r.left + r.width / 2) { idx = i; break; }
     }
-    if (!chips.length) {
-      var lr = z.list.getBoundingClientRect();
-      x = lr.left - listRect.left + 2;
-    } else if (idx < chips.length) {
-      x = chips[idx].getBoundingClientRect().left - listRect.left - 4;
-    } else {
-      x = chips[chips.length - 1].getBoundingClientRect().right - listRect.left + 3;
+    if (!chips.length) x = z.list.getBoundingClientRect().left - box.left + 2;
+    else if (idx < chips.length) x = chips[idx].getBoundingClientRect().left - box.left - 4;
+    else x = chips[chips.length - 1].getBoundingClientRect().right - box.left + 3;
+    return { index: idx, x: x, y: null };
+  }
+
+  /**
+   * Top: its chips run down a column, then on in the next one. The insertion index (column by
+   * column) + the indicator: a line above the chip the tool goes before, or below the one it
+   * follows in its column.
+   */
+  function dropSlotTop(z, clientX, clientY) {
+    var chips = dragChips(z);
+    var box = z.el.getBoundingClientRect();
+    var idx = chips.length, below = false;
+    for (var i = 0; i < chips.length; i++) {
+      var r = chips[i].getBoundingClientRect();
+      if (clientX < r.left) { idx = i; below = i > 0; break; }             // a column further right
+      if (clientX < r.right && clientY < r.top + r.height / 2) { idx = i; break; }
     }
-    return { index: idx, x: x };
+    var ref, y, x, w;
+    if (!chips.length) {
+      ref = z.list.getBoundingClientRect();
+      return { index: 0, x: ref.left - box.left + 4, y: ref.top - box.top + 3, w: Math.max(0, ref.width - 8) };
+    }
+    if (idx < chips.length && !below) { ref = chips[idx].getBoundingClientRect(); y = ref.top - box.top - 3; }
+    else { ref = chips[idx - 1].getBoundingClientRect(); y = ref.bottom - box.top + 1; }
+    x = ref.left - box.left;
+    w = ref.width;
+    return { index: idx, x: x, y: y, w: w };
+  }
+
+  function allCells() {
+    var out = topCell ? [topCell] : [];
+    Object.keys(lanes).forEach(function (id) { HOME.forEach(function (st) { out.push(lanes[id].cells[st.id]); }); });
+    return out;
   }
 
   function clearIndicators() {
-    Object.keys(zones).forEach(function (sid) {
-      zones[sid].el.classList.remove('is-drop-target');
-      zones[sid].indicator.style.display = 'none';
+    allCells().forEach(function (c) {
+      c.el.classList.remove('is-drop-target');
+      c.indicator.style.display = 'none';
     });
   }
 
-  function bindZoneDnD(sid) {
-    var z = zones[sid];
+  function bindCellDnD(z) {
+    var sid = z.stage.id;
     z.el.addEventListener('dragenter', function (e) {
-      if (!S.drag) return;
-      if (allowed(sid)) e.preventDefault();
+      if (S.drag && allowed(sid)) e.preventDefault();
     });
     z.el.addEventListener('dragover', function (e) {
-      // A saved look being dragged isn't a tool: leave its drop effect to whoever takes it.
-      if (!S.drag || isLookDrag(S.drag)) return;
+      // Saved looks and passes aren't tools: the table (UI.passes) or Top's own handler takes them.
+      if (!isToolDrag(S.drag)) return;
       if (!allowed(sid)) {
         try { e.dataTransfer.dropEffect = 'none'; } catch (err) { /* ignore */ }
         return;
       }
       e.preventDefault();
-      try { e.dataTransfer.dropEffect = S.drag.kind === 'move' ? 'move' : 'copy'; } catch (err) { /* ignore */ }
-      var slot = dropSlot(z, e.clientX);
+      var copy = CH.isCopyDrag(e);
+      try { e.dataTransfer.dropEffect = S.drag.kind === 'move' && !copy ? 'move' : 'copy'; } catch (err) { /* ignore */ }
+      var slot = z.stage.any ? dropSlotTop(z, e.clientX, e.clientY) : dropSlot(z, e.clientX);
       if (!z.el.classList.contains('is-drop-target')) { clearIndicators(); z.el.classList.add('is-drop-target'); }
       z.indicator.style.display = 'block';
-      z.indicator.style.transform = 'translateX(' + Math.round(slot.x) + 'px)';
+      if (slot.y === null) z.indicator.style.transform = 'translateX(' + Math.round(slot.x) + 'px)';
+      else {
+        z.indicator.style.width = Math.round(slot.w) + 'px';
+        z.indicator.style.transform = 'translate(' + Math.round(slot.x) + 'px, ' + Math.round(slot.y) + 'px)';
+      }
     });
     z.el.addEventListener('dragleave', function (e) {
       if (e.relatedTarget && z.el.contains(e.relatedTarget)) return;
@@ -9528,68 +10032,77 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
       if (!d || !allowed(sid)) return;
       e.preventDefault();
       e.stopPropagation();
-      var slot = dropSlot(z, e.clientX);
+      var copy = CH.isCopyDrag(e); // before the slot: a copy's slot counts the original
+      var slot = z.stage.any ? dropSlotTop(z, e.clientX, e.clientY) : dropSlot(z, e.clientX);
+      var passId = z.passId; // null: Top
       clearIndicators();
       S.setDrag(null);
-      if (d.kind === 'move') {
-        S.moveTool(d.id, sid, slot.index);
+      if (d.kind === 'move' && copy) {
+        var dup = S.duplicateToolTo(d.id, sid, slot.index, passId);
+        if (dup) focusChip(dup.id);
+      } else if (d.kind === 'move') {
+        S.moveTool(d.id, sid, slot.index, passId);
         S.select(d.id);
         focusChip(d.id);
       } else if (d.kind === 'new') {
-        S.addTool(d.type, sid, slot.index, d.params); // params: e.g. a library LUT's { lut: ref }
+        S.addTool(d.type, sid, slot.index, d.params, passId); // params: e.g. a library LUT's { lut: ref }
         S.emit('showControls');
       }
     });
   }
 
   function onDragState(d) {
-    // Only tool drags light up / dim the zones; a saved look or a pass (kinds 'look', 'pass') dims nothing.
+    if (!root) return;
+    // Only tool drags light up / dim the cells; a saved look or a pass (kinds 'look', 'pass') dims nothing.
     var tool = isToolDrag(d);
     root.classList.toggle('is-dragging', tool);
     root.classList.toggle('is-look-drag', isLookDrag(d));
-    Object.keys(zones).forEach(function (sid) {
-      var z = zones[sid];
-      z.el.classList.toggle('drop-allowed', tool && allowed(sid));
-      z.el.classList.toggle('drop-disallowed', tool && !allowed(sid));
+    allCells().forEach(function (z) {
+      var ok = tool && allowed(z.stage.id);
+      z.el.classList.toggle('drop-allowed', ok);
+      z.el.classList.toggle('drop-disallowed', tool && !ok);
     });
-    if (!d) { clearIndicators(); setStripTarget(false); }
+    if (!d) { clearIndicators(); setTopTarget(false); root.classList.remove('is-copy-drag'); }
   }
 
-  // A saved look (from My Looks) dropped anywhere on the strip is stacked on top of the passes
-  // (UI.passes.dropLook); the pass panel previews where it lands.
+  // A saved look (from My Looks) dropped on Top is stacked on top of the passes
+  // (UI.passes.dropLook); the pass column previews where it lands. Between the rows, the table
+  // itself takes it (UI.passes binds the table: see CH.init).
   function isLookOver(e) { return isLookDrag(S.drag) || (!S.drag && !!UI.passes && UI.passes.isLookDrag(e)); }
-  function setStripTarget(on) {
-    if (!zonesEl || zonesEl.classList.contains('is-look-target') === on) return;
-    zonesEl.classList.toggle('is-look-target', on);
+  function setTopTarget(on) {
+    if (!topCell || topCell.el.classList.contains('is-look-target') === on) return;
+    topCell.el.classList.toggle('is-look-target', on);
     if (UI.passes && UI.passes.previewDrop) UI.passes.previewDrop(on);
   }
-  function bindStripDrop() {
+  function bindTopLookDrop() {
+    var el = topCell.el;
     function over(e) {
       if (!isLookOver(e)) return;
       e.preventDefault();
       try { e.dataTransfer.dropEffect = UI.passes && UI.passes.lookDropEffect ? UI.passes.lookDropEffect(e) : 'copy'; } catch (err) { /* ignore */ }
-      setStripTarget(true);
+      setTopTarget(true);
     }
-    zonesEl.addEventListener('dragenter', over);
-    zonesEl.addEventListener('dragover', over);
-    zonesEl.addEventListener('dragleave', function (e) {
-      if (e.relatedTarget && zonesEl.contains(e.relatedTarget)) return;
-      setStripTarget(false);
+    el.addEventListener('dragenter', over);
+    el.addEventListener('dragover', over);
+    el.addEventListener('dragleave', function (e) {
+      if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+      setTopTarget(false);
     });
-    zonesEl.addEventListener('drop', function (e) {
+    el.addEventListener('drop', function (e) {
       if (!isLookOver(e)) return;
       e.preventDefault();
       e.stopPropagation();
-      setStripTarget(false);
+      setTopTarget(false);
       if (UI.passes && UI.passes.dropLook) UI.passes.dropLook(e, null);
       else S.setDrag(null);
     });
   }
 
   // ---------------------------------------------------------------------------
-  // Zone "+" menus
+  // "+" menus
   // ---------------------------------------------------------------------------
-  function openAddMenu(sid, anchor) {
+  /** The tools stage `sid` takes, by group; a pick adds it to pass `passId` (null: Top). */
+  function openAddMenu(sid, anchor, passId) {
     var tools = LS.toolsForStage(sid);
     var groups = [], byGroup = Object.create(null);
     tools.forEach(function (def) {
@@ -9604,7 +10117,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
       byGroup[g].forEach(function (def) {
         items.push({
           label: def.name, icon: D.toolIconKey(def.icon), title: def.description || '',
-          onSelect: function () { S.addTool(def.type, sid); S.emit('showControls'); }
+          onSelect: function () { S.addTool(def.type, sid, undefined, undefined, passId || null); S.emit('showControls'); }
         });
       });
     });
@@ -9613,76 +10126,246 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   }
 
   // ---------------------------------------------------------------------------
+  // Cells
+  // ---------------------------------------------------------------------------
+  /** A cell: stage `st` of pass `passId` (a well in the table), or, without a pass, the Top column. */
+  function makeCell(st, passId) {
+    var any = !!st.any;
+    var add = h('button', { type: 'button', class: 'zone-add', tabindex: '-1' }, D.icon('plus', 13));
+    var hint = h('button', { type: 'button', class: 'zone-hint', tabindex: '-1' },
+      h('span', { class: 'zone-hint-plus', 'aria-hidden': 'true' }, '+'),
+      h('span', { class: 'zone-hint-text', 'aria-hidden': 'true' }, any ? ' drop any tool' : ' drop a tool'));
+    var list = h('div', { class: 'zone-list' });
+    var indicator = h('div', { class: 'drop-indicator' });
+    var el = h('div', { class: 'zone is-empty' + (any ? ' zone-any' : ''), 'data-stage': st.id, role: 'group' });
+    var cell = { el: el, list: list, hint: hint, add: add, indicator: indicator, stage: st, passId: passId || null, count: null };
+    if (any) {
+      // Top runs after the strength blend: a tag in its head says it stays at 100% (the
+      // explanation is also there for screen readers, not only in the tooltip).
+      var tag = h('span', { class: 'zone-tag', title: 'Applied after Strength, at full strength' },
+        '100%', h('span', { class: 'chain-vh' }, ', applied at full strength, after Strength'));
+      cell.count = h('span', { class: 'zone-count' });
+      add.tabIndex = 0;
+      add.title = 'Add a tool to ' + st.label;
+      add.setAttribute('aria-label', 'Add a tool to ' + st.label);
+      hint.title = st.label + ' — drop any tool here';
+      hint.setAttribute('aria-label', 'Add a tool to ' + st.label);
+      hint.tabIndex = 0;
+      el.setAttribute('aria-label', st.label + ': applied after every pass, at full strength');
+      el.title = st.description || '';
+      el.appendChild(h('div', { class: 'zone-head' },
+        h('span', { class: 'zone-icon' }, D.icon(st.id, 14)),
+        h('span', { class: 'zone-label' }, st.label), tag, cell.count, add));
+      list.appendChild(hint);
+    } else {
+      list.appendChild(add);
+      list.appendChild(hint);
+      el.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('.chip, button')) return;
+        S.selectPass(passId);
+      });
+    }
+    el.appendChild(list);
+    el.appendChild(indicator);
+    add.addEventListener('click', function (e) { e.stopPropagation(); openAddMenu(st.id, add, passId); });
+    hint.addEventListener('click', function (e) { e.stopPropagation(); openAddMenu(st.id, any ? add : hint, passId); });
+    if (!any) {
+      add.addEventListener('keydown', onStopKey);
+      hint.addEventListener('keydown', onStopKey);
+    } else hint.addEventListener('keydown', onStopKey);
+    bindCellDnD(cell);
+    return cell;
+  }
+
+  /** A row's cells say which pass and stage they are (screen readers, tooltips). */
+  function labelCell(c, name) {
+    var st = c.stage;
+    c.el.setAttribute('aria-label', st.label + ' · ' + name);
+    c.el.title = st.label + ' · ' + name;
+    c.add.title = 'Add a tool to ' + st.label;
+    c.add.setAttribute('aria-label', 'Add a tool to ' + st.label + ' in ' + name);
+    c.hint.title = st.label + ' — drop a tool here';
+    c.hint.setAttribute('aria-label', 'Add a tool to ' + st.label + ' in ' + name);
+  }
+
+  /** Puts `items` (tools of the cell's stage) into cell `c` as chips. */
+  function fillCell(c, items) {
+    D.$$('.chip', c.list).forEach(D.remove);
+    var before = c.stage.any ? c.hint : c.add;
+    items.forEach(function (t) { c.list.insertBefore(chip(t), before); });
+    c.el.classList.toggle('is-empty', !items.length);
+    if (c.count) c.count.textContent = items.length ? String(items.length) : '';
+  }
+
+  /** The summaries of a cell's chips, for rows that keep their chips (an undo can change params). */
+  function refreshSummaries(c) {
+    D.$$('.chip', c.list).forEach(function (el) {
+      var tool = S.getTool(el.getAttribute('data-id')), sum = el.querySelector('.chip-sum');
+      var text = tool ? summaryOf(tool) || ' ' : ' ';
+      if (sum && sum.textContent !== text) sum.textContent = text;
+    });
+  }
+
+  function makeLane(pass) {
+    var id = pass.id;
+    var lane = { id: id, bg: h('div', { class: 'lane', 'data-pass': id, 'aria-hidden': 'true' }), cells: Object.create(null), sig: null, row: -1, name: null };
+    lane.bg.addEventListener('click', function () { S.selectPass(id); });
+    HOME.forEach(function (st, i) {
+      var c = makeCell(st, id);
+      c.el.setAttribute('data-pass', id);
+      c.el.style.gridColumn = String(colOf(i));
+      lane.cells[st.id] = c;
+    });
+    lanes[id] = lane;
+    return lane;
+  }
+  function laneEls(lane) { return [lane.bg].concat(HOME.map(function (st) { return lane.cells[st.id].el; })); }
+  function dropLane(id) {
+    laneEls(lanes[id]).forEach(D.remove);
+    delete lanes[id];
+  }
+
+  function toolSig(tools) {
+    return tools.map(function (t) { return t.id + ':' + t.type + ':' + t.stage + (t.enabled === false ? ':0' : ':1'); }).join('|');
+  }
+
+  /** The look's passes as the rows show them: top pass first. */
+  function passRows() { return S.look ? LS.look.passesOf(S.look).slice().reverse() : []; }
+
+  /** The active row is tinted and shows its hints in full; a hidden pass dims its chips. */
+  function syncLane(lane, p, activeId) {
+    var on = p.id === activeId, hidden = p.enabled === false, name = p.name || 'Pass';
+    lane.bg.classList.toggle('is-on', on);
+    lane.bg.classList.toggle('is-muted', hidden);
+    HOME.forEach(function (st) {
+      var c = lane.cells[st.id];
+      c.el.classList.toggle('is-active', on);
+      c.el.classList.toggle('is-muted', hidden);
+      if (lane.name !== name) labelCell(c, name);
+    });
+    lane.name = name;
+  }
+  function syncLanes() {
+    var active = S.pass(), activeId = active ? active.id : null;
+    passRows().forEach(function (p) { if (lanes[p.id]) syncLane(lanes[p.id], p, activeId); });
+  }
+
+  // ---------------------------------------------------------------------------
   // Rendering
   // ---------------------------------------------------------------------------
   /**
-   * Scrolls so chip `el` (or a zone's "+" button) and its focus ring are fully visible. Top
-   * (.zone-any) is pinned to the right edge of the strip, so a home chip scrolled under it is
-   * hidden although it is inside the strip (the browser's own focus scrolling does nothing then):
-   * it ends at least 8 px left of Top, or starts 8 px inside the left edge. A chip in Top scrolls
-   * Top's own list instead (Top's head is always in view).
+   * Scrolls the table so `el` is fully visible, 8 px clear of the sticky pass column on the left
+   * and 4 px under the sticky column heads (axis 'x', 'y', or both).
    */
+  function revealIn(el, axis) {
+    if (!scrollEl || !el || !scrollEl.contains(el)) return;
+    var box = scrollEl.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return; // not laid out (hidden): nothing to show
+    if (axis !== 'y') {
+      var left = (passesEl ? Math.max(box.left, passesEl.getBoundingClientRect().right) : box.left) + 8;
+      var right = box.right - 8, dx = 0;
+      if (r.right > right) dx = r.right - right;
+      if (r.left - dx < left) dx = r.left - left; // never past the left edge
+      if (dx) scrollEl.scrollLeft += dx > 0 ? Math.ceil(dx) : Math.floor(dx);
+    }
+    if (axis !== 'x') {
+      var top = (headBand ? Math.max(box.top, headBand.getBoundingClientRect().bottom) : box.top) + 4;
+      var bottom = box.bottom - SIZE.bar - 2, dy = 0;
+      if (r.bottom > bottom) dy = r.bottom - bottom;
+      if (r.top - dy < top) dy = r.top - top;
+      if (dy) scrollEl.scrollTop += dy > 0 ? Math.ceil(dy) : Math.floor(dy);
+    }
+  }
+  /** Top's chips scroll inside its own list (its head is always in view). */
+  function revealInTop(el) {
+    var list = topCell.list;
+    var br = list.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return;
+    var left = br.left + 4, right = br.right - 4, d = 0;
+    if (r.right > right) d = r.right - right;
+    if (r.left - d < left) d = r.left - left;
+    if (d) list.scrollLeft += d > 0 ? Math.ceil(d) : Math.floor(d);
+  }
+  /** Scrolls chip (or "+", hint) `el` and its focus ring fully into view: in the table, or in Top's list. */
   function revealChip(el) {
-    if (!el || !zonesEl || !zonesEl.contains(el)) return;
-    var M = 8;
-    var pinned = D.$('.zone-any', zonesEl);
-    var box = pinned && pinned.contains(el) ? el.closest('.zone-list') : zonesEl;
-    if (!box) return;
-    var br = box.getBoundingClientRect(), r = el.getBoundingClientRect();
-    var left = br.left + (box === zonesEl ? M : 4), right = br.right - (box === zonesEl ? M : 4);
-    if (box === zonesEl && pinned) right = Math.min(right, pinned.getBoundingClientRect().left - M);
-    var delta = 0;
-    if (r.right > right) delta = r.right - right;
-    if (r.left - delta < left) delta = r.left - left; // never past the left edge
-    if (delta) box.scrollLeft += delta > 0 ? Math.ceil(delta) : Math.floor(delta);
+    if (!el || !root || !root.contains(el)) return;
+    if (topCell && topCell.el.contains(el)) {
+      if (topCell.list.contains(el)) revealInTop(el);
+      return;
+    }
+    revealIn(el, 'both');
   }
   CH.revealChip = revealChip;
+  /** Scrolls the table vertically so `el` (a pass card, a row) is in view under the column heads. */
+  CH.revealRow = function (el) { revealIn(el, 'y'); };
   function revealSelected() {
-    var sel = S.selectedId ? D.$('.chip[data-id="' + S.selectedId + '"]', zonesEl) : null;
+    var sel = chipEl(S.selectedId);
     if (sel) revealChip(sel);
+  }
+  function revealActive() {
+    var p = S.pass(), lane = p ? lanes[p.id] : null;
+    if (lane) revealIn(lane.bg, 'y');
   }
 
   /**
-   * Rebuilds the zones for the active pass. scroll: 'reset' (a loaded look) or 'keep' (undo /
-   * redo); by default the strip starts at its first zone when the pass it shows changed
-   * (another pass made active, a look stacked) and keeps its place otherwise. After a reset or
-   * keep, the selected chip is revealed.
+   * Builds the rows (one per pass, top first) and Top. Rows are kept per pass: a row's chips are
+   * rebuilt only when its tools changed. scroll: 'reset' (a loaded look: the table starts at its
+   * top left), 'keep' (undo / redo: it stays); by default the active pass's row is scrolled into
+   * view when the active pass changed. After a reset or keep, the selected chip is revealed.
    */
   function renderAll(scroll) {
-    var pass = S.pass();
-    // The five home stages show the active pass; Top shows the look's Top group.
-    var inPass = LS.look.passTools(pass), top = LS.look.topTools(S.look);
-    var hadFocus = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('chip')
-      ? document.activeElement.getAttribute('data-id') : null;
-    LS.STAGES.forEach(function (st) {
-      var z = zones[st.id];
-      if (!z) return;
-      var items = (st.id === 'top' ? top : inPass).filter(function (t) { return t.stage === st.id; });
-      D.$$('.chip', z.list).forEach(D.remove);
-      items.forEach(function (t) { z.list.insertBefore(chip(t), z.hint); });
-      z.el.classList.toggle('is-empty', !items.length);
-      z.count.textContent = items.length ? String(items.length) : '';
-      z.el.style.flexGrow = String(Math.max(1, items.length));
+    if (!tableEl || !S.look) return;
+    var rows = passRows(), active = S.pass(), activeId = active ? active.id : null;
+    var a = document.activeElement;
+    var hadEl = a && root.contains(a) ? a : null;
+    var hadChip = hadEl && hadEl.classList && hadEl.classList.contains('chip') ? hadEl.getAttribute('data-id') : null;
+    tableEl.style.setProperty('--rows', String(Math.max(1, rows.length)));
+    var keep = Object.create(null);
+    rows.forEach(function (p) { keep[p.id] = true; });
+    Object.keys(lanes).forEach(function (id) { if (!keep[id]) dropLane(id); });
+    var order = rows.map(function (p) { return p.id; }).join(',');
+    var reorder = order !== laneOrder;
+    rows.forEach(function (p, r) {
+      var lane = lanes[p.id] || makeLane(p);
+      if (lane.row !== r) {
+        lane.row = r;
+        laneEls(lane).forEach(function (el) { el.style.gridRow = String(r + 2); });
+      }
+      // The rows stay in the DOM in their visual order (screen readers, Tab).
+      if (reorder) laneEls(lane).forEach(function (el) { tableEl.appendChild(el); });
+      var tools = LS.look.passTools(p), sig = toolSig(tools);
+      if (sig !== lane.sig) {
+        lane.sig = sig;
+        HOME.forEach(function (st) { fillCell(lane.cells[st.id], tools.filter(function (t) { return t.stage === st.id; })); });
+      } else HOME.forEach(function (st) { refreshSummaries(lane.cells[st.id]); });
+      syncLane(lane, p, activeId);
     });
+    laneOrder = order;
+    // A stage no pass uses: on narrow windows its head is only its icon (the name in the tooltip).
+    HOME.forEach(function (st) {
+      var used = rows.some(function (p) { return !lanes[p.id].cells[st.id].el.classList.contains('is-empty'); });
+      if (colHeads[st.id]) colHeads[st.id].classList.toggle('is-empty', !used);
+    });
+    var top = LS.look.topTools(S.look), tsig = toolSig(top);
+    if (tsig !== topSig) { topSig = tsig; fillCell(topCell, top); syncTopGrid(); } else refreshSummaries(topCell);
     root.classList.toggle('is-empty-look', !LS.look.allTools(S.look).length);
-    var prevPassId = renderedPassId;
-    renderedPassId = pass ? pass.id : null;
-    syncPassState();
-    var reset = scroll === 'reset' || (scroll !== 'keep' && renderedPassId !== prevPassId);
-    if (reset) zonesEl.scrollLeft = 0;
-    if (hadFocus) focusChip(hadFocus);
-    if (reset || scroll === 'keep') revealSelected();
+    var prev = renderedPassId;
+    renderedPassId = activeId;
+    syncTabs(null);
+    syncHeight();
+    if (hadEl && document.activeElement !== hadEl) {
+      if (hadChip) focusChip(hadChip);
+      else if (root.contains(hadEl)) hadEl.focus();
+    }
+    if (scroll === 'reset') { scrollEl.scrollLeft = 0; scrollEl.scrollTop = 0; }
+    if (scroll === 'reset' || (scroll !== 'keep' && renderedPassId !== prev)) revealActive();
+    if (scroll === 'reset' || scroll === 'keep') revealSelected();
   }
   CH.render = renderAll;
 
-  /** The zones belong to the active pass: dimmed while that pass is hidden (its eye is off). */
-  function syncPassState() {
-    var pass = S.pass();
-    root.classList.toggle('is-pass-hidden', !!pass && pass.enabled === false);
-  }
-
   function updateSelection() {
-    chipEls().forEach(function (el) {
+    if (!root) return;
+    D.$$('.chip', root).forEach(function (el) {
       var on = el.getAttribute('data-id') === S.selectedId;
       el.classList.toggle('is-selected', on);
       el.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -9693,9 +10376,9 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   function flushSummaries() {
     summaryRaf = null;
     Object.keys(summaryQueue).forEach(function (id) {
-      var el = D.$('.chip[data-id="' + id + '"] .chip-sum', zonesEl);
+      var el = D.$('.chip[data-id="' + id + '"] .chip-sum', root);
       var tool = S.getTool(id);
-      if (el && tool) el.textContent = summaryOf(tool) || ' ';
+      if (el && tool) el.textContent = summaryOf(tool) || ' ';
     });
     summaryQueue = Object.create(null);
   }
@@ -9709,21 +10392,149 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
       }
       return;
     }
-    // Pass settings (name, opacity, blend…) don't change the chips; a hidden pass dims them.
-    if (e.kind === 'pass') { syncPassState(); return; }
+    // Pass settings (name, opacity, blend…) don't change the chips; a hidden pass dims its row.
+    if (e.kind === 'pass') { syncLanes(); return; }
     if (e.kind === 'strength' || e.kind === 'replace') syncStrength(e);
     if (e.kind === 'meta' || e.kind === 'strength') return;
-    // A loaded look starts at the first zone; undo / redo keep the place.
+    // A loaded look starts at the top left; undo / redo keep the place.
     renderAll(e.kind === 'replace' ? (e.source === 'history' ? 'keep' : 'reset') : undefined);
   }
 
-  // The active pass changed: show its tools (unless the 'look' event before already did).
+  // The active pass changed: its row lights up, takes the Tab order and is scrolled into view.
   function onPass() {
-    var pass = S.pass();
-    if ((pass ? pass.id : null) !== renderedPassId) renderAll();
-    else syncPassState();
+    var p = S.pass(), id = p ? p.id : null;
+    syncLanes();
+    syncTabs(null);
+    if (id !== renderedPassId) { renderedPassId = id; revealActive(); }
   }
 
+  // ---------------------------------------------------------------------------
+  // Height: automatic, or the user's own (the handle on the footer's top edge)
+  // ---------------------------------------------------------------------------
+  function viewH() { var v = window.innerHeight; return v > 0 ? v : 900; }
+  function toolbarH(vh) { return vh <= 760 ? 46 : 52; } // --toolbar-h (46 px on windows 760 px tall or less)
+  var BASE = SIZE.border + SIZE.top + SIZE.head + SIZE.bottom + SIZE.bar, PITCH = SIZE.gap + SIZE.row;
+
+  /** The footer height (px) that shows `rows` pass rows in full. */
+  CH.heightFor = function (rows) { return BASE + Math.max(1, rows | 0) * PITCH; };
+  /**
+   * The automatic footer height for `n` passes in a window `vh` px tall: every row, up to
+   * AUTO_SHARE of the window below the toolbar in whole rows (at least one); more rows scroll.
+   */
+  CH.autoHeight = function (n, vh) {
+    vh = vh > 0 ? vh : 900;
+    var fit = Math.max(1, Math.floor(((vh - toolbarH(vh)) * AUTO_SHARE - BASE) / PITCH));
+    return CH.heightFor(Math.min(Math.max(1, n | 0), fit));
+  };
+  /** The heights the user's own is kept between: one row … the window minus the toolbar and MIN_VIEWER. */
+  CH.heightRange = function (vh) {
+    vh = vh > 0 ? vh : 900;
+    var min = CH.heightFor(1);
+    return { min: min, max: Math.max(min, vh - toolbarH(vh) - MIN_VIEWER) };
+  };
+
+  /**
+   * Top's grid: as many 44 px rows as its well holds at the footer's height (its well is the
+   * footer minus the border, Top's 6 px top padding, its head, a gap and 8 px under it, minus the
+   * well's own border and padding), and the columns its chips need. Set explicitly (--top-rows,
+   * --top-cols): engines size a grid that fills by column before they know its height, and would
+   * keep room for a column per chip.
+   */
+  function syncTopGrid() {
+    if (!topCell) return;
+    var well = appliedH - (SIZE.border + SIZE.top + SIZE.head + SIZE.gap + SIZE.bottom + SIZE.bar) - 8;
+    var rows = Math.max(1, Math.floor((well + SIZE.gap) / (44 + SIZE.gap)));
+    var n = D.$$('.chip', topCell.list).length;
+    topCell.el.style.setProperty('--top-rows', String(rows));
+    topCell.el.style.setProperty('--top-cols', String(Math.max(1, Math.ceil(n / rows))));
+  }
+
+  function syncHeight() {
+    if (!root) return;
+    var vh = viewH(), n = S.look ? LS.look.passesOf(S.look).length : 1, px;
+    var rg = CH.heightRange(vh);
+    if (userH !== null) px = D.clamp(Math.round(userH), rg.min, rg.max);
+    else px = CH.autoHeight(n, vh);
+    if (px !== appliedH) {
+      appliedH = px;
+      var de = document.documentElement;
+      if (de && de.style && de.style.setProperty) de.style.setProperty('--chain-h', px + 'px');
+      syncTopGrid();
+      revealActive(); // a shorter footer (window, handle) keeps the active row in view
+    }
+    if (handle) {
+      var rows = Math.max(1, Math.floor((px - BASE) / PITCH));
+      handle.setAttribute('aria-valuemin', String(rg.min));
+      handle.setAttribute('aria-valuemax', String(rg.max));
+      handle.setAttribute('aria-valuenow', String(px));
+      handle.setAttribute('aria-valuetext', (userH === null ? 'Automatic: ' : '') + rows + (rows === 1 ? ' row' : ' rows') + ' of passes');
+    }
+  }
+
+  /** Sets the user's own height (px; null: automatic). `save`: the user did it (90-app keeps it). */
+  function setUserHeight(px, save) {
+    var v = px === null || px === undefined || !isFinite(Number(px)) ? null : Math.round(Number(px));
+    var changed = v !== userH;
+    userH = v;
+    if (root) {
+      root.classList.toggle('has-user-height', v !== null);
+      syncHeight();
+    }
+    if (save && changed) S.emit('chainHeight', { height: userH });
+  }
+  /** Gives back a height the user set before (90-app, from the settings): px, or null for automatic. */
+  CH.setHeight = function (px) {
+    if (!root) { pendingH = px; return; }
+    setUserHeight(px, false);
+  };
+  /** { height: the footer's height now (px), user: the user's own height or null (automatic) }. */
+  CH.height = function () { return { height: appliedH, user: userH }; };
+
+  function bindResize() {
+    var drag = null;
+    handle.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      drag = { y: e.clientY, h: appliedH, before: userH, moved: false };
+      try { handle.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      root.classList.add('is-resizing');
+    });
+    handle.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dy = drag.y - e.clientY;
+      if (!drag.moved && Math.abs(dy) < 2) return;
+      drag.moved = true;
+      var rg = CH.heightRange(viewH());
+      setUserHeight(D.clamp(drag.h + dy, rg.min, rg.max), false);
+    });
+    function end() {
+      if (!drag) return;
+      var d = drag;
+      drag = null;
+      root.classList.remove('is-resizing');
+      if (d.moved && userH !== d.before) S.emit('chainHeight', { height: userH });
+    }
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+    handle.addEventListener('lostpointercapture', end);
+    handle.addEventListener('dblclick', function (e) { e.preventDefault(); setUserHeight(null, true); });
+    handle.addEventListener('keydown', function (e) {
+      var k = e.key, rg = CH.heightRange(viewH()), next;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (k === 'ArrowUp' || k === 'ArrowRight') next = appliedH + PITCH;
+      else if (k === 'ArrowDown' || k === 'ArrowLeft') next = appliedH - PITCH;
+      else if (k === 'Home') next = rg.min;
+      else if (k === 'End') next = rg.max;
+      else if (k === 'Enter') { e.preventDefault(); setUserHeight(null, true); return; }
+      else return;
+      e.preventDefault();
+      setUserHeight(D.clamp(next, rg.min, rg.max), true);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Strength (in the pass column's head; a column of its own without the pass panel)
+  // ---------------------------------------------------------------------------
   function syncStrength(e) {
     if (!strengthWidget || (e && e.source === 'chain')) return;
     try { strengthWidget.setValue(S.look.strength); } catch (err) { /* ignore */ }
@@ -9755,84 +10566,94 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     D.empty(strengthWrap).appendChild(strengthWidget.el);
   }
 
+  // ---------------------------------------------------------------------------
+  // Init
+  // ---------------------------------------------------------------------------
   CH.init = function (container) {
     root = container;
     root.classList.add('chain');
-    zonesEl = h('div', { class: 'chain-zones', role: 'list', 'aria-label': 'Look chain' });
-    // The pass panel (72-passes.js) leads the footer; the Strength slider sits in its head.
-    var passesEl = h('div', { class: 'chain-passes' });
-    var slot = null;
-    root.appendChild(passesEl);
-    if (UI.passes && typeof UI.passes.init === 'function') {
-      try { slot = UI.passes.init(passesEl) || null; } catch (e) { slot = null; if (window.console) console.error('[ChimeraFX] the pass panel failed to start:', e); }
-    }
-    if (!slot) D.remove(passesEl);
-    LS.STAGES.forEach(function (st, i) {
-      var add = h('button', { type: 'button', class: 'zone-add', title: 'Add a tool to ' + st.label, 'aria-label': 'Add a tool to ' + st.label }, D.icon('plus', 13));
-      var count = h('span', { class: 'zone-count' });
-      // On narrow windows an empty home zone shows only the "+" (its name moves to the title).
-      var hint = h('div', { class: 'zone-hint', title: st.label + (st.any ? ' — drop any tool here' : ' — drop a tool here') },
-        h('span', null, h('span', { class: 'zone-hint-plus' }, '+'), h('span', { class: 'zone-hint-text' }, st.any ? ' drop any tool' : ' drop a tool')));
-      var list = h('div', { class: 'zone-list' }, hint);
-      var indicator = h('div', { class: 'drop-indicator' });
-      // Top runs after the strength blend: a tag in its head says it stays at 100% (the
-      // explanation is also there for screen readers, not only in the tooltip).
-      var tag = st.any ? h('span', { class: 'zone-tag', title: 'Applied after Strength, at full strength' },
-        '100%', h('span', { class: 'chain-vh' }, ', applied at full strength, after Strength')) : null;
-      var el = h('div', { class: 'zone is-empty' + (st.any ? ' zone-any' : ''), 'data-stage': st.id, role: 'listitem', title: st.description || '' },
-        h('div', { class: 'zone-head' },
-          h('span', { class: 'zone-icon' }, D.icon(st.id, 14)),
-          h('span', { class: 'zone-label' }, st.label),
-          tag, count, add),
-        list, indicator);
-      add.addEventListener('click', function (e) { e.stopPropagation(); openAddMenu(st.id, add); });
-      hint.addEventListener('click', function () { openAddMenu(st.id, add); });
-      // Top (an 'any' stage) is not the next step of the light path: a divider, not a chevron.
-      if (i > 0) zonesEl.appendChild(st.any ? h('div', { class: 'zone-sep', 'aria-hidden': 'true' })
-        : h('div', { class: 'zone-arrow', 'aria-hidden': 'true' }, D.icon('chevronRight', 12)));
-      zonesEl.appendChild(el);
-      zones[st.id] = { el: el, list: list, hint: hint, count: count, indicator: indicator };
-      bindZoneDnD(st.id);
+    handle = h('div', {
+      class: 'chain-resize', role: 'separator', tabindex: '0', 'aria-orientation': 'horizontal', 'aria-label': 'Height of the passes',
+      title: 'Drag to resize the passes · double-click: automatic height'
     });
-    root.appendChild(zonesEl);
-    // A chip or a zone's "+" that takes the keyboard focus (Tab, arrows) is never left under Top.
-    // Not on a pointer's focus: scrolling at pointerdown moves the chip from under the pointer and
-    // the click misses it; the click selects the chip, and selecting reveals it (updateSelection).
+    scrollEl = h('div', { class: 'chain-scroll' });
+    tableEl = h('div', { class: 'chain-table' });
+    // The pass panel (72-passes.js) is the table's first column: its head holds Strength, its
+    // cards line up with the rows. It takes the drops between rows on the whole table.
+    passesEl = h('div', { class: 'chain-passes' });
+    tableEl.appendChild(passesEl);
+    headBand = h('div', { class: 'chain-headband', 'aria-hidden': 'true' });
+    tableEl.appendChild(headBand);
+    HOME.forEach(function (st, i) {
+      if (i > 0) tableEl.appendChild(h('div', { class: 'zone-arrow', 'aria-hidden': 'true', style: { gridColumn: String(colOf(i) - 1) } }, D.icon('chevronRight', 12)));
+      colHeads[st.id] = tableEl.appendChild(h('div', { class: 'col-head', 'data-stage': st.id, title: st.label + (st.description ? ' — ' + st.description : ''), style: { gridColumn: String(colOf(i)) } },
+        h('span', { class: 'zone-icon' }, D.icon(st.id, 14)),
+        h('span', { class: 'zone-label' }, st.label)));
+    });
+    scrollEl.appendChild(tableEl);
+    root.appendChild(handle);
+    root.appendChild(scrollEl);
+    // Top is not the next step of the light path: a hairline, then its column beside every row.
+    root.appendChild(h('div', { class: 'zone-sep', 'aria-hidden': 'true' }));
+    topCell = makeCell(TOP, null);
+    root.appendChild(topCell.el);
+    var slot = null;
+    if (UI.passes && typeof UI.passes.init === 'function') {
+      try {
+        slot = UI.passes.init(passesEl, { area: tableEl, scroller: scrollEl, reveal: CH.revealRow }) || null;
+      } catch (e) { slot = null; if (window.console) console.error('[ChimeraFX] the pass panel failed to start:', e); }
+    }
+    if (!slot) { D.remove(passesEl); passesEl = null; }
+    // A chip, "+" or hint that takes the keyboard focus (Tab, arrows) is scrolled into view, and
+    // its row takes the Tab order. Not on a pointer's focus: scrolling at pointerdown moves the
+    // chip from under the pointer and the click misses it; the click selects the chip, and
+    // selecting reveals it (updateSelection).
     var pointerFocus = false;
-    zonesEl.addEventListener('pointerdown', function () {
+    root.addEventListener('pointerdown', function () {
       pointerFocus = true;
       setTimeout(function () { pointerFocus = false; }, 0);
     }, true);
-    zonesEl.addEventListener('focusin', function (e) {
-      if (pointerFocus) return;
-      var c = e.target && e.target.closest ? e.target.closest('.chip, .zone-add') : null;
-      if (c) revealChip(c);
+    root.addEventListener('focusin', function (e) {
+      var t = e.target;
+      var c = t && t.closest ? t.closest('.chip, .zone-add, .zone-hint') : null;
+      if (!c) return;
+      var lane = laneOf(c);
+      if (lane) { lastLane = lane; if (lane !== currentLane) syncTabs(lane); }
+      if (!pointerFocus) revealChip(c);
     });
+    // Shades under the sticky heads while the table is scrolled.
+    var shade = D.rafThrottle(function () {
+      root.classList.toggle('is-scrolled-x', scrollEl.scrollLeft > 0);
+      root.classList.toggle('is-scrolled-y', scrollEl.scrollTop > 0);
+    });
+    scrollEl.addEventListener('scroll', shade);
     // Without the pass panel, Strength keeps a column of its own at the right.
     strengthCompact = !!slot;
     strengthWrap = slot || root.appendChild(h('div', { class: 'chain-strength' }));
     buildStrength();
-    bindStripDrop();
-    renderAll();
+    bindTopLookDrop();
+    bindResize();
+    if (pendingH !== undefined) { userH = pendingH === null || !isFinite(Number(pendingH)) ? null : Math.round(Number(pendingH)); pendingH = undefined; }
+    renderAll('reset');
     S.on('look', onLook);
     S.on('pass', onPass);
     S.on('select', updateSelection);
     S.on('drag', onDragState);
-    // Flag the chip whose tool made the preview render fail (also after switching to its
-    // pass); clear it on the next good frame.
+    // Flag the chip whose tool made the preview render fail; clear it on the next good frame.
     S.on('renderError', function (e) {
       errorToolId = e && e.toolId ? e.toolId : null;
-      D.$$('.chip.is-error', zonesEl).forEach(function (c) { c.classList.remove('is-error'); });
-      var bad = errorToolId ? D.$('.chip[data-id="' + errorToolId + '"]', zonesEl) : null;
+      D.$$('.chip.is-error', root).forEach(function (c) { c.classList.remove('is-error'); });
+      var bad = chipEl(errorToolId);
       if (bad) bad.classList.add('is-error');
     });
     S.on('frame', function () {
       errorToolId = null;
-      D.$$('.chip.is-error', zonesEl).forEach(function (c) { c.classList.remove('is-error'); });
+      D.$$('.chip.is-error', root).forEach(function (c) { c.classList.remove('is-error'); });
     });
     // A drag that ends outside any drop zone (or is cancelled) never fires 'drop'.
     document.addEventListener('dragend', function () { if (S.drag) S.setDrag(null); }, true);
     document.addEventListener('drop', function () { if (S.drag) setTimeout(function () { S.setDrag(null); }, 0); }, true);
+    window.addEventListener('resize', D.debounce(syncHeight, 60));
   };
 })(window.ChimeraFXUI, window.ChimeraFX);
 
@@ -9841,24 +10662,27 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 /*
  * ChimeraFX Studio — the pass panel (UI.passes).
  *
- * The left column of the chain footer: the look's passes as rows, TOP PASS FIRST (the order
- * of Photoshop's Layers panel; look.passes runs bottom -> top), and the global Strength in
- * its head. The highlighted row is the active pass: the five home zones of the chain show
- * its tools. Each row: eye (show / hide) · grip and name (drag to reorder; double-click or
- * F2 renames) · Opacity slider · blend mode · source (the original image or the passes
- * below; not on the bottom pass, where both mean the original) · "…" menu (Duplicate,
- * Rename…, Move up, Move down, Delete). A row is marked when its pass holds the tool that
- * made the preview fail. Clicking a row makes its pass active.
+ * The first column of the chain footer's table (70-chain.js): the look's passes as cards, TOP
+ * PASS FIRST (the order of Photoshop's Layers panel; look.passes runs bottom -> top), each
+ * beside its row of tools, and the global Strength in its head. The raised card is the active
+ * pass (new tools go there; its row is tinted). A card is two lines, as tall as a row of
+ * chips: eye (show / hide) · grip and name (drag to reorder, Option/Alt-drag to duplicate the
+ * pass where it lands; double-click or F2 renames) ·
+ * source (the original image or the passes below; not on the bottom pass, where both mean the
+ * original) · "…" menu (Duplicate, Rename…, Move up, Move down, Delete); under them the
+ * Opacity slider and the blend mode. A card is marked when its pass holds the tool that made
+ * the preview fail. Clicking a card makes its pass active.
  *
- * A look of one pass at 100% Normal stays simple: one compact row plus a dashed "+ stack a
- * pass" (a saved look dropped there goes on top). The mode is decided when the passes change
- * or the look is replaced, not while a pass's opacity is dragged (PS.simpleMode).
+ * A look of one pass at 100% Normal stays simple: one card whose second line is a dashed
+ * "+ stack a pass" (a saved look dropped there goes on top). The mode is decided when the
+ * passes change or the look is replaced, not while a pass's opacity is dragged (PS.simpleMode).
  * "+" adds an empty pass (above the active pass) or stacks a saved look from My Looks on top
  * (UI.presets.list / UI.presets.getLook, feature-detected). A saved look dragged from My Looks
- * (UI.state.drag.kind 'look') drops between the rows; the chain strip takes it too (on top of
- * the stack, see 70-chain.js). Every way of stacking a saved look goes through PS.stackLook:
- * all or nothing, one undo step, one toast. On tall windows the footer grows to show up to four
- * rows (classes pass-rows-3 / pass-rows-4 on .app); more scroll.
+ * (UI.state.drag.kind 'look') drops between the passes, over the cards or anywhere on their
+ * rows of tools (the chain hands its table over as the drop area, PS.init's opts.area; the
+ * insertion line spans it); Top takes it too (on top of the stack, see 70-chain.js). Every way
+ * of stacking a saved look goes through PS.stackLook: all or nothing, one undo step, one toast.
+ * The footer's height and scrolling are the chain's (the cards scroll with the rows).
  *
  * Keyboard on a focused row: Enter/Space make it active · Up/Down focus the row above /
  * below · Alt+Up/Down move the pass · F2 rename · E show / hide · Delete remove · Shift+F10
@@ -9880,8 +10704,6 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   var PS = UI.passes = {};
   var LOOK_MIME = 'application/x-chimerafx-look';
   var PASS_MIME = 'application/x-chimerafx-pass';
-  /** Rows the footer grows to show on tall windows (the list scrolls beyond). */
-  var MAX_VISIBLE_ROWS = 4;
 
   function isMac() { return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || ''); }
   function altKey() { return isMac() ? '⌥' : 'Alt+'; }
@@ -10161,7 +10983,8 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   // ---------------------------------------------------------------------------
   // DOM
   // ---------------------------------------------------------------------------
-  var root = null, countEl, addBtn, listEl, dropEl, hintEl, hintItem, strengthSlot, bakeEl, bakeDesc;
+  var root = null, countEl, addBtn, listEl, dropEl, hintEl, strengthSlot, bakeEl, bakeDesc;
+  var area = null, scroller = null, revealFn = null; // PS.init opts: the drop area, the scrolling box, its reveal
   var BAKE_TEXT = 'Apply bakes the strength into the pixels, because tools in Top sit above it: the new layer stays at 100% opacity.';
   var BAKE_DESC_ID = 'cfx-pass-bake-desc';
   var rows = Object.create(null);   // pass id -> { el, grab, nameEl, errEl, subEl, eye, src, more, slider, blend, editing }
@@ -10182,8 +11005,11 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     if (r && r.el && r.el.focus) { try { r.el.focus({ preventScroll: true }); } catch (e) { r.el.focus(); } scrollIntoView(r.el); }
   }
 
+  /** Scrolls card `el` into view: through the chain's table (opts.reveal), else in the panel's own list. */
   function scrollIntoView(el) {
-    if (!listEl || !el) return;
+    if (!el) return;
+    if (revealFn) { revealFn(el); return; }
+    if (!listEl) return;
     var top = el.offsetTop, bottom = top + el.offsetHeight;
     if (top < listEl.scrollTop) listEl.scrollTop = Math.max(0, top - 2);
     else if (bottom > listEl.scrollTop + listEl.clientHeight) listEl.scrollTop = bottom - listEl.clientHeight + 2;
@@ -10235,11 +11061,15 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
       multi ? h('span', { class: 'pass-grip', 'aria-hidden': 'true' }, D.icon('drag', 12)) : null, nameEl, errEl, subEl);
     var more = h('button', { type: 'button', class: 'icon-btn icon-btn-sm pass-more', title: 'More…', 'aria-haspopup': 'menu', 'aria-label': 'More actions for ' + m.name }, D.icon('more', 14));
     // Focusable from the start (syncTabs makes one row the Tab stop), so render can put the
-    // keyboard back on a row right after rebuilding them.
+    // keyboard back on a row right after rebuilding them. Two lines, as tall as a row of chips:
+    // eye · name · source · "…", then Opacity and blend mode (simple: "+ stack a pass").
     var el = h('div', { class: ['pass-row', simple && 'is-simple'], role: 'listitem', tabindex: '-1', 'data-id': id }, eye, grab);
     var r = { id: id, el: el, grab: grab, nameEl: nameEl, errEl: errEl, subEl: subEl, eye: eye, more: more, src: null, slider: null, blend: null, editing: false };
 
-    if (!simple) {
+    if (simple) {
+      el.appendChild(more);
+      el.appendChild(hintEl);
+    } else {
       var W = UI.widgets;
       var opWrap = h('div', { class: 'pass-opacity', title: 'Opacity' });
       if (W && W.slider) {
@@ -10264,11 +11094,10 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
         var p = S.getPass(id);
         if (p) S.setPass(id, { source: LS.look.passSource(p) === 'previous' ? 'original' : 'previous' }, { final: true, source: 'passes' });
       });
-      el.appendChild(opWrap);
-      el.appendChild(blendWrap);
       el.appendChild(r.src);
+      el.appendChild(more);
+      el.appendChild(h('div', { class: 'pass-ctl' }, opWrap, blendWrap));
     }
-    el.appendChild(more);
 
     eye.addEventListener('click', function (e) { e.stopPropagation(); S.togglePass(id); });
     more.addEventListener('click', function (e) { e.stopPropagation(); openPassMenu(id); });
@@ -10382,8 +11211,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
       destroyRows();
       D.empty(listEl);
       model.forEach(function (m) { listEl.appendChild(buildRow(m, simple, n > 1).el); });
-      if (simple) listEl.appendChild(hintItem);
-      listEl.appendChild(dropEl);
+      if (dropEl.parentNode !== (area || listEl)) (area || listEl).appendChild(dropEl);
       built = { ids: ids, simple: simple };
       root.classList.toggle('is-simple', simple);
       root.classList.toggle('is-stack', !simple);
@@ -10396,19 +11224,9 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     addBtn.disabled = n >= LS.look.MAX_PASSES;
     addBtn.title = addBtn.disabled ? 'A look holds at most ' + LS.look.MAX_PASSES + ' passes' : 'Add a pass: an empty one or a saved look';
     syncTabs(null);
-    syncHeight(simple ? 1 : n);
     syncBake();
   }
   PS.render = render;
-
-  /** On tall windows the footer grows with the pass count (up to MAX_VISIBLE_ROWS rows), see the Passes CSS. */
-  function syncHeight(n) {
-    var app = root && root.closest ? root.closest('.app') : null;
-    if (!app) return;
-    var visible = Math.min(n, MAX_VISIBLE_ROWS);
-    app.classList.toggle('pass-rows-3', visible === 3);
-    app.classList.toggle('pass-rows-4', visible >= 4);
-  }
 
   /**
    * Shows the "Baked" tag when PS.strengthBaked(). Its sentence also reaches keyboard and
@@ -10530,7 +11348,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     var r = rows[id];
     if (!r || r.editing) { e.preventDefault(); return; }
     try {
-      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.effectAllowed = 'copyMove'; // Option/Alt at the drop duplicates the pass
       e.dataTransfer.setData('text/plain', 'chimerafx-pass:' + id);
       e.dataTransfer.setData(PASS_MIME, id);
       if (e.dataTransfer.setDragImage) e.dataTransfer.setDragImage(r.el, 24, 13);
@@ -10545,7 +11363,25 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     dragId = null;
     D.$$('.pass-row.is-dragging', listEl).forEach(function (el) { el.classList.remove('is-dragging'); });
     hideSlot();
+    setCopyDrag(false);
     if (S.drag && S.drag.kind === 'pass') S.setDrag(null);
+  }
+
+  /** While an Option/Alt-drag duplicates a pass, its card stays undimmed: the original stays (as a chip's does). */
+  function setCopyDrag(on) { if (root) root.classList.toggle('is-copy-drag', !!on); }
+
+  /**
+   * The drop effect of a pass dragged over the panel: 'copy' with Option (Alt) held, else 'move'.
+   * Option on a full look copies nothing (the drop says why), so no copy cursor, but the effect
+   * must stay one the drag allows: while Option is down macOS lets a drag only copy (the
+   * dragover's effectAllowed says 'copy'), and a drop effect outside it makes the browser refuse
+   * the drop, toast and all.
+   */
+  function passDropEffect(e, alt, copy) {
+    if (copy) return 'copy';
+    var a = '';
+    try { a = String((e.dataTransfer && e.dataTransfer.effectAllowed) || ''); } catch (err) { a = ''; }
+    return !alt || !a || /move|all|uninitialized/i.test(a) ? 'move' : 'copy';
   }
 
   /** What is being dragged over the panel: 'pass' (reorder), 'look' (stack a saved look) or null. */
@@ -10556,15 +11392,14 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   }
 
   /**
-   * The drop slot under clientY (0 = above the top row … n = below the bottom row); the head and
-   * the hint mean the top. The simple panel always stacks on top, as its hint says (below its one
-   * pass, at 100% Normal, a saved look would be hidden).
+   * The drop slot under clientY (0 = above the top row … n = below the bottom row), over the
+   * cards or their rows of tools alike; the heads above them mean the top. The simple panel
+   * always stacks on top, as its hint says (below its one pass, at 100% Normal, a saved look
+   * would be hidden).
    */
   function slotAt(e) {
     if (built && built.simple) return 0;
     var list = D.$$('.pass-row', listEl);
-    var overList = listEl.contains(e.target) && !(hintEl && hintEl.contains(e.target));
-    if (!overList) return 0;
     for (var i = 0; i < list.length; i++) {
       var r = list[i].getBoundingClientRect();
       if (e.clientY < r.top + r.height / 2) return i;
@@ -10572,36 +11407,43 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     return list.length;
   }
 
-  /** Shows the insertion line at `slot` (null hides it). */
+  /**
+   * Shows the insertion line at `slot` (null hides it): in the gap above that card (below the
+   * last one for n), across the whole drop area (the chain's table: cards and rows).
+   */
   function showSlot(slot) {
     if (!dropEl) return;
     previewing = false;
     var list = D.$$('.pass-row', listEl);
     if (slot === null || slot === undefined || !list.length) { hideSlot(); return; }
-    var y;
-    if (slot < list.length) y = list[slot].offsetTop - 1;
-    else { var last = list[list.length - 1]; y = last.offsetTop + last.offsetHeight + 1; }
+    var host = dropEl.parentNode || listEl;
+    // The table scrolls inside the chain's scroller (its box moves with the cards); the panel's
+    // own list scrolls itself.
+    var top = host.getBoundingClientRect().top - (host === listEl ? listEl.scrollTop : 0), y;
+    if (slot < list.length) y = list[slot].getBoundingClientRect().top - top - 2;
+    else y = list[list.length - 1].getBoundingClientRect().bottom - top + 2;
     dropEl.style.transform = 'translateY(' + Math.round(y) + 'px)';
     dropEl.hidden = false;
   }
   function hideSlot() { previewing = false; if (dropEl) dropEl.hidden = true; }
-  var previewing = false;            // the line shows the strip's drop (on top of the stack)
-  var previewScroll = null;          // the list's scrollTop before that preview showed the top
+  var previewing = false;            // the line shows Top's drop (on top of the stack)
+  var previewScroll = null;          // the scroller's scrollTop before that preview showed the top
   /**
-   * Previews where a saved look dropped on the chain strip lands (on top of the stack): the line
-   * above the top row, the list scrolled to show it (a lower active pass may have scrolled the
-   * top away). false hides that preview and gives the list its scroll back.
+   * Previews where a saved look dropped on Top lands (on top of the stack): the line above the
+   * top row, scrolled to show it (a lower active pass may have scrolled the top away). false
+   * hides that preview and gives the scroll back.
    */
   PS.previewDrop = function (on) {
-    if (!listEl) return;
+    var box = scroller || listEl;
+    if (!box) return;
     if (on) {
-      if (!previewing) previewScroll = listEl.scrollTop;
-      listEl.scrollTop = 0;
+      if (!previewing) previewScroll = box.scrollTop;
+      box.scrollTop = 0;
       showSlot(0);
       previewing = true;
     } else if (previewing) { // the panel's own line (the drag moved onto it) stays, and so does its scroll
       hideSlot();
-      if (previewScroll !== null) listEl.scrollTop = previewScroll;
+      if (previewScroll !== null) box.scrollTop = previewScroll;
       previewScroll = null;
     }
   };
@@ -10610,9 +11452,13 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     var kind = dragKind(e);
     if (!kind) return;
     e.preventDefault();
-    try { e.dataTransfer.dropEffect = kind === 'pass' ? 'move' : PS.lookDropEffect(e); } catch (err) { /* ignore */ }
+    // Option (Alt on Windows) duplicates a dragged pass instead of moving it, as in Photoshop.
+    var alt = kind === 'pass' && !!e.altKey, copy = alt && !full();
+    if (kind === 'pass') setCopyDrag(copy);
+    try { e.dataTransfer.dropEffect = kind === 'pass' ? passDropEffect(e, alt, copy) : PS.lookDropEffect(e); } catch (err) { /* ignore */ }
+    if (alt && !copy) { hideSlot(); return; } // a full look: nothing lands, the drop says why
     var slot = slotAt(e);
-    if (kind === 'pass') {
+    if (kind === 'pass' && !copy) {
       var from = LS.look.passIndex(S.look, S.drag.id), n = passesOf().length;
       if (PS.moveIndex(from, slot, n) === from) { hideSlot(); return; }
     }
@@ -10626,6 +11472,14 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     e.stopPropagation();
     var slot = slotAt(e), n = passesOf().length;
     hideSlot();
+    if (kind === 'pass' && e.altKey) {
+      var src = S.drag.id;
+      S.setDrag(null);
+      var dup = S.duplicatePassTo(src, PS.insertIndex(slot, n));
+      if (dup) focusRow(dup.id);
+      else if (full()) D.toast('A look holds at most ' + LS.look.MAX_PASSES + ' passes.', { kind: 'info' });
+      return;
+    }
     if (kind === 'pass') {
       var id = S.drag.id, from = LS.look.passIndex(S.look, id);
       S.setDrag(null);
@@ -10640,7 +11494,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   function onDragState(d) {
     if (!root) return;
     root.classList.toggle('is-look-drag', !!d && d.kind === 'look');
-    if (!d) { hideSlot(); dragId = null; D.$$('.pass-row.is-dragging', listEl).forEach(function (el) { el.classList.remove('is-dragging'); }); }
+    if (!d) { hideSlot(); setCopyDrag(false); dragId = null; D.$$('.pass-row.is-dragging', listEl).forEach(function (el) { el.classList.remove('is-dragging'); }); }
   }
 
   // ---------------------------------------------------------------------------
@@ -10648,10 +11502,18 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   // ---------------------------------------------------------------------------
   /**
    * Builds the panel into `container` (70-chain.js creates it as the first column of the
-   * chain footer). Returns the element the global Strength goes into (PS.strengthSlot()).
+   * chain footer's table). opts (all optional): `area`, the element whose drags of saved looks
+   * and passes the panel takes, slot by height (the chain's table; default the panel itself),
+   * where the insertion line goes; `scroller`, the box that scrolls the cards (default the
+   * panel's own list); `reveal(el)`, scrolls a card into view (default: in that box). Returns
+   * the element the global Strength goes into (PS.strengthSlot()).
    */
-  PS.init = function (container) {
+  PS.init = function (container, opts) {
+    opts = opts || {};
     root = container;
+    area = opts.area || null;
+    scroller = opts.scroller || null;
+    revealFn = typeof opts.reveal === 'function' ? opts.reveal : null;
     root.classList.add('chain-passes');
     root.setAttribute('role', 'group');
     root.setAttribute('aria-label', 'Passes');
@@ -10665,23 +11527,24 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     bakeDesc = h('span', { class: 'chain-vh', id: BAKE_DESC_ID, hidden: true }, 'Baked: ' + BAKE_TEXT);
     listEl = h('div', { class: 'pass-list', role: 'list', 'aria-label': 'Passes, top first' });
     dropEl = h('div', { class: 'pass-drop', hidden: true, 'aria-hidden': 'true' });
-    // The list holds list items only: the hint button sits in one of its own (the insertion line,
-    // dropEl, is aria-hidden).
+    // The list holds list items only (the cards); the simple card carries the hint button on its
+    // second line, and the insertion line, dropEl, sits in the drop area, aria-hidden.
     hintEl = h('button', { type: 'button', class: 'pass-hint', title: 'Stack another pass of effects on this one, at its own opacity' },
       h('span', { class: 'pass-hint-idle' }, '+ stack a pass'), h('span', { class: 'pass-hint-drop' }, 'Drop to stack it on top'));
-    hintItem = h('div', { class: 'pass-hint-item', role: 'listitem' }, hintEl);
     root.appendChild(h('div', { class: 'pass-head' },
       h('span', { class: 'pass-title' }, 'Passes'), countEl, addBtn, strengthSlot, bakeEl, bakeDesc));
     root.appendChild(listEl);
+    (area || listEl).appendChild(dropEl);
 
     addBtn.addEventListener('click', function () { D.menu(addBtn, PS.addMenuItems()); });
     hintEl.addEventListener('click', function () { D.menu(hintEl, PS.addMenuItems()); });
-    root.addEventListener('dragenter', onPanelDragOver);
-    root.addEventListener('dragover', onPanelDragOver);
-    // Leaving the panel hides its line, but not the strip's preview (the drag moved onto the
-    // strip, whose dragenter comes first).
-    root.addEventListener('dragleave', function (e) { if ((!e.relatedTarget || !root.contains(e.relatedTarget)) && !previewing) hideSlot(); });
-    root.addEventListener('drop', onPanelDrop);
+    var target = area || root;
+    target.addEventListener('dragenter', onPanelDragOver);
+    target.addEventListener('dragover', onPanelDragOver);
+    // Leaving the area hides its line, but not Top's preview (the drag moved onto Top, whose
+    // dragenter comes first).
+    target.addEventListener('dragleave', function (e) { if ((!e.relatedTarget || !target.contains(e.relatedTarget)) && !previewing) hideSlot(); });
+    target.addEventListener('drop', onPanelDrop);
 
     render();
     S.on('look', function (e) {
@@ -12621,12 +13484,12 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
 .gx-scope-zoom { position: absolute; right: 5px; bottom: 5px; display: none; min-width: 26px; height: 17px; padding: 0 5px; border: 1px solid var(--gx-border, #30353a); border-radius: 5px; outline: none; background: rgba(21, 24, 26, 0.85); color: var(--gx-muted, #8f969d); font: inherit; font-size: 10px; font-weight: 600; line-height: 15px; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 0.12s, border-color 0.12s; }
 .gx-scope[data-mode="vectorscope"] > .gx-scope-zoom { display: block; }
 .gx-scope-zoom:hover { border-color: var(--gx-border-hi, #383e45); color: var(--gx-text, #dadde0); }
-.gx-scope-zoom:focus-visible { border-color: var(--gx-accent, #93d4ee); }
+.gx-scope-zoom:focus-visible { border-color: var(--gx-accent, #ff964f); }
 .gx-scope-tabs { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--gx-border-soft, #292d32); border-radius: 8px; background: var(--gx-field, #15181a); }
 .gx-scope-tab { flex: 1 1 0; min-width: 0; height: 20px; margin: 0; padding: 0 4px; overflow: hidden; border: 0; border-radius: 6px; outline: none; background: transparent; color: var(--gx-muted, #8f969d); font: inherit; font-size: 11px; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; transition: background-color 0.12s, color 0.12s, box-shadow 0.12s; }
 .gx-scope-tab:hover { color: var(--gx-text, #dadde0); }
 .gx-scope-tab.is-on { background: var(--gx-raised, #262a2f); color: var(--gx-text, #dadde0); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.5); }
-.gx-scope-tab:focus-visible { box-shadow: inset 0 0 0 2px rgba(147, 212, 238, 0.7); }
+.gx-scope-tab:focus-visible { box-shadow: inset 0 0 0 2px rgba(255, 150, 79, 0.7); }
 `/*gx-css:end*/;
 
   var stylesDone = false;
@@ -13239,6 +14102,10 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
  *   photoshop  uses the proxy image + look sent by the ChimeraFX plugin
  *   photopea   uses the full-resolution image read from the Photopea document (Apply adds a
  *              layer and the Studio stays open; Reload reads the image again)
+ *   blender    the frame rendered for the ChimeraFX node (Apply stores the look in the node)
+ *   craft      the active layer of a Craft app (PhotoCraft…), read by the ChimeraFX bridge: Apply
+ *              renders the look there at full size as a new layer, the Studio stays open and
+ *              Reload reads the layer again (docs/CRAFT.md)
  * Also: toolbar (look name, undo/redo, Before/Split/After, Fit/100%, Scopes, Look
  * menu, Export or Cancel/Apply), side panels, scopes dock, file import/export,
  * busy overlays and session persistence.
@@ -13641,8 +14508,11 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   A.showBusy = showBusy;
 
   function errText(err) { return (err && err.message) ? err.message : String(err); }
-  /** The app the Studio is applying to (Photopea or Photoshop), for messages. */
-  function hostName() { return UI.host.kind === 'photopea' ? 'Photopea' : 'Photoshop'; }
+  /** The app the Studio is applying to (Photopea, Blender, a Craft app or Photoshop), for messages. */
+  function hostName() {
+    if (UI.host.kind === 'craft') return UI.host.appName();
+    return UI.host.kind === 'photopea' ? 'Photopea' : UI.host.kind === 'blender' ? 'Blender' : 'Photoshop';
+  }
 
   // ===========================================================================
   // Images
@@ -13707,7 +14577,10 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   A.openImageFile = function (file) {
     if (UI.host.kind !== 'browser') {
       D.toast(UI.host.kind === 'photopea' ? 'In Photopea the image comes from the open document: Reload reads it again.'
-        : 'In Photoshop the image comes from the active layer.', { kind: 'info' });
+        : UI.host.kind === 'blender' ? 'In Blender the image is the frame rendered for the ChimeraFX node: Re-render renders it again.'
+          : UI.host.kind === 'craft' ? (UI.host.craft.isFile() ? 'ChimeraFX Studio is editing ' + hostName() + ': Reload reads it again.'
+            : 'In ' + hostName() + ' the image comes from the active layer: Reload reads it again.')
+          : 'In Photoshop the image comes from the active layer.', { kind: 'info' });
       return Promise.resolve(false);
     }
     UI.viewer.setLoading('Opening ' + (file.name || 'image') + '…');
@@ -14004,13 +14877,18 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   }
   function armApplyTimeout() {
     if (applyTimer) clearTimeout(applyTimer);
+    // A Craft app's Apply renders the whole image first (seconds to minutes on a large one):
+    // its own request times out after 5 minutes, so the watchdog only follows that.
+    var ms = UI.host.kind === 'craft' ? 330000 : APPLY_TIMEOUT_MS;
     applyTimer = setTimeout(function () {
       applyTimer = null;
       if (!applyBusy) return;
       endApply();
       D.toast(UI.host.kind === 'photopea' ? 'Photopea did not confirm the Apply. Check its Layers panel, then try again.'
-        : 'Photoshop did not confirm the Apply. Try again, or press Cancel to close ChimeraFX Studio.', { kind: 'warn', timeout: 9000 });
-    }, APPLY_TIMEOUT_MS);
+        : UI.host.kind === 'blender' ? 'Blender did not confirm the Apply yet. Check the ChimeraFX node, then try again.'
+          : UI.host.kind === 'craft' ? hostName() + ' did not confirm the Apply. Check its Layers panel, then try again.'
+            : 'Photoshop did not confirm the Apply. Try again, or press Cancel to close ChimeraFX Studio.', { kind: 'warn', timeout: 9000 });
+    }, ms);
   }
 
   A.apply = function () {
@@ -14023,6 +14901,8 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
       return;
     }
     if (UI.host.kind === 'photopea') { applyInPhotopea(); return; }
+    if (UI.host.kind === 'blender') { applyInBlender(); return; }
+    if (UI.host.kind === 'craft') { applyInCraft(); return; }
     // After a failed handshake the Studio shows the sample scene, and for a re-edit it never
     // received the stored look: applying would overwrite the layer with the wrong look.
     if (bootFailed) {
@@ -14032,7 +14912,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     applyBusy = showBusy({ title: 'Applying in Photoshop', text: 'Sending “' + S.look.name + '”…' });
     armApplyTimeout();
     // Strength becomes the layer opacity unless the plugin is configured to bake it in;
-    // with "Passes as separate layers" it is the opacity of the group that holds the passes.
+    // with "Passes as separate layers" it is an Original layer above the passes, at 100% − strength.
     var mode = UI.host.settings && UI.host.settings.strengthMode === 'bake' ? 'bake' : 'opacity';
     UI.host.apply(cleanCopy(S.look), { strengthMode: mode, passLayers: UI.host.passLayers() }).catch(function (err) {
       endApply();
@@ -14041,12 +14921,12 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   };
 
   // "Passes as separate layers" (Photoshop): the toggle beside Apply.
-  var PASS_LAYERS_ON = 'Passes as separate layers: on. Apply makes one layer per pass, with its opacity and blend mode, ' +
-    'in a group whose opacity is the strength; tools in Top get a layer above the group.';
+  var PASS_LAYERS_ON = 'Passes as separate layers: on. Apply makes one layer per pass, with its opacity and blend mode; ' +
+    'below 100%, Strength is the original on a layer above them, and tools in Top get a layer on top.';
   var PASS_LAYERS_OFF = 'Passes as separate layers: off. Apply renders the whole look as one layer. ' +
-    'Turn it on for one layer per pass, in a group whose opacity is the strength.';
+    'Turn it on for one layer per pass, with its opacity and blend mode.';
   var APPLY_TITLE = 'Render the look on the layer in Photoshop';
-  var APPLY_TITLE_LAYERS = 'Render the look in Photoshop: one layer per pass, in a group whose opacity is the strength';
+  var APPLY_TITLE_LAYERS = 'Render the look in Photoshop as one layer per pass, with its opacity and blend mode';
 
   /** Shows the toggle as UI.host has the option (Photoshop only; dimmed, with the reason, in a 32-bit document). */
   function syncPassLayers() {
@@ -14142,23 +15022,61 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     });
   }
 
+  // ===========================================================================
+  // Blender actions (docs/BLENDER.md): the Studio is a browser window next to Blender. Apply
+  // sends the look to the ChimeraFX node, which renders it there; the window stays open, so
+  // the look can be tuned and applied again. Re-render renders the node's frame again.
+  // ===========================================================================
+  function applyInBlender() {
+    applyBusy = showBusy({ title: 'Applying in Blender', text: 'Sending “' + S.look.name + '”…' });
+    armApplyTimeout();
+    // Blender's answer arrives through UI.host.onStatus (onHostStatus) and ends the Apply.
+    UI.host.apply(cleanCopy(S.look), {}).catch(function (err) {
+      endApply();
+      D.toast('Apply failed: ' + errText(err), { kind: 'error', timeout: 9000 });
+    });
+  }
+
+  // ===========================================================================
+  // Craft apps (docs/CRAFT.md): the Studio is a browser window next to PhotoCraft (…), served by
+  // the ChimeraFX bridge. Apply renders the look at full size in the bridge and adds it to the
+  // document as a layer; the window stays open, and Reload reads the active layer again.
+  // ===========================================================================
+  function applyInCraft() {
+    applyBusy = showBusy({ title: (UI.host.craft.isFile() ? 'Writing to ' : 'Applying in ') + hostName(), text: 'Rendering “' + S.look.name + '” at full size…' });
+    armApplyTimeout();
+    // The bridge's answer arrives through UI.host.onStatus (onHostStatus) and ends the Apply.
+    UI.host.apply(cleanCopy(S.look), { strengthMode: 'opacity' }).catch(function (err) {
+      endApply();
+      D.toast('Apply failed: ' + errText(err), { kind: 'error', timeout: 12000 });
+    });
+  }
+
   var reloading = false;
-  /** Photopea: reads the active document (or layer) again and shows it. */
+  /**
+   * Photopea: reads the active document (or layer) again and shows it. Blender: renders the node's
+   * frame again. Craft apps: reads the active layer again.
+   */
   A.reloadFromHost = function () {
-    if (UI.host.kind !== 'photopea' || reloading) return;
+    var kind = UI.host.kind;
+    if ((kind !== 'photopea' && kind !== 'blender' && kind !== 'craft') || reloading) return;
     if (applyBusy) { D.toast('Wait until the Apply has finished.', { kind: 'warn' }); return; }
     reloading = true;
     UI.host.reload().then(function (res) {
       reloading = false;
       S.info = res.info || null;
+      var info = res.info || {};
       if (res.image && res.image.data) {
         setImage({
-          width: res.image.width, height: res.image.height, data: res.image.data, name: res.info.layerName || res.info.docName || 'Image',
-          keepFull: true, clipToSource: !!res.info.clipToSource
+          width: res.image.width, height: res.image.height, data: res.image.data, name: info.layerName || info.docName || 'Image',
+          sourceWidth: info.width || res.image.width, sourceHeight: info.height || res.image.height,
+          keepFull: !!res.image.full, clipToSource: !!info.clipToSource
         });
       } else {
         UI.viewer.setLoading(null);
-        D.toast('No document is open in Photopea. Open an image there, then click Reload.', { kind: 'warn' });
+        D.toast(kind === 'blender' ? 'Blender sent no image. Check the ChimeraFX node in Blender’s compositor, then try Re-render.'
+          : kind === 'craft' ? hostName() + ' sent no image. Open an image there and select a layer, then click Reload.'
+            : 'No document is open in Photopea. Open an image there, then click Reload.', { kind: 'warn' });
       }
       updateHostInfo();
     }, function (err) {
@@ -14242,9 +15160,14 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     if (UI.host.kind !== 'browser') {
       var parts = [info.docName, info.layerName].filter(Boolean).join(' › ');
       var size = info.width && info.height ? info.width + ' × ' + info.height : '';
-      hostInfo.appendChild(h('span', { class: 'host-doc', title: parts }, parts || (UI.host.kind === 'photopea' ? 'Photopea: no document' : 'Photoshop')));
+      hostInfo.appendChild(h('span', { class: 'host-doc', title: parts }, parts || (UI.host.kind === 'photopea' ? 'Photopea: no document'
+        : UI.host.kind === 'craft' ? hostName() + ': no document' : hostName())));
       if (size) hostInfo.appendChild(h('span', { class: 'host-size' }, size + (info.bitDepth ? ' · ' + info.bitDepth + '-bit' : '')));
-      if (info.reedit) hostInfo.appendChild(h('span', { class: 'host-mock', title: 'Editing the look stored on this ChimeraFX layer' }, 're-edit'));
+      if (info.reedit) {
+        hostInfo.appendChild(h('span', { class: 'host-mock', title: UI.host.kind === 'blender' ? 'Editing the look stored in this ChimeraFX node'
+          : 'Editing the look stored on this ChimeraFX layer' }, 're-edit'));
+      }
+      if (info.preview) hostInfo.appendChild(h('span', { class: 'host-mock', title: 'Blender rendered this frame at preview quality; Apply renders the look on the node at full size' }, String(info.preview)));
       if (UI.host.isMock) hostInfo.appendChild(h('span', { class: 'host-mock', title: 'No plugin connected: the built-in mock host answers.' }, 'mock'));
     } else if (S.image) {
       hostInfo.appendChild(h('span', { class: 'host-doc', title: S.image.name }, S.image.name));
@@ -14274,6 +15197,16 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
           if (w && w.length) D.toast(w.join(' · '), { kind: 'warn' });
         }
       });
+    }
+    if (UI.host.kind === 'blender') {
+      items.push({ separator: true });
+      items.push({ label: 'Re-render in Blender', icon: 'reset', title: 'Render the node’s frame again in Blender (preview samples and size) and show it', onSelect: A.reloadFromHost });
+    }
+    if (UI.host.kind === 'craft') {
+      items.push({ separator: true });
+      items.push(UI.host.craft.isFile()
+        ? { label: 'Reload the file', icon: 'reset', title: 'Read the file again (after another app changed it)', onSelect: A.reloadFromHost }
+        : { label: 'Reload from ' + hostName(), icon: 'reset', title: 'Read the active layer again (after switching documents or layers, or editing them)', onSelect: A.reloadFromHost });
     }
     if (UI.host.kind === 'photopea') {
       items.push({ separator: true });
@@ -14314,6 +15247,47 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     }
   }
 
+  /** Blender: Apply renders the look on the ChimeraFX node and the window stays open, so Cancel becomes Re-render. */
+  function blenderButtons() {
+    var apply = document.getElementById('btn-apply'), cancel = document.getElementById('btn-cancel');
+    if (apply) {
+      apply.setAttribute('title', 'Store the look in the ChimeraFX node and render it there at full size');
+      var label = D.$('.btn-label', apply);
+      if (label) label.textContent = 'Apply to Blender';
+    }
+    if (cancel) {
+      cancel.textContent = 'Re-render';
+      cancel.setAttribute('title', 'Render the node’s frame again in Blender (after moving the camera, changing the scene or the nodes before ChimeraFX)');
+    }
+  }
+
+  /** Craft apps: Apply adds a layer and the window stays open, so Cancel becomes Reload (as in Photopea). */
+  function craftButtons() {
+    var apply = document.getElementById('btn-apply'), cancel = document.getElementById('btn-cancel');
+    if (UI.host.craft.isFile()) {
+      // An image file (LightCraft's Edit in Other Editor, linked images…): Apply writes into it.
+      if (apply) {
+        apply.setAttribute('title', 'Render the look at full resolution and write it into the file (Strength is mixed in); the app that opened the file reads it back');
+        var fileLabel = D.$('.btn-label', apply);
+        if (fileLabel) fileLabel.textContent = 'Apply to File';
+      }
+      if (cancel) {
+        cancel.textContent = 'Reload';
+        cancel.setAttribute('title', 'Read the file again (after another app changed it)');
+      }
+      return;
+    }
+    if (apply) {
+      apply.setAttribute('title', 'Render the look at full resolution and add it to the ' + hostName() + ' document as a new layer, clipped to the layer (Strength becomes its opacity)');
+      var label = D.$('.btn-label', apply);
+      if (label) label.textContent = 'Apply to ' + hostName();
+    }
+    if (cancel) {
+      cancel.textContent = 'Reload';
+      cancel.setAttribute('title', 'Read the active layer from ' + hostName() + ' again (after switching documents or layers, or editing them)');
+    }
+  }
+
   function setupToolbar() {
     var ps = UI.host.kind !== 'browser'; // Photoshop or Photopea: Cancel and Apply instead of Open and Export
     lookNameBtn = document.getElementById('look-name');
@@ -14341,7 +15315,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     });
     bind('btn-apply', A.apply);
     passLayersBtn = bind('btn-pass-layers', function () { A.setPassLayers(!UI.host.passLayers()); });
-    bind('btn-cancel', function () { if (UI.host.kind === 'photopea') A.reloadFromHost(); else A.cancel(); });
+    bind('btn-cancel', function () { if (UI.host.kind === 'photopea' || UI.host.kind === 'blender' || UI.host.kind === 'craft') A.reloadFromHost(); else A.cancel(); });
     bind('btn-left-panel', function () { leftUserSet = true; setPanel('left', !leftOpen); });
     bind('btn-right-panel', function () { setPanel('right', !rightOpen); });
     bind('btn-left-close', function () { leftUserSet = true; setPanel('left', false); });
@@ -14356,7 +15330,11 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     app.classList.toggle('is-ps', ps);
     app.classList.toggle('is-browser', !ps);
     app.classList.toggle('is-photopea', UI.host.kind === 'photopea');
+    app.classList.toggle('is-blender', UI.host.kind === 'blender');
+    app.classList.toggle('is-craft', UI.host.kind === 'craft');
     if (UI.host.kind === 'photopea') photopeaButtons();
+    if (UI.host.kind === 'blender') blenderButtons();
+    if (UI.host.kind === 'craft') craftButtons();
 
     S.on('history', updateHistory);
     S.on('view', function () { viewSeg.set(S.viewMode); app.classList.toggle('is-holding-before', S.holdBefore); });
@@ -14532,6 +15510,13 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     Object.keys(patch || {}).forEach(function (k) { settings[k] = patch[k]; });
     saveSettingsDebounced();
   }
+  /**
+   * The chain footer's height the user dragged to (UI.chain's handle, state event
+   * 'chainHeight'): kept as settings.chainHeight (px, null = automatic), given back at start.
+   */
+  function applyChainHeight() {
+    if (settings.chainHeight !== undefined && UI.chain && UI.chain.setHeight) UI.chain.setHeight(settings.chainHeight);
+  }
 
   var sessionWarned = false;
   /**
@@ -14539,7 +15524,8 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
    * When that fails (storage full), says so once a session. Resolves true when it was stored.
    */
   A.persistSession = function () {
-    if (UI.host.kind === 'photoshop') return Promise.resolve(false);
+    // Photoshop keeps its own; in Blender the look lives in the ChimeraFX node.
+    if (UI.host.kind === 'photoshop' || UI.host.kind === 'blender') return Promise.resolve(false);
     return UI.host.storage.set(UI.host.KEYS.session, { look: S.look, savedAt: Date.now() }).then(function (stored) {
       return stored !== false;
     }, function (err) {
@@ -14704,6 +15690,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
         if (!st || typeof st !== 'object') return;
         Object.keys(st).forEach(function (k) { settings[k] = st[k]; });
         if (A.applyScopesSettings) A.applyScopesSettings();
+        applyChainHeight();
       }, function () { /* ignore */ });
     }
     if (res.look) {
@@ -14734,6 +15721,8 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     } else {
       if (UI.host.kind === 'photoshop') D.toast('Photoshop sent no image — showing the sample scene instead.', { kind: 'warn' });
       if (UI.host.kind === 'photopea') D.toast('No document is open in Photopea — showing the sample scene. Open an image there, then click Reload.', { kind: 'warn', timeout: 9000 });
+      if (UI.host.kind === 'blender') D.toast('Blender sent no frame — showing the sample scene. Click Re-render to render the ChimeraFX node’s frame.', { kind: 'warn', timeout: 9000 });
+      if (UI.host.kind === 'craft') D.toast(hostName() + ' sent no image — showing the sample scene. Open an image there and select a layer, then click Reload.', { kind: 'warn', timeout: 9000 });
       A.loadSample();
     }
     endBoot();
@@ -14803,6 +15792,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     safeInit('Tabs', setupTabs);
     safeInit('Viewer', function () { UI.viewer.init(document.getElementById('viewer')); });
     safeInit('Chain', function () { UI.chain.init(document.getElementById('chain')); });
+    S.on('chainHeight', function (e) { saveSettings({ chainHeight: e && typeof e.height === 'number' ? e.height : null }); });
     safeInit('Library', function () { UI.library.init(document.getElementById('pane-tools')); });
     safeInit('Controls', function () { UI.controls.init(document.getElementById('pane-controls')); });
     safeInit('My Looks', function () { UI.presets.init(document.getElementById('presets')); });
@@ -14820,12 +15810,13 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     checkNarrow();
     window.addEventListener('resize', D.debounce(function () { checkNarrow(); UI.controls.relayout(); }, 120));
     var ps = UI.host.kind === 'photoshop';
-    UI.viewer.setLoading(ps ? 'Connecting to Photoshop…' : 'Starting…');
+    UI.viewer.setLoading(ps ? 'Connecting to Photoshop…' : UI.host.kind === 'blender' || UI.host.kind === 'craft' ? 'Connecting to ' + hostName() + '…' : 'Starting…');
     // Browser: UI settings come from localStorage before the scopes dock is built. Photoshop:
     // storage requests wait for the cfx:hello handshake, so they are read after init (onInit).
     var pre = ps ? Promise.resolve(null) : UI.host.storage.get(UI.host.KEYS.settings);
     pre.then(function (st) {
       if (st && typeof st === 'object') Object.keys(st).forEach(function (k) { settings[k] = st[k]; });
+      applyChainHeight();
     }, function () { /* ignore */ }).then(function () {
       safeInit('Scopes', setupScopes);
       return UI.host.init();

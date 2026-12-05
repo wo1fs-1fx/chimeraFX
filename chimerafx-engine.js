@@ -1,4 +1,4 @@
-/*! ChimeraFX engine v0.2.1 — built 2026-12-04T20:09:43.106Z — do not edit; edit engine/src/* and run node scripts/build.mjs */
+/*! ChimeraFX engine v0.2.7 — built 2026-12-05T22:37:15.259Z — do not edit; edit engine/src/* and run node scripts/build.mjs */
 
 /* ---- engine/src/core/00-namespace.js ---- */
 /*
@@ -16,7 +16,7 @@
   LS.NAME = 'ChimeraFX';
   // scripts/build.mjs stamps package.json's version into the bundle (and the plugin manifest);
   // keep this in step with it for runs straight from the sources (CFX_ONLY).
-  LS.VERSION = '0.2.1';
+  LS.VERSION = '0.2.7';
 
   var U = LS.util = {};
 
@@ -3116,8 +3116,8 @@
    *  - when Top has active tools, one Top layer: the Top tools run on that composite blended
    *    toward the original by the strength (the flatten step). It goes on top at 100% and covers
    *    what is under it.
-   * Strength is in no layer: it is the opacity of the passes as a whole (in Photoshop, the
-   * opacity of the group that holds them), so encode every layer at strength 1.
+   * Strength is in no layer: it fades the passes as a whole (in Photoshop, the original above
+   * them at 1 − strength), so encode every layer at strength 1.
    * opts: as LS.renderAsync (quality, hdr, inPlace, original, lutCache, yieldFn, bandPixels,
    * onProgress, isCancelled), plus onLayer(layer) -> optional Promise, called once per layer,
    * bottom to top, with { kind: 'pass' | 'top', index, count, id, name, pass, blend, opacity,
@@ -9918,4 +9918,4 @@
 })(globalThis.ChimeraFX);
 
 
-;(function (LS) { if (LS) { LS.VERSION = "0.2.1"; } if (typeof module !== 'undefined' && module && module.exports) module.exports = LS; })(globalThis.ChimeraFX);
+;(function (LS) { if (LS) { LS.VERSION = "0.2.7"; } if (typeof module !== 'undefined' && module && module.exports) module.exports = LS; })(globalThis.ChimeraFX);

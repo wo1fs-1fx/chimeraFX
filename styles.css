@@ -2,8 +2,8 @@
  * ChimeraFX Studio — styles.
  *
  * The Chimera look (docs/UI.md, "Style guide"): machined graphite, brushed silver and a
- * single ice accent, set in Archivo. Dark only. Plain CSS: no nesting, no :has(), no
- * color-mix() (translucent accents are rgba(var(--ice-rgb), a)), so it runs in
+ * single orange accent, set in Archivo. Dark only. Plain CSS: no nesting, no :has(), no
+ * color-mix() (translucent accents are rgba(var(--orange-rgb), a)), so it runs in
  * Chromium and WKWebView (Safari 16+). Widgets and scopes ship their own gx- prefixed
  * styles (50-widgets.js / 85-scopes.js, readable copy in widgets.css); this file styles
  * the app shell and the containers around them.
@@ -43,13 +43,13 @@
   --silver: #dadde0;     /* primary text */
   --pewter: #8f969d;     /* secondary text (meta, counts, hints), idle controls */
   --lead: #636a71;       /* placeholders, off and disabled states, non-text only: never meta text */
-  --ice: #93d4ee;        /* the only accent: selected, focus, live, modified, done */
-  --ice-rgb: 147, 212, 238;
-  --ice-dim: rgba(147, 212, 238, 0.16);
+  --orange: #ff964f;     /* the only accent: selected, focus, live, modified, done */
+  --orange-rgb: 255, 150, 79;
+  --orange-dim: rgba(255, 150, 79, 0.16);
   --amber: #e2b062;      /* waiting, attention, held, disabled-but-kept */
   --amber-rgb: 226, 176, 98;
-  --brick: #dc7462;      /* failed, invalid, destructive */
-  --brick-rgb: 220, 116, 98;
+  --brick: #e36b67;      /* failed, invalid, destructive */
+  --brick-rgb: 227, 107, 103;
 
   /* Component surfaces */
   --ctl: #2a2f34;            /* secondary button */
@@ -60,7 +60,7 @@
   --toast-edge: #3c434a;
   --hover-edge: #3a4249;     /* a card under the pointer or a drag */
   --dash: #343a40;           /* empty boxes, drop hints */
-  --focus-edge: #6f8f9c;     /* a focused field's border (with the --ice-dim halo) */
+  --focus-edge: #a5806b;     /* a focused field's border (with the --orange-dim halo) */
   --card: linear-gradient(180deg, #23272b, #1f2226);
   --sheet: linear-gradient(180deg, #25292e, #1f2226); /* dialogs, notices (over --raised) */
   --silver-btn: linear-gradient(180deg, #eef0f2, #bcc1c6);
@@ -68,7 +68,7 @@
   --silver-fill: linear-gradient(90deg, #8a9096, #dadde0); /* progress */
   --lift: inset 0 1px 0 var(--bevel), 0 1px 2px rgba(0, 0, 0, 0.5); /* the on pill */
   --sunk: inset 0 1px 2px rgba(0, 0, 0, 0.4);  /* fields */
-  --ring: inset 0 0 0 2px rgba(147, 212, 238, 0.7); /* focus inside clipping containers */
+  --ring: inset 0 0 0 2px rgba(255, 150, 79, 0.7); /* focus inside clipping containers */
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
   --shadow-toast: 0 10px 30px rgba(0, 0, 0, 0.5);
   --shadow-dialog: 0 30px 80px rgba(0, 0, 0, 0.6);
@@ -87,17 +87,17 @@
   --text-2: #b5babf;     /* labels: between silver and pewter */
   --muted: var(--pewter);
   --faint: var(--lead);
-  --accent: var(--ice);
-  --accent-2: var(--ice);
-  --accent-dim: var(--ice-dim);
-  --teal: var(--ice);
-  --teal-dim: var(--ice-dim);
+  --accent: var(--orange);
+  --accent-2: var(--orange);
+  --accent-dim: var(--orange-dim);
+  --teal: var(--orange);
+  --teal-dim: var(--orange-dim);
   --danger: var(--brick);
   --warn: var(--amber);
-  --ok: var(--ice);
+  --ok: var(--orange);
 
   /* Stage hues: they name the stages (zone icons, chip icons, stage dots), not states. */
-  --st-subject: #ffb35c;
+  --st-subject: #f0c45e;
   --st-matte: #9ccf7f;
   --st-lens: #62b7ff;
   --st-camera: #b897ff;
@@ -115,7 +115,7 @@
   --r-chip: 6px;
   --radius: 8px;
   --toolbar-h: 52px;
-  --chain-h: 100px;
+  --chain-h: 93px;      /* the chain footer: one pass row until 70-chain sets it on the root element */
   --left-w: 264px;
   --right-w: 332px;
 }
@@ -141,8 +141,8 @@ button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
 button { -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 :focus { outline: none; }
-:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
-::selection { background: rgba(var(--ice-rgb), 0.28); }
+:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+::selection { background: rgba(var(--orange-rgb), 0.28); }
 
 .muted { color: var(--muted); }
 .mono { font-family: var(--mono); font-size: 0.95em; letter-spacing: 0; }
@@ -210,7 +210,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .btn:hover { background: var(--ctl-hover); }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.45; cursor: default; pointer-events: none; transform: none; }
-.btn:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+.btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .btn.is-open { border-color: var(--hover-edge); background: var(--ctl-hover); }
 /* The one primary action: brushed silver with dark text. */
 .btn-primary {
@@ -250,7 +250,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .icon-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--silver); }
 .icon-btn:active { background: rgba(255, 255, 255, 0.03); }
 .icon-btn:disabled { opacity: 0.35; cursor: default; background: transparent; color: var(--pewter); }
-.icon-btn:focus-visible { outline: 2px solid var(--ice); outline-offset: 0; }
+.icon-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 0; }
 .icon-btn[aria-pressed="true"] { color: var(--text-2); }
 .icon-btn.is-danger:hover { background: rgba(var(--brick-rgb), 0.14); color: var(--brick); }
 .icon-btn-sm { width: 22px; height: 22px; border-radius: var(--r-chip); }
@@ -271,7 +271,7 @@ button { -webkit-tap-highlight-color: transparent; }
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .field:hover { border-color: var(--ctl-edge); }
-.field:focus { border-color: var(--focus-edge); box-shadow: 0 0 0 3px var(--ice-dim); }
+.field:focus { border-color: var(--focus-edge); box-shadow: 0 0 0 3px var(--orange-dim); }
 .field::placeholder { color: var(--lead); }
 select.field, .stage-select {
   -webkit-appearance: none;
@@ -382,7 +382,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: background-color 0.15s;
 }
 .look-name:hover { background: rgba(255, 255, 255, 0.05); }
-.look-name:focus-visible { outline: 2px solid var(--ice); outline-offset: 0; }
+.look-name:focus-visible { outline: 2px solid var(--orange); outline-offset: 0; }
 .look-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .look-name-edit { flex: none; color: var(--lead); transition: color 0.15s; }
 .look-name:hover .look-name-edit, .look-name:focus-visible .look-name-edit { color: var(--pewter); }
@@ -394,32 +394,34 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .btn-zoom { height: 28px; padding: 0 9px; }
 .zoom-label { min-width: 44px; padding-left: 4px; color: var(--pewter); font-size: 12px; text-align: right; }
 
-.host-info { display: flex; align-items: center; gap: 8px; min-width: 0; margin-right: 4px; color: var(--pewter); font-size: 12px; }
-.host-doc { min-width: 0; max-width: 220px; overflow: hidden; color: var(--text-2); text-overflow: ellipsis; white-space: nowrap; }
-.host-size { flex: none; }
+/* Short of room, the host info gives way before the buttons beside it: the document name
+   first, then the size; the chips keep their width, and nothing draws under Scopes. */
+.host-info { display: flex; align-items: center; gap: 8px; min-width: 0; margin-right: 4px; overflow: hidden; color: var(--pewter); font-size: 12px; }
+.host-doc { flex-shrink: 1000; min-width: 0; max-width: 220px; overflow: hidden; color: var(--text-2); text-overflow: ellipsis; white-space: nowrap; }
+.host-size { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A small chip: the mock host, re-edit. Amber like any "not the real thing yet" state. */
 .host-mock { flex: none; padding: 1px 7px; border: 1px solid rgba(var(--amber-rgb), 0.35); border-radius: var(--r-chip); background: var(--well); color: var(--amber); font-size: 11.5px; font-weight: 560; font-stretch: 94%; }
 
 /* Host status (Rendering…, applying): Chimera's bar status, no pill. */
 .status-pill { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 300px; margin-right: 8px; color: var(--pewter); font-size: 12.5px; white-space: nowrap; }
 .status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.status-spin { display: none; color: var(--ice); }
+.status-spin { display: none; color: var(--orange); }
 .status-pill.is-busy .status-spin { display: inline-flex; animation: gx-app-spin 0.9s linear infinite; }
 
-#btn-scopes.is-on { color: var(--ice); }
-/* Photoshop: "Passes as separate layers" for Apply. On: ice, like Scopes. A 32-bit document
+#btn-scopes.is-on { color: var(--orange); }
+/* Photoshop: "Passes as separate layers" for Apply. On: orange, like Scopes. A 32-bit document
    can't take it: dimmed, but still hoverable, so its tooltip says why. */
-#btn-pass-layers.is-on { color: var(--ice); }
+#btn-pass-layers.is-on { color: var(--orange); }
 #btn-pass-layers[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 
 /* ===== Brand ===== */
-/* "Chimera" in silver, "FX" in ice, the dot mark (UI.dom.markSvg, filled at boot) and
+/* "Chimera" in silver, "FX" in orange, the dot mark (UI.dom.markSvg, filled at boot) and
    the version. Narrow windows drop the version, then the word (Responsive). */
 .brand { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; padding-right: 4px; }
 .brand-mark { display: flex; flex: none; width: 36px; height: 28px; }
 .brand-mark-svg { display: block; width: 36px; height: 28px; overflow: visible; }
 .brand-name { color: var(--silver); font-size: 16px; font-weight: 600; font-stretch: 125%; letter-spacing: 0.01em; line-height: 1.5; white-space: nowrap; }
-.brand-fx { color: var(--ice); }
+.brand-fx { color: var(--orange); }
 .brand-ver { align-self: flex-end; margin: 0 0 3px -4px; color: var(--pewter); font-size: 11px; line-height: 1.5; white-space: nowrap; }
 .brand-ver:empty { display: none; }
 
@@ -518,7 +520,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .preset-section > .preset-grid { padding-top: 4px; } /* the first row's focus ring clears the sticky head */
 .preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-bottom: 8px; }
 /* A saved look: Chimera's row card holding the thumbnail; the current look takes the
-   selected-choice state (ice edge and tint). */
+   selected-choice state (orange edge and tint). */
 .preset {
   position: relative;
   display: flex;
@@ -535,14 +537,14 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: border-color 0.15s, background-color 0.15s, opacity 0.15s;
 }
 .preset:hover { border-color: var(--hover-edge); }
-.preset:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
-.preset.is-current { border-color: rgba(var(--ice-rgb), 0.55); background: rgba(var(--ice-rgb), 0.07); }
+.preset:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.preset.is-current { border-color: rgba(var(--orange-rgb), 0.55); background: rgba(var(--orange-rgb), 0.07); }
 .preset.is-drag-source { opacity: 0.45; }
-/* Just saved, duplicated, moved or imported: a short ice glow. */
+/* Just saved, duplicated, moved or imported: a short orange glow. */
 .preset.is-new { animation: gx-app-look-new 1.5s var(--ease) 1; }
 @keyframes gx-app-look-new {
-  0%, 35% { border-color: rgba(var(--ice-rgb), 0.75); box-shadow: inset 0 1px 0 var(--bevel), 0 0 0 3px rgba(var(--ice-rgb), 0.28); }
-  100% { box-shadow: inset 0 1px 0 var(--bevel), 0 0 0 3px rgba(var(--ice-rgb), 0); }
+  0%, 35% { border-color: rgba(var(--orange-rgb), 0.75); box-shadow: inset 0 1px 0 var(--bevel), 0 0 0 3px rgba(var(--orange-rgb), 0.28); }
+  100% { box-shadow: inset 0 1px 0 var(--bevel), 0 0 0 3px rgba(var(--orange-rgb), 0); }
 }
 .preset-thumb {
   position: relative;
@@ -621,7 +623,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 .presets-state p { margin: 0; }
 .presets-state-icon { display: inline-flex; color: var(--lead); }
-.presets-state-icon.is-spinning { color: var(--ice); animation: gx-app-spin 0.9s linear infinite; }
+.presets-state-icon.is-spinning { color: var(--orange); animation: gx-app-spin 0.9s linear infinite; }
 .presets-state.is-failed .presets-state-icon { color: var(--brick); }
 .presets-nohits { display: flex; flex-direction: column; align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .presets-nohits p { margin: 0; }
@@ -688,7 +690,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .viewer.is-panning .viewer-canvas { cursor: grabbing; }
 .viewer-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; }
 
-/* Before/After split: white line and knob (they sit on the image); ice only on hover/focus. */
+/* Before/After split: white line and knob (they sit on the image); orange only on hover/focus. */
 .split-divider { position: absolute; top: 0; bottom: 0; left: -12px; display: none; width: 24px; outline: none; cursor: ew-resize; pointer-events: auto; touch-action: none; }
 .viewer.is-split .split-divider { display: block; }
 .split-line { position: absolute; top: 0; bottom: 0; left: 11.5px; width: 1px; background: rgba(255, 255, 255, 0.82); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.45), 0 0 10px rgba(0, 0, 0, 0.4); }
@@ -710,8 +712,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: border-color 0.15s, background-color 0.15s, transform 0.15s var(--ease);
 }
 .split-knob .ic { margin: 0 -3px; }
-.split-divider:hover .split-knob, .viewer.is-wiping .split-knob { border-color: var(--ice); transform: scale(1.06); }
-.split-divider:focus-visible .split-knob { border-color: var(--ice); box-shadow: 0 0 0 3px rgba(var(--ice-rgb), 0.55); }
+.split-divider:hover .split-knob, .viewer.is-wiping .split-knob { border-color: var(--orange); transform: scale(1.06); }
+.split-divider:focus-visible .split-knob { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(var(--orange-rgb), 0.55); }
 .split-label {
   position: absolute;
   top: 12px;
@@ -742,7 +744,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transform: translateX(-50%);
 }
 
-/* On-image point handles: white rings with a dark halo; ice when picked up. */
+/* On-image point handles: white rings with a dark halo; orange when picked up. */
 .pt-handles { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
 .pt-handle {
   position: absolute;
@@ -784,8 +786,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   pointer-events: none;
   transition: opacity 0.15s;
 }
-.pt-handle:hover .pt-ring, .pt-handle.is-dragging .pt-ring { border-color: var(--ice); transform: scale(1.12); }
-.pt-handle:focus-visible .pt-ring { border-color: var(--ice); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(var(--ice-rgb), 0.55); }
+.pt-handle:hover .pt-ring, .pt-handle.is-dragging .pt-ring { border-color: var(--orange); transform: scale(1.12); }
+.pt-handle:focus-visible .pt-ring { border-color: var(--orange); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(var(--orange-rgb), 0.55); }
 .pt-handle:hover .pt-label, .pt-handle.is-dragging .pt-label, .pt-handle:focus-visible .pt-label { opacity: 1; }
 .pt-handle.is-disabled { opacity: 0.5; }
 .viewer.is-dragging-point .pt-handle:not(.is-dragging) { opacity: 0.4; }
@@ -809,7 +811,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .viewer.has-image .viewer-hud { display: flex; }
 .hud-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--lead); }
 .hud-time { color: var(--text-2); }
-.viewer-hud.is-draft .hud-time { color: var(--ice); }
+.viewer-hud.is-draft .hud-time { color: var(--orange); }
 .viewer-hud.is-slow .hud-time { color: var(--amber); }
 
 /* Loading: Chimera's notice card. */
@@ -828,7 +830,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   background-image: var(--sheet);
   box-shadow: inset 0 1px 0 var(--bevel), var(--shadow-dialog);
 }
-.loading-spinner { color: var(--ice); animation: gx-app-spin 0.9s linear infinite; }
+.loading-spinner { color: var(--orange); animation: gx-app-spin 0.9s linear infinite; }
 .loading-text { color: var(--pewter); font-size: 12.5px; }
 .loading-bar { width: 200px; height: 6px; overflow: hidden; border: 1px solid var(--edge-soft); border-radius: 3px; background: var(--well); }
 .loading-bar-fill { width: 100%; height: 100%; background: var(--silver-fill); transform: scaleX(0); transform-origin: left center; transition: transform 0.15s linear; }
@@ -878,7 +880,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   gap: 9px;
   max-width: calc(100% - 24px);
   padding: 5px 12px;
-  border: 1px solid rgba(var(--ice-rgb), 0.35);
+  border: 1px solid rgba(var(--orange-rgb), 0.35);
   border-radius: var(--r-chip);
   background: rgba(10, 12, 14, 0.84);
   box-shadow: var(--shadow-toast);
@@ -888,7 +890,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transform: translateX(-50%);
   pointer-events: none;
 }
-.eyedrop-title { min-width: 0; overflow: hidden; color: var(--ice); font-weight: 600; text-overflow: ellipsis; }
+.eyedrop-title { min-width: 0; overflow: hidden; color: var(--orange); font-weight: 600; text-overflow: ellipsis; }
 .eyedrop-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .eyedrop-count { flex: none; color: var(--text-2); }
 .eyedrop-count:empty { display: none; }
@@ -949,7 +951,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 .lib-item:hover { border-color: var(--edge-soft); background: rgba(255, 255, 255, 0.03); }
 .lib-item:focus-visible { box-shadow: var(--ring); }
-.lib-item:active { background: rgba(var(--ice-rgb), 0.08); }
+.lib-item:active { background: rgba(var(--orange-rgb), 0.08); }
 .lib-item.is-drag-source { opacity: 0.45; }
 .lib-icon {
   display: flex;
@@ -971,8 +973,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .lib-stages { display: flex; flex: none; gap: 2px; }
 .lib-stage { width: 12px; height: 15px; border-radius: 3px; color: #4a5057; font-size: 9.5px; font-weight: 600; line-height: 15px; text-align: center; }
 .lib-stage.is-on { background: rgba(255, 255, 255, 0.05); color: var(--pewter); }
-.lib-stage.is-default { background: var(--ice-dim); color: var(--ice); }
-.lib-kind { flex: none; width: 10px; color: var(--ice); font-size: 9.5px; font-weight: 700; text-align: center; }
+.lib-stage.is-default { background: var(--orange-dim); color: var(--orange); }
+.lib-kind { flex: none; width: 10px; color: var(--orange); font-size: 9.5px; font-weight: 700; text-align: center; }
 
 /* ===== Controls (Controls tab) ===== */
 .ctl-head { padding: 14px 12px 12px; border-bottom: 1px solid var(--edge-soft); }
@@ -1025,7 +1027,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
 }
 .stage-select:hover { border-color: var(--edge); background-color: var(--well); }
-.stage-select:focus-visible { border-color: var(--focus-edge); box-shadow: 0 0 0 2px var(--ice-dim); }
+.stage-select:focus-visible { border-color: var(--focus-edge); box-shadow: 0 0 0 2px var(--orange-dim); }
 .stage-label { color: var(--text-2); font-weight: 560; }
 .stage-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--lead); }
 .stage-dot.stage-subject { background: var(--st-subject); }
@@ -1084,7 +1086,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   cursor: pointer;
 }
 .more-toggle:hover { color: var(--silver); }
-.more-toggle:focus-visible { outline: 2px solid var(--ice); outline-offset: 0; color: var(--silver); }
+.more-toggle:focus-visible { outline: 2px solid var(--orange); outline-offset: 0; color: var(--silver); }
 .more-chev { display: flex; color: var(--lead); transition: transform 0.15s var(--ease); }
 .ctl-more.is-open .more-chev { transform: rotate(90deg); }
 .ctl-more-body { display: none; flex-direction: column; gap: 7px; padding-top: 4px; }
@@ -1131,8 +1133,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: border-color 0.15s, background-color 0.15s, color 0.15s;
 }
 .lut-pill:hover { border-color: var(--hover-edge); color: var(--silver); }
-.lut-pill.is-on { border-color: rgba(var(--ice-rgb), 0.55); background: rgba(var(--ice-rgb), 0.07); color: var(--silver); }
-.lut-pill:focus-visible { border-color: var(--focus-edge); box-shadow: 0 0 0 2px var(--ice-dim); }
+.lut-pill.is-on { border-color: rgba(var(--orange-rgb), 0.55); background: rgba(var(--orange-rgb), 0.07); color: var(--silver); }
+.lut-pill:focus-visible { border-color: var(--focus-edge); box-shadow: 0 0 0 2px var(--orange-dim); }
 .lut-scroll { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 10px 10px; }
 .lut-cat-head { padding: 9px 2px 6px; color: var(--pewter); font-size: 12px; font-weight: 600; font-stretch: 106%; }
 .lut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
@@ -1156,7 +1158,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 .lut-tile:hover { border-color: var(--hover-edge); }
 .lut-tile:focus-visible { box-shadow: var(--ring); }
-.lut-tile.is-on { border-color: rgba(var(--ice-rgb), 0.55); background: rgba(var(--ice-rgb), 0.07); }
+.lut-tile.is-on { border-color: rgba(var(--orange-rgb), 0.55); background: rgba(var(--orange-rgb), 0.07); }
 /* Camera log conversions have long names: a tile across the grid, the preview on the left. */
 .lut-tile.is-wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; }
 .lut-tile.is-wide .lut-preview { flex: none; width: 96px; height: 42px; }
@@ -1177,8 +1179,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .lut-name { max-width: 100%; overflow: hidden; color: var(--silver); font-size: 12px; font-weight: 560; font-stretch: 84%; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .lut-tile.is-wide .lut-name { display: -webkit-box; font-stretch: 100%; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .lut-meta { padding: 0 2px; color: var(--pewter); font-family: var(--mono); font-size: 10.5px; }
-.lut-tile.is-on .lut-meta { color: var(--text-2); } /* pewter is below 4.5:1 on the ice-tinted tile */
-.lut-tag { flex: none; padding: 1px 6px; border-radius: var(--r-chip); background: var(--ice-dim); color: var(--ice); font-size: 10.5px; font-weight: 560; line-height: 1.35; white-space: nowrap; }
+.lut-tile.is-on .lut-meta { color: var(--text-2); } /* pewter is below 4.5:1 on the orange-tinted tile */
+.lut-tag { flex: none; padding: 1px 6px; border-radius: var(--r-chip); background: var(--orange-dim); color: var(--orange); font-size: 10.5px; font-weight: 560; line-height: 1.35; white-space: nowrap; }
 .lut-tag[hidden] { display: none; }
 .lut-empty { margin-top: 10px; }
 .lut-detail { flex: none; padding: 9px 12px 11px; border-top: 1px solid var(--edge-soft); }
@@ -1245,8 +1247,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 /* ===== Native fallbacks (only when a widget factory is missing) ===== */
 .fb { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; color: var(--text-2); font-size: 11.5px; }
 .fb-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fb input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--ice); }
-.fb input[type="checkbox"] { accent-color: var(--ice); }
+.fb input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--orange); }
+.fb input[type="checkbox"] { accent-color: var(--orange); }
 .fb-num { width: 70px; height: 22px; }
 .fb-pair { grid-template-columns: minmax(0, 1fr) auto 60px auto 60px; }
 .fb-k { color: var(--lead); font-size: 10.5px; }
@@ -1262,44 +1264,85 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .scopes-body .gx-scope { height: 168px; }
 
 /* ===== Chain ===== */
-.chain { display: flex; align-items: stretch; min-width: 0; min-height: 0; border-top: 1px solid var(--edge-soft); background: var(--header); box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35); }
-.chain-zones { display: flex; align-items: stretch; flex: 1 1 auto; gap: 4px; min-width: 0; padding: 7px 6px 5px 10px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
-.chain-zones::-webkit-scrollbar { height: 6px; }
-.chain-zones::-webkit-scrollbar-thumb { border-width: 1px; }
-/* A stage: Chimera's well. */
-.zone {
-  --st: var(--lead);
+/* The chain footer (UI.chain, 70-chain.js): a table of the look's passes, ONE ROW PER PASS, top
+   pass first. Its first column is the pass panel (UI.passes, see Passes), then the five home
+   stages, their names heading the columns once (chevrons between them: the light path). A
+   cell is a well holding one pass's chips of one stage. The table scrolls both ways inside the
+   footer (.chain-scroll): the column heads stick to its top and the pass column to its left,
+   with a shade under them while scrolled. Top is a column of its own at the right, outside the
+   table (see Chain: Top zone).
+   Sizes are fixed, so the cards line up with the rows and 70-chain can compute the footer's
+   height (UI.chain.SIZE holds the same numbers): column heads 22 px, rows 52 px (a 44 px chip
+   in a well padded 3 px), 4 px between rows, the table padded 6 px at the top and 2 px at the
+   bottom, plus the footer's 1 px border and 6 px kept under the table for a horizontal
+   scrollbar. 70-chain sets --chain-h, the footer's height, on the root element: automatic, or
+   the user's own (the handle on the footer's top edge). */
+.chain { position: relative; display: flex; align-items: stretch; min-width: 0; min-height: 0; border-top: 1px solid var(--edge-soft); background: var(--header); box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35); }
+.chain-scroll { flex: 1 1 auto; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.chain-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.chain-scroll::-webkit-scrollbar-thumb { border-width: 1px; }
+/* Columns: the pass column, an 8 px gap, then the five stages with 14 px chevron columns between
+   them. A stage column is as wide as its widest cell: chips at 168 px when there is room,
+   shrinking to their 118 px minimum before the table starts to scroll (fit-content). Rows:
+   the column heads, then one row per pass (--rows, set by 70-chain). */
+.chain-table {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  /* No explicit min-width: the automatic minimum keeps a zone at least as wide as
-     its chips at their 118 px minimum, so a long chain scrolls instead of chips
-     sliding under the next zone. Empty zones get their width from .zone-hint. */
-  padding: 5px 6px 6px;
-  border: 1px solid var(--edge-soft);
-  border-radius: var(--r-unit);
-  background: var(--well);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
-  transition: border-color 0.15s, background-color 0.15s, opacity 0.15s, filter 0.15s, box-shadow 0.15s;
+  display: grid;
+  grid-template-columns: max-content 8px repeat(4, auto 14px) auto;
+  grid-template-rows: 22px repeat(var(--rows, 1), 52px);
+  row-gap: 4px;
+  width: -webkit-fit-content;
+  width: fit-content;
+  min-width: 100%;
+  padding: 6px 10px 2px 0;
 }
-.zone[data-stage="subject"] { --st: var(--st-subject); }
-.zone[data-stage="matte"] { --st: var(--st-matte); }
-.zone[data-stage="lens"] { --st: var(--st-lens); }
-.zone[data-stage="camera"] { --st: var(--st-camera); }
-.zone[data-stage="post"] { --st: var(--st-post); }
-.zone-head { display: flex; align-items: center; gap: 6px; height: 18px; padding: 0 1px 0 3px; color: var(--pewter); font-size: 12px; font-weight: 560; font-stretch: 106%; white-space: nowrap; }
+/* The column heads: a band (opaque, it covers the rows scrolled under it) and on it each stage's
+   icon and name, its description in the tooltip. A head keeps its column at least as wide as
+   itself (no min-width: 0), so a name never runs into the next column. */
+.chain-headband { position: -webkit-sticky; position: sticky; top: 0; z-index: 2; grid-row: 1; grid-column: 2 / -1; background: var(--header); transition: box-shadow 0.15s; }
+.chain.is-scrolled-y .chain-headband { box-shadow: 0 7px 8px -7px rgba(0, 0, 0, 0.7); }
+.col-head { position: -webkit-sticky; position: sticky; top: 0; z-index: 3; grid-row: 1; display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 1px 0 4px; color: var(--pewter); font-size: 12px; font-weight: 560; font-stretch: 106%; white-space: nowrap; }
+.zone-arrow { position: -webkit-sticky; position: sticky; top: 0; z-index: 3; grid-row: 1; display: flex; align-items: center; justify-content: center; color: #3b4148; }
+/* A stage's hue: its icon in the column head, its chips' icons. */
+.zone, .col-head { --st: var(--lead); }
+.zone[data-stage="subject"], .col-head[data-stage="subject"] { --st: var(--st-subject); }
+.zone[data-stage="matte"], .col-head[data-stage="matte"] { --st: var(--st-matte); }
+.zone[data-stage="lens"], .col-head[data-stage="lens"] { --st: var(--st-lens); }
+.zone[data-stage="camera"], .col-head[data-stage="camera"] { --st: var(--st-camera); }
+.zone[data-stage="post"], .col-head[data-stage="post"] { --st: var(--st-post); }
 .zone-icon { display: flex; color: var(--st); }
 .zone-label { color: var(--text-2); }
 .zone-count { color: var(--pewter); font-weight: 520; }
 .zone-count:empty { display: none; }
+/* A row: behind its cells, .lane (a click there makes the pass active), tinted with an orange
+   hairline for the active pass and a little lighter under the pointer. */
+.lane { grid-column: 2 / -1; margin: -3px -4px -3px 0; border-radius: 15px; cursor: pointer; transition: background-color 0.15s, box-shadow 0.15s; }
+.lane:hover { background: rgba(255, 255, 255, 0.02); }
+.lane.is-on { background: rgba(var(--orange-rgb), 0.055); box-shadow: inset 0 0 0 1px rgba(var(--orange-rgb), 0.16); }
+/* A cell: Chimera's well. No explicit min-width: the automatic minimum keeps a stage column at
+   least as wide as its chips at their 118 px minimum, so a long row scrolls instead of chips
+   sliding under the next cell. Empty cells get their width from .zone-hint. */
+.zone {
+  position: relative;
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--edge-soft);
+  border-radius: var(--r-unit);
+  background: var(--well);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, opacity 0.15s, filter 0.15s, box-shadow 0.15s;
+}
+.zone-list { display: flex; align-items: center; flex: 1 1 auto; gap: 6px; min-width: 0; transition: opacity 0.15s; }
+/* A hidden pass: its row's chips dimmed. */
+.zone.is-muted .zone-list { opacity: 0.5; }
 .zone-add {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: none;
   width: 20px;
   height: 20px;
-  margin-left: auto;
   padding: 0;
   border: 0;
   border-radius: var(--r-chip);
@@ -1309,94 +1352,139 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   cursor: pointer;
   transition: opacity 0.15s, background-color 0.15s, color 0.15s;
 }
-.zone:hover .zone-add, .zone-add:focus-visible, .zone-add.is-open { opacity: 1; }
+.zone:hover .zone-add, .zone.is-active .zone-add, .zone-add:focus-visible, .zone-add.is-open { opacity: 1; }
 .zone-add:hover, .zone-add.is-open { background: rgba(255, 255, 255, 0.06); color: var(--silver); }
 .zone-add:focus-visible { outline: none; box-shadow: var(--ring); }
-.zone-list { display: flex; align-items: stretch; flex: 1 1 auto; gap: 6px; min-width: 0; min-height: 44px; margin-top: 5px; }
-/* Empty stage: Chimera's dashed box. */
+.zone.is-empty:not(.zone-any) .zone-add { display: none; }
+/* Empty cell: Chimera's dashed box, a button ("+ drop a tool" in the active row, a quiet "+"
+   in the others). */
 .zone-hint {
   display: none;
   align-items: center;
   justify-content: center;
   flex: 1 1 auto;
+  align-self: stretch;
   min-width: 118px;
+  padding: 0 6px;
   border: 1px dashed var(--dash);
   border-radius: 9px;
+  background: transparent;
   color: var(--pewter);
   font-size: 11.5px;
+  white-space: nowrap;
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s, background-color 0.15s;
 }
 .zone.is-empty .zone-hint { display: flex; }
-/* An empty home stage only needs room for its hint: the strip keeps its width for chips. */
+/* An empty home cell only needs room for its hint: the table keeps its width for chips. */
 .zone.is-empty:not(.zone-any) .zone-hint { min-width: 72px; }
-.zone-hint:hover { border-color: #4a5057; background: rgba(255, 255, 255, 0.02); color: var(--text-2); }
+.zone:not(.is-active):not(.zone-any) .zone-hint { border-color: transparent; }
+.zone:not(.is-active):not(.zone-any) .zone-hint-text { display: none; }
+.zone:not(.zone-any) .zone-hint:hover, .zone-any .zone-hint:hover { border-color: #4a5057; background: rgba(255, 255, 255, 0.02); color: var(--text-2); }
+.zone-hint:focus-visible { outline: none; box-shadow: var(--ring); }
 /* Kept for screen readers (and the title) where the label is hidden. */
 .chain-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; white-space: nowrap; }
-/* Narrow windows: an empty home stage is its icon and a "+" box (its name in the title). */
+/* Narrow windows: a column that is empty in every row is its icon (its name in the tooltip),
+   its hints a "+". */
 @media (max-width: 1279px) {
-  .zone.is-empty:not(.zone-any) .zone-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .col-head.is-empty .zone-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .zone.is-empty:not(.zone-any) .zone-hint { min-width: 40px; }
   .zone.is-empty:not(.zone-any) .zone-hint-text { display: none; }
 }
-.zone-arrow { display: flex; align-items: center; flex: none; padding-top: 18px; color: #3b4148; }
+/* The handle on the footer's top edge (a separator): drag to resize, double-click (or Enter)
+   for the automatic height; an orange line under the pointer, while resizing and when focused. */
+.chain-resize { position: absolute; top: -5px; left: 0; right: 0; z-index: 6; height: 9px; outline: none; cursor: row-resize; touch-action: none; }
+.chain-resize::after { content: ""; position: absolute; top: 3px; left: 0; right: 0; height: 2px; background: transparent; transition: background-color 0.15s; }
+.chain-resize:hover::after, .chain.is-resizing .chain-resize::after { background: rgba(var(--orange-rgb), 0.55); }
+.chain-resize:focus-visible::after { background: var(--orange); }
+.chain.is-resizing { -webkit-user-select: none; user-select: none; }
 
 /* ===== Chain: Top zone ===== */
-/* Top takes any tool and applies it last, above everything. It sits behind a hairline
-   (.zone-sep, not a chevron: it is outside the light path) and stays pinned at the
-   right edge of the strip (.zone-any): opaque, with a ring of the strip's own colour
-   (it covers the strip's padding and the rounded corners, so nothing shows around it)
-   and a soft shadow over what scrolls under it. Its hue is rose: the one the other
-   stages don't use (ice means selected). */
-.zone[data-stage="top"] {
-  --st: var(--st-top);
-  border-color: rgba(var(--st-top-rgb), 0.3);
-  background: linear-gradient(180deg, rgba(var(--st-top-rgb), 0.06), rgba(var(--st-top-rgb), 0) 70%), var(--well);
-}
-.zone-sep { flex: none; align-self: stretch; width: 1px; margin: 14px 4px 6px; background: var(--edge); }
+/* Top takes any tool and applies it last, above every pass, at full strength. It is one column
+   at the right end of the footer, beside every row and outside the scrolling table, so it never
+   scrolls away: its head lines up with the column heads, its well (.zone-list) with the rows. A
+   hairline (.zone-sep, not a chevron: it is outside the light path) divides it from the table.
+   Its chips run down the well, then on in another column (a grid flowing by column: as many
+   44 px rows as the well holds, --top-rows, and the columns its chips need, --top-cols, both set
+   by 70-chain; one row in a one-pass footer, so it reads left to right there);
+   the column is at most 34% of the footer wide and scrolls inside beyond that (keep min-width
+   auto: at 0 the zone would collapse). Its hue is rose: the one the other stages don't use (orange
+   means selected), its tint over the well. */
+.zone[data-stage="top"] { --st: var(--st-top); }
+.zone-sep { flex: none; align-self: stretch; width: 1px; margin: 32px 0 8px; background: var(--edge); }
 .zone-any {
-  position: -webkit-sticky;
-  position: sticky;
-  right: 0;
-  z-index: 1;
-  /* At most a third of the strip: more Top tools scroll inside it (keep min-width auto: at 0
-     the zone would collapse). */
+  display: grid;
+  grid-template-rows: 22px minmax(0, 1fr);
+  row-gap: 4px;
+  flex: 0 1 auto;
   max-width: 34%;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 7px var(--header), -12px 0 12px -6px rgba(0, 0, 0, 0.55);
+  padding: 6px 10px 8px 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  cursor: default;
 }
-/* 4 px of padding inside the scrolling list (taken back with margins) keeps a focused chip's
-   ring from being clipped. */
-.zone-any .zone-list { margin: 1px -4px -4px; padding: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
-@media (max-height: 760px) { .zone-any .zone-list { margin-top: 0; } }
+.zone-head { display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 1px 0 4px; color: var(--pewter); font-size: 12px; font-weight: 560; font-stretch: 106%; white-space: nowrap; }
+.zone-any .zone-add { margin-left: auto; }
+.zone-any:hover .zone-add, .zone-any .zone-add:focus-visible { opacity: 1; }
+.zone-any .zone-list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--top-rows, 1), 44px);
+  grid-template-columns: repeat(var(--top-cols, 1), 168px);
+  grid-auto-columns: 168px;
+  align-content: start;
+  gap: 4px 6px;
+  min-height: 0;
+  padding: 3px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid rgba(var(--st-top-rgb), 0.3);
+  border-radius: var(--r-unit);
+  background: linear-gradient(180deg, rgba(var(--st-top-rgb), 0.06), rgba(var(--st-top-rgb), 0) 70%), var(--well);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  scrollbar-width: thin;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+.zone-any.is-empty .zone-list { display: flex; }
 .zone-any .zone-list::-webkit-scrollbar { height: 4px; }
+.zone-any .chip { min-width: 0; }
 .zone-tag { flex: none; padding: 0 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.05); color: var(--pewter); font-size: 10.5px; font-weight: 560; line-height: 16px; }
+.zone-any.is-look-target .zone-list { border-color: rgba(var(--orange-rgb), 0.5); background: linear-gradient(0deg, rgba(var(--orange-rgb), 0.05), rgba(var(--orange-rgb), 0.05)), var(--well); }
 
 /* ===== Passes ===== */
-/* The pass panel (UI.passes, 72-passes.js): the first column of the chain footer. Its head
-   holds the global Strength; below it the passes sit in a well as rows, TOP PASS FIRST
-   (Photoshop's Layers panel). The active pass (the one the zones show) is the raised row
-   with an ice edge. A look of one pass at 100% Normal keeps the column narrower: one compact
-   row and a dashed "+ stack a pass". Saved looks dragged from My Looks drop between the rows
-   (.pass-drop) or anywhere on the strip (.chain-zones.is-look-target). The head and the well
-   line up with the zones' heads and chip rows. Rows are 25 px (23 on short windows), so the
-   100 px footer shows two; on tall windows it grows to four. */
+/* The pass panel (UI.passes, 72-passes.js): the first column of the chain's table, sticky at its
+   left edge (opaque, a hairline on its right and a shade while the table is scrolled sideways).
+   Its head, sticky at the top like the column heads, holds the global Strength. Below it the
+   passes as cards, TOP PASS FIRST (Photoshop's Layers panel), each as tall as the row of tools
+   beside it (52 px, 4 px apart): eye · name · source · "…" on the first line, Opacity and the
+   blend mode on the second. The active pass (new tools go there; its row is tinted) is the
+   raised card with an orange edge. A look of one pass at 100% Normal keeps one card whose second
+   line is a dashed "+ stack a pass". Saved looks dragged from My Looks drop between the passes,
+   over the cards or their rows (.pass-drop: a line across the table). The column is 280 px
+   (264 at 1279 px and below), 44 px more while the "Baked" tag shows. */
 .chain-passes {
+  position: -webkit-sticky;
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  grid-column: 1;
+  grid-row: 1 / -1;
   display: flex;
   flex-direction: column;
-  flex: 0 0 320px;
+  gap: 4px;
+  width: 280px;
   min-width: 0;
-  padding: 7px 8px 5px 10px;
+  padding: 0 8px 0 10px;
   border-right: 1px solid var(--edge-soft);
-  transition: flex-basis 0.2s var(--ease);
+  background: var(--header);
+  transition: box-shadow 0.15s;
 }
-.chain-passes.is-stack { flex-basis: 416px; }
-.chain-passes.is-simple { flex-basis: 280px; }
-/* The "Baked" tag would squeeze the Strength track of the simple column to a few pixels. */
-.chain-passes.is-simple.has-bake { flex-basis: 324px; }
-/* The first width (simple or stack, for a restored or re-edited look) is taken at once, not slid
-   into from the default while the names squeeze to a letter. */
-.app.is-booting .chain-passes { transition: none; }
-.pass-head { display: flex; align-items: center; gap: 6px; flex: none; height: 18px; margin-top: 6px; padding: 0 0 0 3px; white-space: nowrap; }
+/* The "Baked" tag would squeeze the Strength track to a few pixels. */
+.chain-passes.has-bake { width: 324px; }
+.chain.is-scrolled-x .chain-passes { box-shadow: 10px 0 10px -8px rgba(0, 0, 0, 0.65); }
+.pass-head { position: -webkit-sticky; position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px; flex: none; height: 22px; padding: 0 0 0 3px; background: var(--header); white-space: nowrap; }
 .pass-title { color: var(--text-2); font-size: 12px; font-weight: 560; font-stretch: 106%; }
 .pass-num { color: var(--pewter); font-size: 12px; font-weight: 520; }
 .pass-num:empty { display: none; }
@@ -1409,54 +1497,41 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 /* Photoshop / Photopea: Top is active below 100% strength, so Apply bakes it (amber: attention). */
 .pass-bake { flex: none; padding: 0 6px; border-radius: 5px; background: rgba(var(--amber-rgb), 0.14); color: var(--amber); font-size: 10.5px; font-weight: 600; line-height: 16px; cursor: help; }
 
-.pass-list {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1 1 auto;
-  min-height: 0;
-  margin-top: 5px;
-  padding: 2px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  border: 1px solid var(--edge-soft);
-  border-radius: var(--r-unit);
-  /* Scroll shadows: the covers move with the rows (local), the shades stay at the edges, so a
-     shade shows only where more rows are scrolled out of sight. */
-  background:
-    linear-gradient(var(--well) 40%, rgba(21, 24, 26, 0)) center top / 100% 14px no-repeat local,
-    linear-gradient(rgba(21, 24, 26, 0), var(--well) 60%) center bottom / 100% 14px no-repeat local,
-    radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0)) center top / 100% 7px no-repeat,
-    radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0)) center bottom / 100% 7px no-repeat,
-    var(--well);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
-  scrollbar-width: thin;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.pass-list::-webkit-scrollbar { width: 6px; }
-.pass-list::-webkit-scrollbar-thumb { border-width: 1px; }
+.pass-list { position: relative; display: flex; flex-direction: column; gap: 4px; flex: none; min-height: 0; }
 .pass-row {
   position: relative;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 108px 78px 22px 22px;
+  grid-template-columns: 22px minmax(0, 1fr) 22px 22px;
+  grid-template-rows: 22px 22px;
+  align-content: center;
   align-items: center;
-  gap: 0 4px;
+  gap: 2px 3px;
   flex: none;
-  height: 25px;
-  padding: 0 2px;
-  border-radius: 8px;
+  height: 52px;
+  padding: 0 3px 0 2px;
+  border: 1px solid var(--edge-soft);
+  border-radius: var(--r-unit);
   outline: none;
-  transition: background-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+  background: var(--well);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
 }
-.pass-row.is-simple { grid-template-columns: 22px minmax(0, 1fr) 22px; }
-.pass-row:hover { background: rgba(255, 255, 255, 0.03); }
-.pass-row.is-on { background: var(--raised-2); box-shadow: var(--lift), inset 2px 0 0 var(--ice); }
+.pass-row > .pass-eye { grid-column: 1; grid-row: 1; }
+.pass-row > .pass-grab { grid-column: 2; grid-row: 1; }
+.pass-row > .pass-src { grid-column: 3; grid-row: 1; }
+.pass-row > .pass-more { grid-column: 4; grid-row: 1; }
+.pass-row.is-simple > .pass-grab { grid-column: 2 / 4; }
+.pass-row > .pass-hint, .pass-row > .pass-ctl { grid-column: 2 / 5; grid-row: 2; }
+.pass-ctl { display: grid; grid-template-columns: minmax(0, 1fr) 86px; align-items: center; gap: 0 4px; min-width: 0; }
+.pass-row:hover { border-color: var(--hover-edge); }
+.pass-row.is-on { border-color: transparent; background: var(--raised-2); box-shadow: var(--lift), inset 2px 0 0 var(--orange); }
 .pass-row:focus-visible { box-shadow: var(--ring); }
 .pass-row.is-on:focus-visible { box-shadow: var(--ring), 0 1px 2px rgba(0, 0, 0, 0.5); }
 .pass-row.is-error { box-shadow: inset 0 0 0 1px rgba(var(--brick-rgb), 0.6); }
-.pass-row.is-on.is-error { box-shadow: var(--lift), inset 2px 0 0 var(--ice), inset 0 0 0 1px rgba(var(--brick-rgb), 0.6); }
+.pass-row.is-on.is-error { box-shadow: var(--lift), inset 2px 0 0 var(--orange), inset 0 0 0 1px rgba(var(--brick-rgb), 0.6); }
 .pass-row.is-dragging { opacity: 0.3; }
+.is-copy-drag .pass-row.is-dragging { opacity: 1; }   /* Option/Alt-drag duplicates: the original stays */
 .pass-grab { display: flex; align-items: center; gap: 3px; min-width: 0; height: 100%; padding-left: 1px; cursor: pointer; }
 .pass-grab[draggable="true"] { cursor: grab; }
 .pass-grab[draggable="true"]:active { cursor: grabbing; }
@@ -1482,18 +1557,18 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .pass-blend .gx-choice { padding: 0; }
 .pass-blend .gx-w .gx-select { height: 22px; padding: 0 15px 0 4px; border-color: transparent; background: transparent; box-shadow: none; color: var(--text-2); font-size: 11.5px; text-overflow: ellipsis; }
 .pass-blend .gx-w .gx-select:hover { border-color: var(--edge); background: var(--well); }
-.pass-blend .gx-w .gx-select:focus-visible { border-color: var(--focus-edge); background: var(--well); box-shadow: 0 0 0 2px var(--ice-dim); }
+.pass-blend .gx-w .gx-select:focus-visible { border-color: var(--focus-edge); background: var(--well); box-shadow: 0 0 0 2px var(--orange-dim); }
 .pass-blend .gx-w .gx-select-wrap > .gx-icon { right: 2px; }
-/* One pass: the dashed hint under it (Chimera's empty box, like a zone's "+ drop a tool"). */
+/* One pass: the dashed hint on its card's second line (Chimera's empty box, like a cell's "+"). */
 .pass-hint {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: none;
-  height: 25px;
+  min-width: 0;
+  height: 22px;
   padding: 0 8px;
   border: 1px dashed var(--dash);
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   color: var(--pewter);
   font-size: 11.5px;
@@ -1503,45 +1578,20 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 .pass-hint:hover { border-color: #4a5057; background: rgba(255, 255, 255, 0.02); color: var(--text-2); }
 .pass-hint:focus-visible { outline: none; box-shadow: var(--ring); }
-.pass-hint-item { display: flex; flex-direction: column; flex: none; }
 .pass-hint-drop { display: none; }
-/* Drag and drop: the insertion line, a saved look on its way from My Looks. */
-.pass-drop { position: absolute; top: 0; left: 4px; right: 4px; z-index: 2; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--ice); box-shadow: 0 0 8px rgba(var(--ice-rgb), 0.65); pointer-events: none; }
-.chain.is-look-drag .pass-list { border-color: rgba(var(--ice-rgb), 0.45); }
-.chain.is-look-drag .pass-hint { border-color: rgba(var(--ice-rgb), 0.45); color: var(--ice); }
+/* Drag and drop: the insertion line across the table, a saved look on its way from My Looks. */
+.pass-drop { position: absolute; top: 0; left: 6px; right: 6px; z-index: 6; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--orange); box-shadow: 0 0 8px rgba(var(--orange-rgb), 0.65); pointer-events: none; }
+.chain.is-look-drag .pass-row { border-color: rgba(var(--orange-rgb), 0.3); }
+.chain.is-look-drag .pass-hint { border-color: rgba(var(--orange-rgb), 0.45); color: var(--orange); }
 .chain.is-look-drag .pass-hint-idle { display: none; }
 .chain.is-look-drag .pass-hint-drop { display: inline; }
-.chain-zones.is-look-target { background: rgba(var(--ice-rgb), 0.035); box-shadow: inset 0 0 0 1px rgba(var(--ice-rgb), 0.5); }
-/* The zones show the active pass: dimmed while it is hidden. */
-.chain.is-pass-hidden .zone:not(.zone-any) .zone-list { opacity: 0.5; }
-@media (max-width: 1439px) {
-  .chain-passes { flex-basis: 296px; }
-  .chain-passes.is-stack { flex-basis: 372px; }
-  .pass-row { grid-template-columns: 22px minmax(0, 1fr) 92px 78px 22px 22px; }
-}
 @media (max-width: 1279px) {
-  .chain-passes { flex-basis: 280px; }
-  .chain-passes.is-stack { flex-basis: 344px; }
-  .pass-row { grid-template-columns: 22px minmax(0, 1fr) 80px 76px 22px 22px; gap: 0 3px; }
-}
-@media (max-width: 1180px) {
-  .chain-passes.is-stack { flex-basis: 340px; }
-}
-@media (max-height: 760px) {
-  .pass-head { margin-top: 5px; }
-  .pass-list { margin-top: 4px; }
-  .pass-row, .pass-hint { height: 23px; }
-}
-/* Tall windows: the footer grows by a row (25 px + the 2 px gap) for a third and a fourth pass. */
-@media (min-height: 761px) {
-  .app.pass-rows-3 { grid-template-rows: var(--toolbar-h) minmax(0, 1fr) calc(var(--chain-h) + 27px); }
-  .app.pass-rows-4 { grid-template-rows: var(--toolbar-h) minmax(0, 1fr) calc(var(--chain-h) + 54px); }
-  .app.pass-rows-3 ~ #overlay-root .toasts { bottom: calc(var(--chain-h) + 41px); }
-  .app.pass-rows-4 ~ #overlay-root .toasts { bottom: calc(var(--chain-h) + 68px); }
+  .chain-passes { width: 264px; }
+  .chain-passes.has-bake { width: 308px; }
 }
 
 /* ===== Chain: chips ===== */
-/* A tool in the chain: Chimera's row card; selected = ice edge and glow. */
+/* A tool in the chain: Chimera's row card; selected = orange edge and glow. */
 .chip {
   position: relative;
   display: flex;
@@ -1562,8 +1612,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s, background-color 0.15s;
 }
 .chip:hover { border-color: var(--hover-edge); }
-.chip:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
-.chip.is-selected { border-color: rgba(var(--ice-rgb), 0.75); box-shadow: 0 0 0 1px rgba(var(--ice-rgb), 0.5), 0 0 16px rgba(var(--ice-rgb), 0.18), inset 0 1px 0 var(--bevel); }
+.chip:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.chip.is-selected { border-color: rgba(var(--orange-rgb), 0.75); box-shadow: 0 0 0 1px rgba(var(--orange-rgb), 0.5), 0 0 16px rgba(var(--orange-rgb), 0.18), inset 0 1px 0 var(--bevel); }
 .chip:active { cursor: grabbing; }
 .chip-icon { display: flex; flex: none; color: var(--st); transition: opacity 0.15s; }
 /* width 0 (it grows to fill): a long summary ("azure 30% / orange 30%") must not raise the
@@ -1582,33 +1632,44 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .chip.is-disabled .chip-icon, .chip.is-disabled .chip-text { opacity: 0.45; }
 .chip.is-disabled .chip-eye { color: var(--amber); }
 .chip.is-drag-source { opacity: 0.3; }
+.is-copy-drag .chip.is-drag-source { opacity: 1; }   /* Option/Alt-drag duplicates: the original stays */
 .chip.is-error { border-color: var(--brick); box-shadow: 0 0 0 1px rgba(var(--brick-rgb), 0.55), inset 0 1px 0 var(--bevel); }
 .chip.is-error .chip-sum { color: var(--brick); }
 
 /* ===== Chain: drag and drop, Strength ===== */
+/* Where a dragged tool goes: a vertical line between a cell's chips; in Top, whose chips run
+   down a column, a horizontal one (70-chain sets its width and place). */
 .drop-indicator {
   position: absolute;
-  top: 28px;
-  bottom: 7px;
+  top: 5px;
+  bottom: 5px;
   left: 0;
   display: none;
   width: 2px;
   margin-left: -1px;
   border-radius: 1px;
-  background: var(--ice);
-  box-shadow: 0 0 8px rgba(var(--ice-rgb), 0.65);
+  background: var(--orange);
+  box-shadow: 0 0 8px rgba(var(--orange-rgb), 0.65);
   pointer-events: none;
 }
-.chain.is-dragging .zone.drop-allowed { border-color: rgba(var(--ice-rgb), 0.4); }
-.chain.is-dragging .zone.drop-allowed .zone-hint { border-color: rgba(var(--ice-rgb), 0.35); color: var(--ice); }
+.zone-any .drop-indicator { top: 0; bottom: auto; width: 168px; height: 2px; margin: 0; }
+.chain.is-dragging .zone.drop-allowed { border-color: rgba(var(--orange-rgb), 0.4); }
+.chain.is-dragging .zone.drop-allowed .zone-hint { border-color: rgba(var(--orange-rgb), 0.35); color: var(--orange); }
 .chain.is-dragging .zone.drop-disallowed { opacity: 0.35; filter: grayscale(0.7); cursor: not-allowed; }
-/* The tint goes over the well, so a pinned zone (.zone-any) stays opaque. */
+/* The tint goes over the well, so the cell stays opaque under the sticky heads. */
 .chain.is-dragging .zone.is-drop-target {
-  border-color: var(--ice);
-  background: linear-gradient(0deg, rgba(var(--ice-rgb), 0.07), rgba(var(--ice-rgb), 0.07)), var(--well);
-  box-shadow: inset 0 0 0 1px var(--ice), inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  border-color: var(--orange);
+  background: linear-gradient(0deg, rgba(var(--orange-rgb), 0.07), rgba(var(--orange-rgb), 0.07)), var(--well);
+  box-shadow: inset 0 0 0 1px var(--orange), inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
-.chain.is-dragging .zone-any.is-drop-target { box-shadow: inset 0 0 0 1px var(--ice), 0 0 0 7px var(--header), -12px 0 12px -6px rgba(0, 0, 0, 0.55); }
+/* Top: the column itself stays bare, its well lights up. */
+.chain.is-dragging .zone-any.drop-allowed .zone-list { border-color: rgba(var(--orange-rgb), 0.4); }
+.chain.is-dragging .zone-any.is-drop-target { background: none; box-shadow: none; }
+.chain.is-dragging .zone-any.is-drop-target .zone-list {
+  border-color: var(--orange);
+  background: linear-gradient(0deg, rgba(var(--orange-rgb), 0.07), rgba(var(--orange-rgb), 0.07)), var(--well);
+  box-shadow: inset 0 0 0 1px var(--orange), inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
 
 .chain-strength { display: flex; align-items: center; flex: 0 0 236px; min-width: 0; padding: 0 16px 0 14px; border-left: 1px solid var(--edge-soft); background: var(--header); }
 .chain-strength > * { width: 100%; }
@@ -1652,7 +1713,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .menu-item.is-danger:hover, .menu-item.is-danger:focus-visible { background: rgba(var(--brick-rgb), 0.14); }
 .menu-icon { display: flex; justify-content: center; flex: none; width: 16px; color: var(--pewter); }
 .menu-item:hover .menu-icon, .menu-item:focus-visible .menu-icon { color: var(--silver); }
-.menu-item.is-checked .menu-icon { color: var(--ice); }
+.menu-item.is-checked .menu-icon { color: var(--orange); }
 .menu-item:disabled .menu-icon { color: var(--lead); }
 .menu-item.is-danger .menu-icon { color: inherit; }
 .menu-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1697,7 +1758,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 .toast.is-in { opacity: 1; transform: none; }
 .toast.is-out { opacity: 0; transform: translateY(6px); }
-.toast-icon { display: flex; flex: none; margin-top: 1.5px; color: var(--ice); }
+.toast-icon { display: flex; flex: none; margin-top: 1.5px; color: var(--orange); }
 .toast-ok .toast-icon { color: var(--ok); }
 .toast-warn { border-color: rgba(var(--amber-rgb), 0.45); }
 .toast-warn .toast-icon { color: var(--amber); }
@@ -1768,7 +1829,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   box-shadow: inset 0 1px 0 var(--bevel), var(--shadow-dialog);
 }
 .busy-title { display: flex; align-items: center; gap: 10px; color: var(--silver); font-size: 15px; font-weight: 560; font-stretch: 112%; }
-.busy-spin { display: flex; color: var(--ice); animation: gx-app-spin 0.9s linear infinite; }
+.busy-spin { display: flex; color: var(--orange); animation: gx-app-spin 0.9s linear infinite; }
 .busy-text { min-height: 18px; margin: 10px 0 12px; color: var(--pewter); font-size: 12.5px; }
 .busy-bar { height: 6px; overflow: hidden; border: 1px solid var(--edge-soft); border-radius: 3px; background: var(--well); }
 .busy-fill { width: 100%; height: 100%; background: var(--silver-fill); transform: scaleX(0); transform-origin: left center; transition: transform 0.2s; }
@@ -1788,9 +1849,9 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: opacity 0.12s;
 }
 .drop-overlay.is-on { opacity: 1; }
-.drop-overlay::before { content: ""; position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px; border: 2px dashed rgba(var(--ice-rgb), 0.55); border-radius: var(--r-panel); background: rgba(var(--ice-rgb), 0.035); }
-.drop-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 28px; border: 1px solid rgba(var(--ice-rgb), 0.5); border-radius: 14px; background: var(--toast); box-shadow: var(--shadow-toast); }
-.drop-card .ic { color: var(--ice); }
+.drop-overlay::before { content: ""; position: absolute; top: 10px; left: 10px; right: 10px; bottom: 10px; border: 2px dashed rgba(var(--orange-rgb), 0.55); border-radius: var(--r-panel); background: rgba(var(--orange-rgb), 0.035); }
+.drop-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 28px; border: 1px solid rgba(var(--orange-rgb), 0.5); border-radius: 14px; background: var(--toast); box-shadow: var(--shadow-toast); }
+.drop-card .ic { color: var(--orange); }
 .drop-title { color: var(--silver); font-size: 15px; font-weight: 560; font-stretch: 112%; }
 .drop-sub { color: var(--pewter); font-size: 12px; }
 
@@ -1817,11 +1878,18 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 @keyframes gx-app-shimmer { from { background-position: 160% 0; } to { background-position: -60% 0; } }
 
 /* ===== Responsive ===== */
+/* Photoshop's toolbar also holds Pass layers, Cancel and Apply: below 1680 px the Pass layers
+   toggle keeps only its icon (its tooltip says the rest; orange when on), so the document and the
+   re-edit chip keep their room. Photoshop's Studio window is often narrower than that. */
+@media (max-width: 1679px) {
+  #btn-pass-layers .btn-label { display: none; }
+  #btn-pass-layers { width: 30px; padding: 0; }
+}
 @media (max-width: 1440px) {
   .host-doc { max-width: 160px; }
   .host-size, .look-label { display: none; }
-  #btn-scopes .btn-label, #btn-pass-layers .btn-label { display: none; }
-  #btn-scopes, #btn-pass-layers { width: 30px; padding: 0; }
+  #btn-scopes .btn-label { display: none; }
+  #btn-scopes { width: 30px; padding: 0; }
 }
 @media (max-width: 1439px) {
   .brand-ver { display: none; }
@@ -1841,6 +1909,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   .chain-strength { flex-basis: 210px; padding: 0 12px; }
   .chip { flex-basis: 156px; min-width: 112px; }
   .zone-hint { min-width: 96px; }
+  .zone-any .zone-list { grid-template-columns: repeat(var(--top-cols, 1), 156px); grid-auto-columns: 156px; }
 }
 /* At 1180 px and below the brand keeps only its mark, so the look name keeps its room. */
 @media (max-width: 1180px) {
@@ -1853,9 +1922,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   .chain-strength { flex-basis: 176px; }
 }
 @media (max-height: 760px) {
-  :root { --chain-h: 94px; --toolbar-h: 46px; }
-  .chip { height: 42px; }
-  .zone-list { min-height: 42px; margin-top: 4px; }
+  :root { --toolbar-h: 46px; }
   .scopes-body .gx-scope { height: 124px; }
   .ctl-empty { padding-top: 32px; }
 }
