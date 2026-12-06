@@ -182,6 +182,22 @@ button { -webkit-tap-highlight-color: transparent; }
 /* While the Studio boots it takes its first layout at once: a window under 1280 px folds My
    Looks without sliding it shut every time the Studio opens. */
 .app.is-booting .workspace { transition: none; }
+/* A handle on each side panel's inner edge (a separator, 90-app): drag to resize the panel,
+   double-click (or Enter) for its usual width; an orange line on the edge under the pointer,
+   while resizing and when focused. It reaches 5 px into the viewer and 3 px into the panel
+   (whose scrollbar runs along that edge); a folded panel has none. While one is dragged (or the
+   widths kept from last time come back) the columns follow at once, without sliding. */
+.workspace { position: relative; }
+.panel-resize { position: absolute; top: 0; bottom: 0; z-index: 7; width: 8px; outline: none; cursor: col-resize; touch-action: none; }
+.panel-resize-left { left: calc(var(--left-w) - 3px); }
+.panel-resize-right { right: calc(var(--right-w) - 3px); }
+.panel-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: transparent; transition: background-color 0.15s; }
+.panel-resize-right::after { left: auto; right: 2px; }
+.panel-resize:hover::after, .panel-resize.is-dragging::after { background: rgba(var(--orange-rgb), 0.55); }
+.panel-resize:focus-visible::after { background: var(--orange); }
+.app.left-collapsed .panel-resize-left, .app.right-collapsed .panel-resize-right { display: none; }
+.app.is-resizing-panels .workspace { transition: none; }
+.app.is-resizing-panels { -webkit-user-select: none; user-select: none; }
 
 .app:not(.is-ps) .ps-only { display: none !important; }
 .app.is-ps .browser-only { display: none !important; }
@@ -1257,11 +1273,18 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .fb-out { color: var(--text-2); }
 
 /* ===== Scopes dock ===== */
-.scopes-dock { flex: none; padding: 8px 10px 10px; border-top: 1px solid var(--edge-soft); background: var(--header); }
+/* The scope is --scopes-h tall when the user dragged the dock's top edge (.scopes-resize, a
+   separator, 90-app): 168 px otherwise, 124 on windows 760 px tall or less. */
+.scopes-dock { position: relative; flex: none; padding: 8px 10px 10px; border-top: 1px solid var(--edge-soft); background: var(--header); }
 .scopes-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding-left: 4px; }
 .scopes-modes { display: flex; flex: 1 1 auto; justify-content: center; min-width: 0; }
 .scopes-body { min-height: 60px; }
-.scopes-body .gx-scope { height: 168px; }
+.scopes-body .gx-scope { height: var(--scopes-h, 168px); }
+.scopes-resize { position: absolute; top: -5px; left: 0; right: 0; z-index: 2; height: 9px; outline: none; cursor: row-resize; touch-action: none; }
+.scopes-resize::after { content: ""; position: absolute; top: 3px; left: 0; right: 0; height: 2px; background: transparent; transition: background-color 0.15s; }
+.scopes-resize:hover::after, .scopes-resize.is-dragging::after { background: rgba(var(--orange-rgb), 0.55); }
+.scopes-resize:focus-visible::after { background: var(--orange); }
+.app.is-resizing-scopes { -webkit-user-select: none; user-select: none; }
 
 /* ===== Chain ===== */
 /* The chain footer (UI.chain, 70-chain.js): a table of the look's passes, ONE ROW PER PASS, top
@@ -1271,25 +1294,34 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
    footer (.chain-scroll): the column heads stick to its top and the pass column to its left,
    with a shade under them while scrolled. Top is a column of its own at the right, outside the
    table (see Chain: Top zone).
-   Sizes are fixed, so the cards line up with the rows and 70-chain can compute the footer's
-   height (UI.chain.SIZE holds the same numbers): column heads 22 px, rows 52 px (a 44 px chip
-   in a well padded 3 px), 4 px between rows, the table padded 6 px at the top and 2 px at the
+   Sizes, so the cards line up with the rows and 70-chain can compute the footer's height
+   (UI.chain.SIZE holds the same numbers): column heads 22 px, rows at least 52 px (a 44 px chip
+   in a well padded 3 px; a footer made taller than its rows need with the handle shares the
+   extra height out equally, the cards stretching with their rows), 4 px between rows, the table padded 6 px at the top and 2 px at the
    bottom, plus the footer's 1 px border and 6 px kept under the table for a horizontal
    scrollbar. 70-chain sets --chain-h, the footer's height, on the root element: automatic, or
    the user's own (the handle on the footer's top edge). */
 .chain { position: relative; display: flex; align-items: stretch; min-width: 0; min-height: 0; border-top: 1px solid var(--edge-soft); background: var(--header); box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35); }
-.chain-scroll { flex: 1 1 auto; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* isolation: the scroller is a stacking context, so WebKit (Photoshop's Studio) composites the
+   table and its sticky column heads as one layer. Without it every positioned piece of the table
+   gets its own layer, and after a re-layout (the first chip in a row, say) WebKit could leave a
+   head with no layer at all: the Post head and its chevron went missing until the next change. */
+.chain-scroll { flex: 1 1 auto; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; isolation: isolate; }
 .chain-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
 .chain-scroll::-webkit-scrollbar-thumb { border-width: 1px; }
 /* Columns: the pass column, an 8 px gap, then the five stages with 14 px chevron columns between
    them. A stage column is as wide as its widest cell: chips at 168 px when there is room,
    shrinking to their 118 px minimum before the table starts to scroll (fit-content). Rows:
-   the column heads, then one row per pass (--rows, set by 70-chain). */
+   the column heads, then one row per pass (--rows, set by 70-chain), each at least 52 px and
+   an equal share of what the footer has to spare: the table is at least as tall as the footer
+   minus the 6 px kept for a horizontal scrollbar, so at the automatic height (every row in
+   whole) nothing grows, and one pass in a tall footer fills it. */
 .chain-table {
   position: relative;
   display: grid;
   grid-template-columns: max-content 8px repeat(4, auto 14px) auto;
-  grid-template-rows: 22px repeat(var(--rows, 1), 52px);
+  grid-template-rows: 22px repeat(var(--rows, 1), minmax(52px, 1fr));
+  min-height: calc(100% - 6px);
   row-gap: 4px;
   width: -webkit-fit-content;
   width: fit-content;
@@ -1463,7 +1495,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
    raised card with an orange edge. A look of one pass at 100% Normal keeps one card whose second
    line is a dashed "+ stack a pass". Saved looks dragged from My Looks drop between the passes,
    over the cards or their rows (.pass-drop: a line across the table). The column is 280 px
-   (264 at 1279 px and below), 44 px more while the "Baked" tag shows. */
+   (264 at 1279 px and below), or --passes-w, the width the user dragged its right edge to
+   (.passes-resize; 70-chain sets it on the footer), 44 px more while the "Baked" tag shows. */
 .chain-passes {
   position: -webkit-sticky;
   position: sticky;
@@ -1474,7 +1507,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 280px;
+  width: var(--passes-w, 280px);
   min-width: 0;
   padding: 0 8px 0 10px;
   border-right: 1px solid var(--edge-soft);
@@ -1482,7 +1515,15 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   transition: box-shadow 0.15s;
 }
 /* The "Baked" tag would squeeze the Strength track to a few pixels. */
-.chain-passes.has-bake { width: 324px; }
+.chain-passes.has-bake { width: calc(var(--passes-w, 280px) + 44px); }
+/* The handle on the column's right edge (a separator, 70-chain): drag to resize the column,
+   double-click (or Enter) for its usual width; an orange line on the edge under the pointer,
+   while resizing and when focused. It reaches into the 8 px gap beside the column. */
+.passes-resize { position: absolute; top: 0; bottom: 0; right: -5px; z-index: 2; width: 8px; outline: none; cursor: col-resize; touch-action: none; }
+.passes-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background-color 0.15s; }
+.passes-resize:hover::after, .passes-resize.is-dragging::after { background: rgba(var(--orange-rgb), 0.55); }
+.passes-resize:focus-visible::after { background: var(--orange); }
+.chain.is-resizing-passes { -webkit-user-select: none; user-select: none; }
 .chain.is-scrolled-x .chain-passes { box-shadow: 10px 0 10px -8px rgba(0, 0, 0, 0.65); }
 .pass-head { position: -webkit-sticky; position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px; flex: none; height: 22px; padding: 0 0 0 3px; background: var(--header); white-space: nowrap; }
 .pass-title { color: var(--text-2); font-size: 12px; font-weight: 560; font-stretch: 106%; }
@@ -1497,7 +1538,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 /* Photoshop / Photopea: Top is active below 100% strength, so Apply bakes it (amber: attention). */
 .pass-bake { flex: none; padding: 0 6px; border-radius: 5px; background: rgba(var(--amber-rgb), 0.14); color: var(--amber); font-size: 10.5px; font-weight: 600; line-height: 16px; cursor: help; }
 
-.pass-list { position: relative; display: flex; flex-direction: column; gap: 4px; flex: none; min-height: 0; }
+.pass-list { position: relative; display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-height: 0; }
 .pass-row {
   position: relative;
   display: grid;
@@ -1506,8 +1547,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   align-content: center;
   align-items: center;
   gap: 2px 3px;
-  flex: none;
-  height: 52px;
+  flex: 1 1 0;            /* as tall as its row: 52 px, or a share of a taller footer */
+  min-height: 52px;
   padding: 0 3px 0 2px;
   border: 1px solid var(--edge-soft);
   border-radius: var(--r-unit);
@@ -1586,8 +1627,8 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .chain.is-look-drag .pass-hint-idle { display: none; }
 .chain.is-look-drag .pass-hint-drop { display: inline; }
 @media (max-width: 1279px) {
-  .chain-passes { width: 264px; }
-  .chain-passes.has-bake { width: 308px; }
+  .chain-passes { width: var(--passes-w, 264px); }
+  .chain-passes.has-bake { width: calc(var(--passes-w, 264px) + 44px); }
 }
 
 /* ===== Chain: chips ===== */
@@ -1635,6 +1676,31 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .is-copy-drag .chip.is-drag-source { opacity: 1; }   /* Option/Alt-drag duplicates: the original stays */
 .chip.is-error { border-color: var(--brick); box-shadow: 0 0 0 1px rgba(var(--brick-rgb), 0.55), inset 0 1px 0 var(--bevel); }
 .chip.is-error .chip-sum { color: var(--brick); }
+/* In the table a chip grows with its row, all of it together (card, icon, type, buttons, and
+   the cell's "+"): --chip-s, set on the table by 70-chain, is 1 at a row's 52 px, up to 1.5 in a
+   taller row, and only as much as still fits across the footer without scrolling sideways.
+   Top's chips keep their size (its well has 44 px rows). */
+/* 70-chain measures the table's narrowest width on a hidden copy of it, never on the table. What
+   can't change that width isn't laid out: the pass column has its own width, and a chip's
+   contents (66 px at most at 1x) stay inside its 118 px minimum. */
+.chain-table.is-probe { position: absolute; top: 0; left: 0; z-index: -1; visibility: hidden; pointer-events: none; width: min-content; min-width: 0; min-height: 0; }
+.chain-table.is-probe .chain-headband, .chain-table.is-probe .col-head, .chain-table.is-probe .zone-arrow { position: static; }
+.chain-table.is-probe .chain-passes > *, .chain-table.is-probe .chip > * { display: none; }
+.chain-table .chip {
+  flex-basis: calc(168px * var(--chip-s, 1));
+  min-width: calc(118px * var(--chip-s, 1));
+  height: calc(44px * var(--chip-s, 1));
+  gap: calc(8px * var(--chip-s, 1));
+  padding: 0 calc(6px * var(--chip-s, 1)) 0 calc(10px * var(--chip-s, 1));
+  border-radius: calc(9px * var(--chip-s, 1));
+}
+.chain-table .chip-icon .ic { width: calc(16px * var(--chip-s, 1)); height: calc(16px * var(--chip-s, 1)); }
+.chain-table .chip-name { font-size: calc(12.5px * var(--chip-s, 1)); }
+.chain-table .chip-sum { font-size: calc(11px * var(--chip-s, 1)); }
+.chain-table .chip-btns { gap: calc(2px * var(--chip-s, 1)); }
+.chain-table .chip-btn { width: calc(18px * var(--chip-s, 1)); height: calc(18px * var(--chip-s, 1)); border-radius: calc(5px * var(--chip-s, 1)); }
+.chain-table .chip-btn .ic, .chain-table .zone-add .ic { width: calc(13px * var(--chip-s, 1)); height: calc(13px * var(--chip-s, 1)); }
+.chain-table .zone-add { width: calc(20px * var(--chip-s, 1)); height: calc(20px * var(--chip-s, 1)); }
 
 /* ===== Chain: drag and drop, Strength ===== */
 /* Where a dragged tool goes: a vertical line between a cell's chips; in Top, whose chips run
@@ -1908,6 +1974,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
   #btn-open { width: 30px; padding: 0; }
   .chain-strength { flex-basis: 210px; padding: 0 12px; }
   .chip { flex-basis: 156px; min-width: 112px; }
+  .chain-table .chip { flex-basis: calc(156px * var(--chip-s, 1)); min-width: calc(112px * var(--chip-s, 1)); }
   .zone-hint { min-width: 96px; }
   .zone-any .zone-list { grid-template-columns: repeat(var(--top-cols, 1), 156px); grid-auto-columns: 156px; }
 }
@@ -1923,7 +1990,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 }
 @media (max-height: 760px) {
   :root { --toolbar-h: 46px; }
-  .scopes-body .gx-scope { height: 124px; }
+  .scopes-body .gx-scope { height: var(--scopes-h, 124px); }
   .ctl-empty { padding-top: 32px; }
 }
 

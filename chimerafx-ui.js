@@ -9,6 +9,7 @@
  *
  *   UI.dom.h(tag, attrs, ...children)   element factory (HTML + common SVG tags)
  *   UI.dom.$ / $$ / on / debounce / rafThrottle / clamp
+ *   UI.dom.resizer(el, opts)            a separator handle: drag, arrows, Home / End, double-click for the default
  *   UI.dom.icon(name, size)             inline SVG icon (1.5px non-scaling stroke)
  *   UI.dom.toolIcon(key, size)          icon for a tool def's `icon` key (tool meaning of shared keys)
  *   UI.dom.MARK_ROWS / markSvg(opts)    the ChimeraFX dot mark (rows + SVG markup string)
@@ -153,6 +154,81 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     t.cancel = function () { if (id !== null) { caf(id); id = null; } };
     t.flush = function () { if (id !== null) { caf(id); run(); } };
     return t;
+  };
+
+  /**
+   * Makes `el` (role separator) a handle that resizes something along one axis: drag it (a 2 px
+   * dead zone, then the size follows the pointer; 'is-dragging' on the handle meanwhile), arrows
+   * (±step: along the axis they move the handle, across it Up / Right grows and Down / Left
+   * shrinks), Home / End (the range's ends), double-click or Enter (the default: set(null)).
+   * Sizes are rounded and kept in range() before set() sees them. opts:
+   *   axis: 'x' | 'y'; sign: 1 when the pointer moving right / down makes the size larger, -1 when smaller;
+   *   get(): the size now (px); range(): { min, max } (px);
+   *   set(px | null, final): applies a size (null: the default). final: the end of a drag, a key, a double-click;
+   *   step: px per arrow key (16); onStart() / onEnd(moved): around a drag.
+   * Returns { sync() }: updates aria-valuemin / -max / -now (call it when the size changed elsewhere).
+   * (The footer's handle in 70-chain predates this; it steps by whole rows.)
+   */
+  D.resizer = function (el, opts) {
+    var axis = opts.axis === 'y' ? 'y' : 'x', sign = opts.sign < 0 ? -1 : 1, step = opts.step > 0 ? opts.step : 16;
+    var drag = null;
+    function pos(e) { return axis === 'x' ? e.clientX : e.clientY; }
+    function sync() {
+      var rg = opts.range();
+      el.setAttribute('aria-valuemin', String(Math.round(rg.min)));
+      el.setAttribute('aria-valuemax', String(Math.round(Math.max(rg.min, rg.max))));
+      el.setAttribute('aria-valuenow', String(Math.round(opts.get())));
+    }
+    function apply(px, final) {
+      var rg = opts.range();
+      opts.set(px === null ? null : Math.round(D.clamp(px, rg.min, Math.max(rg.min, rg.max))), !!final);
+      sync();
+    }
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      drag = { at: pos(e), size: opts.get(), moved: false, last: null };
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      el.classList.add('is-dragging');
+      if (opts.onStart) opts.onStart();
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var d = pos(e) - drag.at;
+      if (!drag.moved && Math.abs(d) < 2) return;
+      drag.moved = true;
+      drag.last = drag.size + sign * d;
+      apply(drag.last, false);
+    });
+    function end() {
+      if (!drag) return;
+      var d = drag;
+      drag = null;
+      el.classList.remove('is-dragging');
+      if (d.moved) apply(d.last, true);
+      if (opts.onEnd) opts.onEnd(d.moved);
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('lostpointercapture', end);
+    el.addEventListener('dblclick', function (e) { e.preventDefault(); apply(null, true); });
+    el.addEventListener('keydown', function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var k = e.key, now = opts.get(), next;
+      var x = axis === 'x';
+      if (k === (x ? 'ArrowRight' : 'ArrowDown')) next = now + sign * step;
+      else if (k === (x ? 'ArrowLeft' : 'ArrowUp')) next = now - sign * step;
+      else if (k === (x ? 'ArrowUp' : 'ArrowRight')) next = now + step;
+      else if (k === (x ? 'ArrowDown' : 'ArrowLeft')) next = now - step;
+      else if (k === 'Home') next = opts.range().min;
+      else if (k === 'End') next = opts.range().max;
+      else if (k === 'Enter') { e.preventDefault(); apply(null, true); return; }
+      else return;
+      e.preventDefault();
+      apply(next, true);
+    });
+    sync();
+    return { sync: sync };
   };
 
   /** True when keyboard input is going into a text-entry control. */
@@ -8757,6 +8833,13 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     return 'linear-gradient(90deg, ' + stops.join(', ') + ')';
   }
   C.hueGradient = hueGradient;
+  /** A number slider's track for a param's `gradient` (ParamSpec: colors spread evenly from min to max). */
+  function stopsGradient(stops) {
+    var list = Array.isArray(stops) ? stops.filter(function (c) { return typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c); }) : [];
+    if (list.length < 2) return undefined;
+    return 'linear-gradient(90deg, ' + list.map(function (c, i) { return c + ' ' + (i / (list.length - 1) * 100).toFixed(2) + '%'; }).join(', ') + ')';
+  }
+  C.stopsGradient = stopsGradient;
 
   function stepOf(spec) {
     if (typeof spec.step === 'number' && spec.step > 0) return spec.step;
@@ -9213,7 +9296,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
               min: typeof spec.min === 'number' ? spec.min : 0,
               max: typeof spec.max === 'number' ? spec.max : Math.max(1, Math.abs(value) * 2),
               step: stepOf(spec), value: value, defaultValue: dflt, unit: spec.unit, display: spec.display,
-              hint: spec.hint, gradient: ht && ht.kind === 'hueOffset' ? offsetGradient(ht, tool.params) : (isHue(spec) ? hueGradient(spec) : undefined),
+              hint: spec.hint, gradient: ht && ht.kind === 'hueOffset' ? offsetGradient(ht, tool.params) : (isHue(spec) ? hueGradient(spec) : stopsGradient(spec.gradient)),
               compact: !!opts.compact, accessory: hacc ? hacc.els : null, onInput: input
             });
             if (hacc) { hacc.slider = w; registerAcc(hacc); }
@@ -9644,7 +9727,10 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
  * of the window below the toolbar in whole rows, then the table scrolls (CH.autoHeight). The
  * handle on the footer's top edge (a separator: drag, arrows, Home / End) sets a height of the
  * user's own, kept by 90-app through the state event 'chainHeight' { height } and given back
- * with CH.setHeight; double-click (or Enter) goes back to automatic.
+ * with CH.setHeight; double-click (or Enter) goes back to automatic. The chips in the table grow
+ * with their rows (--chip-s on the table: up to 1.5×, as far as they still fit across; CH.chipScale).
+ * The pass column's right edge is a handle too: its width (--passes-w on the footer) is kept
+ * through the state event 'passesWidth' { width } and given back with CH.setPassesWidth.
  */
 (function (UI, LS) {
   'use strict';
@@ -9660,6 +9746,10 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
    */
   var SIZE = Object.freeze({ head: 22, row: 52, gap: 4, top: 6, bottom: 2, bar: 6, border: 1 });
   CH.SIZE = SIZE;
+  /** A chip's height at scale 1 (styles.css .chip): a row less its cell's 3 px padding and 1 px border above and below. */
+  var CHIP_H = 44;
+  /** The most a chip in the table grows with a taller row (1.5: 66 px tall, in a row of 74 px or more). */
+  var CHIP_SCALE_MAX = 1.5;
   /** The automatic height takes at most this share of the window below the toolbar (whole rows). */
   var AUTO_SHARE = 0.3;
   /** A height of the user's own leaves the viewer at least this tall. */
@@ -9684,6 +9774,12 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   var errorToolId = null;            // the tool that made the last render fail, until the next frame
   var userH = null;                  // the user's own height (px), null: automatic
   var appliedH = 0;                  // the height the footer has now
+  var chipS = 1;                     // the table chips' scale now (--chip-s on the table)
+  var fitKey = null;                 // what that scale was last fitted across the footer for (syncChipScale)
+  var fitScale = 1;                  // the scale fitted then
+  var passesW = null;                // the pass column's width the user dragged to (px), null: the usual one
+  var pendingPassesW;                // a CH.setPassesWidth before init
+  var passesHandle = null;
   var pendingH;                      // a CH.setHeight before init
 
   // ---------------------------------------------------------------------------
@@ -10449,19 +10545,107 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     topCell.el.style.setProperty('--top-cols', String(Math.max(1, Math.ceil(n / rows))));
   }
 
+  // ---------------------------------------------------------------------------
+  // Chips grow with their row
+  // ---------------------------------------------------------------------------
+  /**
+   * The scale a footer `footerH` px tall holding `n` pass rows gives the chips in the table: a
+   * chip fills its row less the cell's padding and border (44 px in a row of 52), 1 while the rows
+   * are at their minimum (or scroll), at most CHIP_SCALE_MAX. Rounded down to 1/1000, so a chip
+   * never makes its row taller than its share of the footer.
+   */
+  CH.chipScale = function (footerH, n) {
+    n = Math.max(1, n | 0);
+    var row = (Number(footerH) - BASE - n * SIZE.gap) / n;
+    if (!(row > SIZE.row)) return 1;
+    var s = Math.min(CHIP_SCALE_MAX, (row - (SIZE.row - CHIP_H)) / CHIP_H);
+    return Math.max(1, Math.floor(s * 1000) / 1000);
+  };
+  /** The table chips' scale now (1: their usual 44 px). */
+  CH.chipScaleNow = function () { return chipS; };
+
+  function writeChipScale(s) {
+    var st = tableEl && tableEl.style;
+    if (!st || !st.setProperty) return;
+    if (s === 1) { if (st.removeProperty) st.removeProperty('--chip-s'); else st.setProperty('--chip-s', '1'); }
+    else st.setProperty('--chip-s', String(s));
+  }
+  /**
+   * A hidden copy of the table (.is-probe: every column at its narrowest) for measuring:
+   * width(s) → its width (px) at chip scale s, past which the table scrolls sideways; remove()
+   * when done. The table on screen is never laid out at that width and back (its scroll position
+   * and what is drawn stay put), and the copy skips laying out what can't change its width.
+   */
+  function tableProbe() {
+    var probe = tableEl.cloneNode(true);
+    probe.classList.add('is-probe');
+    probe.setAttribute('aria-hidden', 'true');
+    D.$$('[id]', probe).forEach(function (el) { el.removeAttribute('id'); });
+    scrollEl.appendChild(probe);
+    return {
+      width: function (s) { probe.style.setProperty('--chip-s', String(s)); return probe.offsetWidth; },
+      remove: function () { if (probe.parentNode) probe.parentNode.removeChild(probe); }
+    };
+  }
+  /** What the fitted scale depends on besides the scale the rows want: a render that changes none (a param's new value) keeps it. */
+  function fitKeyNow(want) {
+    var parts = [want, appliedH, root.clientWidth, window.innerWidth <= 1279 ? 'narrow' : 'wide', passesWidthNow(), passesEl ? passesEl.className : '', topSig, laneOrder];
+    Object.keys(lanes).forEach(function (id) { parts.push(id + '=' + lanes[id].sig); });
+    return parts.join('|');
+  }
+  /**
+   * Sets --chip-s on the table: the scale the rows' height gives (CH.chipScale), taken down to
+   * what still fits across the footer without scrolling sideways (as much as fits between 1 and
+   * that: the table's narrowest width grows in step with the chips); a table that scrolls
+   * sideways at 1 keeps 1. The room is measured with Top at its own width (the table's column
+   * flexes from 0 for the measure), so it doesn't depend on the chips' scale. Measured again only
+   * when something it depends on changed (fitKeyNow).
+   */
+  function syncChipScale() {
+    if (!root || !tableEl || !scrollEl) return;
+    var n = S.look ? LS.look.passesOf(S.look).length : 1;
+    var want = CH.chipScale(appliedH, n), s = 1;
+    if (want > 1 && scrollEl.clientWidth > 0 && scrollEl.style) {
+      var key = fitKeyNow(want);
+      if (key === fitKey) s = fitScale;
+      else {
+        var left = scrollEl.scrollLeft, top = scrollEl.scrollTop;
+        scrollEl.style.flexBasis = '0px';
+        var room = scrollEl.clientWidth;
+        scrollEl.style.flexBasis = '';
+        var probe = tableProbe();
+        var wide = probe.width(want);
+        if (wide <= room) s = want;
+        else {
+          var base = probe.width(1);
+          if (base < room && wide > base) s = Math.max(1, Math.floor((1 + (want - 1) * (room - base) / (wide - base)) * 1000) / 1000);
+        }
+        probe.remove();
+        fitKey = key;
+        fitScale = s;
+        if (scrollEl.scrollLeft !== left) scrollEl.scrollLeft = left;
+        if (scrollEl.scrollTop !== top) scrollEl.scrollTop = top;
+      }
+    }
+    if (s !== chipS) writeChipScale(s);
+    chipS = s;
+  }
+
   function syncHeight() {
     if (!root) return;
     var vh = viewH(), n = S.look ? LS.look.passesOf(S.look).length : 1, px;
     var rg = CH.heightRange(vh);
     if (userH !== null) px = D.clamp(Math.round(userH), rg.min, rg.max);
     else px = CH.autoHeight(n, vh);
-    if (px !== appliedH) {
+    var moved = px !== appliedH;
+    if (moved) {
       appliedH = px;
       var de = document.documentElement;
       if (de && de.style && de.style.setProperty) de.style.setProperty('--chain-h', px + 'px');
       syncTopGrid();
-      revealActive(); // a shorter footer (window, handle) keeps the active row in view
     }
+    syncChipScale(); // the chips follow the rows' height (and the chips there are now)
+    if (moved) revealActive(); // a shorter footer (window, handle) keeps the active row in view
     if (handle) {
       var rows = Math.max(1, Math.floor((px - BASE) / PITCH));
       handle.setAttribute('aria-valuemin', String(rg.min));
@@ -10529,6 +10713,58 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
       else return;
       e.preventDefault();
       setUserHeight(D.clamp(next, rg.min, rg.max), true);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // The pass column's width: the handle on its right edge
+  // ---------------------------------------------------------------------------
+  /**
+   * The widths (px) the pass column can be dragged to, without the 44 px the "Baked" tag adds.
+   * Its usual width is the stylesheet's: 280 px, 264 at 1279 px and below.
+   */
+  var PASSES_W = Object.freeze({ min: 224, max: 480 });
+  CH.PASSES_W = PASSES_W;
+  function passesWidthNow() {
+    if (passesW !== null) return passesW;
+    var vw = window.innerWidth;
+    return vw > 0 && vw <= 1279 ? 264 : 280;
+  }
+  /** Sets the pass column's width (px; null: the usual one) as --passes-w on the footer. */
+  function setPassesWidth(px) {
+    passesW = px === null || px === undefined || !isFinite(Number(px)) ? null : Math.round(D.clamp(Number(px), PASSES_W.min, PASSES_W.max));
+    var st = root && root.style;
+    if (st && st.setProperty) {
+      if (passesW === null) { if (st.removeProperty) st.removeProperty('--passes-w'); }
+      else st.setProperty('--passes-w', passesW + 'px');
+    }
+    if (passesHandle) passesHandle.sync();
+    syncChipScale(); // the chips' room changed
+  }
+  /** Gives back a width the user set before (90-app, from the settings): px, or null for the usual one. */
+  CH.setPassesWidth = function (px) {
+    if (!root) { pendingPassesW = px; return; }
+    setPassesWidth(px);
+  };
+  /** { width: the pass column's width now (px, without the "Baked" tag), user: the user's own or null }. */
+  CH.passesWidth = function () { return { width: passesWidthNow(), user: passesW }; };
+
+  function bindPassesResize() {
+    var el = h('div', {
+      class: 'passes-resize', role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': 'Width of the passes column',
+      title: 'Drag to resize · double-click: the usual width'
+    });
+    passesEl.appendChild(el); // 72-passes re-renders its list only: the handle stays
+    passesHandle = D.resizer(el, {
+      axis: 'x', sign: 1, step: 16,
+      get: passesWidthNow,
+      range: function () { return { min: PASSES_W.min, max: PASSES_W.max }; },
+      set: function (px, final) {
+        setPassesWidth(px);
+        if (final) S.emit('passesWidth', { width: passesW }); // 90-app keeps it
+      },
+      onStart: function () { root.classList.add('is-resizing-passes'); },
+      onEnd: function () { root.classList.remove('is-resizing-passes'); }
     });
   }
 
@@ -10604,6 +10840,8 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
       } catch (e) { slot = null; if (window.console) console.error('[ChimeraFX] the pass panel failed to start:', e); }
     }
     if (!slot) { D.remove(passesEl); passesEl = null; }
+    else bindPassesResize();
+    if (pendingPassesW !== undefined) { var pw = pendingPassesW; pendingPassesW = undefined; setPassesWidth(pw); }
     // A chip, "+" or hint that takes the keyboard focus (Tab, arrows) is scrolled into view, and
     // its row takes the Tab order. Not on a pointer's focus: scrolling at pointerdown moves the
     // chip from under the pointer and the click misses it; the click selects the chip, and
@@ -10633,6 +10871,26 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     buildStrength();
     bindTopLookDrop();
     bindResize();
+    // The chips' room changes with the footer's width (the window; in Photopea, its panels over
+    // the Studio): fit their scale again. The footer's width doesn't depend on the chips.
+    // The pass column's too: its "Baked" tag (72-passes) adds 44 px on a Strength, param or Apply
+    // option change that doesn't render the table. --chip-s changes neither width (no loop).
+    if (typeof window.ResizeObserver === 'function') {
+      var footerW = -1, passesBoxW = -1;
+      var ro = new window.ResizeObserver(function () {
+        var w = root.clientWidth, pw = passesEl ? passesEl.offsetWidth : 0;
+        if (w === footerW && pw === passesBoxW) return;
+        footerW = w;
+        passesBoxW = pw;
+        syncChipScale();
+      });
+      ro.observe(root);
+      if (passesEl) ro.observe(passesEl);
+    }
+    // The heads' type arriving late changes the table's narrowest width.
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+      document.fonts.ready.then(function () { fitKey = null; syncChipScale(); }, function () {});
+    }
     if (pendingH !== undefined) { userH = pendingH === null || !isFinite(Number(pendingH)) ? null : Math.round(Number(pendingH)); pendingH = undefined; }
     renderAll('reset');
     S.on('look', onLook);
@@ -15359,7 +15617,115 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     app.classList.toggle(side + '-collapsed', !open);
     var btn = document.getElementById(side === 'left' ? 'btn-left-panel' : 'btn-right-panel');
     if (btn) btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+    fitPanelWidths(); // the other panel's room changed
     if (side === 'right') setTimeout(function () { UI.controls.relayout(); }, 220);
+  }
+
+  // ===========================================================================
+  // Panel widths: a handle on each side panel's inner edge
+  // ===========================================================================
+  /**
+   * The side panels are --left-w / --right-w wide (styles.css: 264 / 332 px, 244 / 308 under
+   * 1280 px). The handle on a panel's inner edge sets a width of the user's own: kept as
+   * settings.leftWidth / rightWidth (px; null: the stylesheet's) and given back at start. A width
+   * stays in its PANEL_W range and leaves the viewer at least MIN_VIEWER_W wide; a narrower
+   * window narrows it for the time being (the width asked for is kept). Double-click (or Enter)
+   * on the handle: the usual width again.
+   */
+  var PANEL_W = {
+    left: { prop: '--left-w', key: 'leftWidth', min: 208, max: 560, label: 'Width of My Looks' },
+    right: { prop: '--right-w', key: 'rightWidth', min: 280, max: 640, label: 'Width of the tools and controls' }
+  };
+  var MIN_VIEWER_W = 360;
+  var panelUserW = { left: null, right: null }, panelHandles = {};
+  A.PANEL_W = PANEL_W;
+
+  /** A panel's width now (px): the user's (kept in range) or the stylesheet's. */
+  function panelWidth(side) {
+    var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(PANEL_W[side].prop));
+    return v > 0 ? v : (side === 'left' ? 264 : 332);
+  }
+  /** The widths a panel can take now: its PANEL_W range, less what keeps the viewer MIN_VIEWER_W wide. */
+  function panelRange(side) {
+    var spec = PANEL_W[side], ws = app && app.querySelector('.workspace');
+    var total = ws && ws.clientWidth > 0 ? ws.clientWidth : window.innerWidth;
+    var otherOpen = side === 'left' ? rightOpen : leftOpen;
+    var other = otherOpen ? panelWidth(side === 'left' ? 'right' : 'left') : 0;
+    return { min: spec.min, max: Math.max(spec.min, Math.min(spec.max, total - other - MIN_VIEWER_W)) };
+  }
+  function applyPanelWidth(side) {
+    var spec = PANEL_W[side], st = document.documentElement.style, v = panelUserW[side];
+    if (v === null) st.removeProperty(spec.prop);
+    else {
+      var rg = panelRange(side);
+      st.setProperty(spec.prop, Math.round(D.clamp(v, rg.min, rg.max)) + 'px');
+    }
+    if (panelHandles[side]) panelHandles[side].sync();
+  }
+  /** Keeps the user's widths within the window (a resize, a panel opening). */
+  function fitPanelWidths() {
+    if (panelUserW.left !== null) applyPanelWidth('left');
+    if (panelUserW.right !== null) applyPanelWidth('right');
+    ['left', 'right'].forEach(function (side) { if (panelHandles[side]) panelHandles[side].sync(); });
+  }
+  var relayoutControls = D.rafThrottle(function () { if (UI.controls && UI.controls.relayout) UI.controls.relayout(); });
+  /** Sets a panel's width (px; null: the usual one). final: the user is done (kept in the settings). */
+  function setPanelWidth(side, px, final) {
+    panelUserW[side] = px === null || px === undefined || !isFinite(Number(px)) ? null : Math.round(Number(px));
+    applyPanelWidth(side);
+    if (side === 'right') relayoutControls();
+    if (final) {
+      var patch = {};
+      patch[PANEL_W[side].key] = panelUserW[side];
+      saveSettings(patch);
+    }
+  }
+  A.setPanelWidth = function (side, px) { if (PANEL_W[side]) setPanelWidth(side, px, true); };
+  /** { left, right }: each panel's width now (px) and the user's own (null: the usual one). */
+  A.panelWidths = function () {
+    return { left: panelWidth('left'), right: panelWidth('right'), user: { left: panelUserW.left, right: panelUserW.right } };
+  };
+
+  function setupPanelResize() {
+    var ws = app.querySelector('.workspace');
+    if (!ws) return;
+    ['left', 'right'].forEach(function (side) {
+      var el = h('div', {
+        class: 'panel-resize panel-resize-' + side, role: 'separator', tabindex: '0', 'aria-orientation': 'vertical',
+        'aria-controls': 'panel-' + side, 'aria-label': PANEL_W[side].label,
+        title: 'Drag to resize · double-click: the usual width'
+      });
+      // Beside its panel in the Tab order (it is absolutely positioned: no grid cell).
+      var panel = document.getElementById('panel-' + side);
+      if (panel && panel.parentNode === ws) ws.insertBefore(el, side === 'left' ? panel.nextSibling : panel);
+      else ws.appendChild(el);
+      panelHandles[side] = D.resizer(el, {
+        axis: 'x', sign: side === 'left' ? 1 : -1, step: 16,
+        get: function () { return panelWidth(side); },
+        range: function () { return panelRange(side); },
+        set: function (px, final) { setPanelWidth(side, px, final); },
+        onStart: function () { app.classList.add('is-resizing-panels'); },
+        onEnd: function () { app.classList.remove('is-resizing-panels'); }
+      });
+    });
+  }
+
+  /** Gives back the widths the user set before (settings.leftWidth / rightWidth), without the slide. */
+  function applyPanelSettings() {
+    var any = false;
+    ['left', 'right'].forEach(function (side) {
+      var v = settings[PANEL_W[side].key];
+      var px = typeof v === 'number' && isFinite(v) ? Math.round(v) : null;
+      if (px === panelUserW[side]) return;
+      panelUserW[side] = px;
+      any = true;
+    });
+    if (!any || !app) return;
+    app.classList.add('is-resizing-panels');
+    applyPanelWidth('left');
+    applyPanelWidth('right');
+    relayoutControls();
+    setTimeout(function () { app.classList.remove('is-resizing-panels'); }, 60);
   }
 
   function checkNarrow() {
@@ -15475,12 +15841,60 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     var closeBtn = document.getElementById('btn-scopes-close');
     if (closeBtn) closeBtn.addEventListener('click', function () { A.toggleScopes(false); });
 
+    // The scope's height: --scopes-h on the dock (styles.css: 168 px, 124 on windows 760 px tall
+    // or less). The handle on the dock's top edge sets one of the user's own, kept as
+    // settings.scopesHeight (px; null: the usual one); it stays in SCOPES_H and leaves the tools /
+    // controls above at least 180 px. Double-click (or Enter): the usual height.
+    var SCOPES_H = { min: 96, max: 560 }, scopesUserH = null;
+    var panelR = document.getElementById('panel-right');
+    function scopesDefault() { return window.innerHeight > 0 && window.innerHeight <= 760 ? 124 : 168; }
+    function scopesRange() {
+      var room = panelR && panelR.clientHeight > 0 ? panelR.clientHeight - 300 : SCOPES_H.max;
+      return { min: SCOPES_H.min, max: Math.max(SCOPES_H.min, Math.min(SCOPES_H.max, room)) };
+    }
+    function scopesNow() {
+      if (scopesUserH === null) return scopesDefault();
+      var rg = scopesRange();
+      return Math.round(D.clamp(scopesUserH, rg.min, rg.max));
+    }
+    var scopesHandle = null;
+    function applyScopesHeight() {
+      if (scopesUserH === null) dock.style.removeProperty('--scopes-h');
+      else dock.style.setProperty('--scopes-h', scopesNow() + 'px');
+      if (scopesHandle) scopesHandle.sync();
+    }
+    function setScopesHeight(px, final) {
+      scopesUserH = px === null || px === undefined || !isFinite(Number(px)) ? null : Math.round(Number(px));
+      applyScopesHeight();
+      if (final) saveSettings({ scopesHeight: scopesUserH });
+    }
+    var scopesGrip = h('div', {
+      class: 'scopes-resize', role: 'separator', tabindex: '0', 'aria-orientation': 'horizontal', 'aria-label': 'Height of the scopes',
+      title: 'Drag to resize · double-click: the usual height'
+    });
+    dock.insertBefore(scopesGrip, dock.firstChild);
+    scopesHandle = D.resizer(scopesGrip, {
+      axis: 'y', sign: -1, step: 16,
+      get: scopesNow,
+      range: scopesRange,
+      set: setScopesHeight,
+      onStart: function () { app.classList.add('is-resizing-scopes'); },
+      onEnd: function () { app.classList.remove('is-resizing-scopes'); }
+    });
+    window.addEventListener('resize', D.debounce(applyScopesHeight, 120));
+    function applyScopesHeightSetting() {
+      var v = settings.scopesHeight;
+      var px = typeof v === 'number' && isFinite(v) ? Math.round(v) : null;
+      if (px !== scopesUserH) setScopesHeight(px, false);
+    }
+    applyScopesHeightSetting();
+
     A.toggleScopes = function (on) {
       open = on === undefined ? !open : !!on;
       dock.hidden = !open;
       app.classList.toggle('scopes-open', open);
       if (scopesBtn) { scopesBtn.setAttribute('aria-pressed', open ? 'true' : 'false'); scopesBtn.classList.toggle('is-on', open); }
-      if (open) { if (!rightOpen) setPanel('right', true); if (ensure()) request(); }
+      if (open) { if (!rightOpen) setPanel('right', true); applyScopesHeight(); if (ensure()) request(); }
       saveSettings({ scopesOpen: open });
     };
     /** Applies settings.scopesMode / scopesOpen (used when they load after the dock was built). */
@@ -15492,6 +15906,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
         if (scope) { try { scope.setMode(m); } catch (e) { /* ignore */ } }
       }
       if (!!settings.scopesOpen !== open) A.toggleScopes(!!settings.scopesOpen);
+      applyScopesHeightSetting();
     };
     S.on('frame', request);
     S.on('view', request);
@@ -15512,10 +15927,12 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   }
   /**
    * The chain footer's height the user dragged to (UI.chain's handle, state event
-   * 'chainHeight'): kept as settings.chainHeight (px, null = automatic), given back at start.
+   * 'chainHeight'): kept as settings.chainHeight (px, null = automatic), given back at start;
+   * the same for the pass column's width (state event 'passesWidth', settings.passesWidth).
    */
   function applyChainHeight() {
     if (settings.chainHeight !== undefined && UI.chain && UI.chain.setHeight) UI.chain.setHeight(settings.chainHeight);
+    if (settings.passesWidth !== undefined && UI.chain && UI.chain.setPassesWidth) UI.chain.setPassesWidth(settings.passesWidth);
   }
 
   var sessionWarned = false;
@@ -15691,6 +16108,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
         Object.keys(st).forEach(function (k) { settings[k] = st[k]; });
         if (A.applyScopesSettings) A.applyScopesSettings();
         applyChainHeight();
+        applyPanelSettings();
       }, function () { /* ignore */ });
     }
     if (res.look) {
@@ -15793,6 +16211,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     safeInit('Viewer', function () { UI.viewer.init(document.getElementById('viewer')); });
     safeInit('Chain', function () { UI.chain.init(document.getElementById('chain')); });
     S.on('chainHeight', function (e) { saveSettings({ chainHeight: e && typeof e.height === 'number' ? e.height : null }); });
+    S.on('passesWidth', function (e) { saveSettings({ passesWidth: e && typeof e.width === 'number' ? e.width : null }); });
     safeInit('Library', function () { UI.library.init(document.getElementById('pane-tools')); });
     safeInit('Controls', function () { UI.controls.init(document.getElementById('pane-controls')); });
     safeInit('My Looks', function () { UI.presets.init(document.getElementById('presets')); });
@@ -15807,8 +16226,9 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
         (e.toolName ? ' — disable or remove it to continue.' : ''), { kind: 'error' });
     });
     S.on('look', function (e) { if (e) saveSession(); });
+    safeInit('Panel widths', setupPanelResize);
     checkNarrow();
-    window.addEventListener('resize', D.debounce(function () { checkNarrow(); UI.controls.relayout(); }, 120));
+    window.addEventListener('resize', D.debounce(function () { checkNarrow(); fitPanelWidths(); UI.controls.relayout(); }, 120));
     var ps = UI.host.kind === 'photoshop';
     UI.viewer.setLoading(ps ? 'Connecting to Photoshop…' : UI.host.kind === 'blender' || UI.host.kind === 'craft' ? 'Connecting to ' + hostName() + '…' : 'Starting…');
     // Browser: UI settings come from localStorage before the scopes dock is built. Photoshop:
@@ -15817,6 +16237,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     pre.then(function (st) {
       if (st && typeof st === 'object') Object.keys(st).forEach(function (k) { settings[k] = st[k]; });
       applyChainHeight();
+      applyPanelSettings();
     }, function () { /* ignore */ }).then(function () {
       safeInit('Scopes', setupScopes);
       return UI.host.init();

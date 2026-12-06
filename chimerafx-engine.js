@@ -1,4 +1,4 @@
-/*! ChimeraFX engine v0.2.7 — built 2026-12-05T22:37:15.259Z — do not edit; edit engine/src/* and run node scripts/build.mjs */
+/*! ChimeraFX engine v0.2.9 — built 2026-12-06T09:37:42.745Z — do not edit; edit engine/src/* and run node scripts/build.mjs */
 
 /* ---- engine/src/core/00-namespace.js ---- */
 /*
@@ -16,7 +16,7 @@
   LS.NAME = 'ChimeraFX';
   // scripts/build.mjs stamps package.json's version into the bundle (and the plugin manifest);
   // keep this in step with it for runs straight from the sources (CFX_ONLY).
-  LS.VERSION = '0.2.7';
+  LS.VERSION = '0.2.9';
 
   var U = LS.util = {};
 
@@ -2219,12 +2219,15 @@
  *   // optional:
  *   isIdentity(params) -> bool     // true when the tool would do nothing (skipped)
  *   summary(params) -> string      // short text for the chain chip, e.g. "+0.5 stops"
+ *   upgrade(raw) -> raw            // maps params saved by an older build (a key replaced by
+ *                                  // others) to the current keys, before LS.params.normalize
  * }
  *
- * ParamSpec: { key, label, type, default, min, max, step, unit, options, hint, advanced, showIf }
+ * ParamSpec: { key, label, type, default, min, max, step, unit, options, hint, advanced, showIf, gradient }
  *   type: 'number' | 'bool' | 'choice' | 'color' (hex) | 'wheel' ({angle, amount})
  *         | 'curve' ({master,r,g,b} point lists) | 'point' ({x,y} 0..1) | 'lut' (packed cube) | 'text'
  *   showIf: { key, equals | notEquals | in: [...] }  (UI hint only)
+ *   gradient: ['#hex', ...]  a number slider's track, the colors spread evenly from min to max (UI hint only)
  */
 (function (LS) {
   'use strict';
@@ -2349,6 +2352,7 @@
   P.normalize = function (def, params) {
     var out = {};
     params = params || {};
+    if (typeof def.upgrade === 'function') params = def.upgrade(params) || params;
     def.params.forEach(function (spec) { out[spec.key] = normalizeValue(spec, params[spec.key]); });
     return out;
   };
@@ -8669,8 +8673,11 @@
   // ===========================================================================
   // Chromatic aberration (lateral)
   // ===========================================================================
-  var CA_MAX = 0.006;   // red-to-blue separation at the corners for amount = 1, in half-diagonals
+  var CA_MAX = 0.006;   // red-to-blue separation at the corners for amount = 1 and the usual shifts (+50% / -50%), in half-diagonals
   var CA_N = 2048;
+  /** A channel whose shift stands out from the other two's by this factor names the fringes in the summary (8/7: the old Balance's ±20%). */
+  var CA_STANDOUT = 8 / 7;
+  var CA_FRINGES = [' red/cyan', ' green/magenta', ' blue/yellow'];
 
   /** Bilinear sample of one channel of an RGB buffer; with alpha the taps are alpha-weighted. */
   function sampleChannel(src, al, w, h, c, sx, sy, fallback) {
@@ -8688,6 +8695,30 @@
     return src[p00 * 3 + c] * w00 + src[p01 * 3 + c] * w01 + src[p10 * 3 + c] * w10 + src[p11 * 3 + c] * w11;
   }
 
+  /**
+   * Params saved before 0.2.8 had one Balance (-1…1) where Red / Green / Blue are now: it split
+   * a shift of 1 between red (larger) and blue (smaller), green unmoved. Gives the same shifts
+   * as Red / Green / Blue (the same numbers, so such a look renders exactly as it did).
+   */
+  function caUpgrade(raw) {
+    if (!raw || raw.balance === undefined || raw.red !== undefined || raw.green !== undefined || raw.blue !== undefined) return raw;
+    var n = Number(raw.balance), bal = isFinite(n) ? U.clamp(n, -1, 1) : 0, out = {};
+    Object.keys(raw).forEach(function (k) { if (k !== 'balance') out[k] = raw[k]; });
+    out.red = 0.5 * (1 - bal);
+    out.green = 0;
+    out.blue = -0.5 * (1 + bal);
+    return out;
+  }
+  /** [red, green, blue] shifts, each -1…1 (+: that channel's image is larger toward the corners). */
+  function caShifts(p) {
+    var q = caUpgrade(p) || {};
+    return [U.clamp(U.finite(q.red, 0.5), -1, 1), U.clamp(U.finite(q.green, 0), -1, 1), U.clamp(U.finite(q.blue, -0.5), -1, 1)];
+  }
+  function channelHint(name, other) {
+    return 'How much larger (+) or smaller (−) the ' + name + ' image is toward the corners. +: ' + name +
+      ' fringes on the outer side of bright edges, ' + other + ' on the inner side; −: the other way round; 0: ' + name + ' stays put.';
+  }
+
   LS.registerTool({
     type: 'chromaticAberration',
     name: 'Chromatic Aberration',
@@ -8695,28 +8726,42 @@
     icon: 'aberration',
     stages: ['lens'],
     defaultStage: 'lens',
-    description: 'Lateral color fringing: red and blue images are scaled slightly differently, so edges toward the corners pick up colored fringes.',
+    description: 'Lateral color fringing: the red, green and blue images are scaled slightly differently, so edges toward the corners pick up colored fringes.',
     params: [
       { key: 'amount', label: 'Amount', type: 'number', min: 0, max: 1, step: 0.01, default: 0.3, display: 'percent',
-        hint: '100% separates red and blue by about 0.6% of the half-diagonal at the corners.' },
-      { key: 'balance', label: 'Balance', type: 'number', min: -1, max: 1, step: 0.01, default: 0, display: 'percent',
-        hint: 'Negative: red/cyan fringes. Positive: blue/yellow fringes. 0: both.' },
+        hint: 'Scales every channel’s shift. At 100%, red at +50% and blue at −50% sit about 0.6% of the half-diagonal apart at the corners.' },
+      { key: 'red', label: 'Red', type: 'number', min: -1, max: 1, step: 0.01, default: 0.5, display: 'percent',
+        gradient: ['#3fbcd0', '#8b9299', '#e5554f'], hint: channelHint('red', 'cyan') },
+      { key: 'green', label: 'Green', type: 'number', min: -1, max: 1, step: 0.01, default: 0, display: 'percent',
+        gradient: ['#d25ec4', '#8b9299', '#4cbf6a'], hint: channelHint('green', 'magenta') },
+      { key: 'blue', label: 'Blue', type: 'number', min: -1, max: 1, step: 0.01, default: -0.5, display: 'percent',
+        gradient: ['#e3c443', '#8b9299', '#4b84f0'], hint: channelHint('blue', 'yellow') },
       { key: 'falloff', label: 'Falloff', type: 'number', min: 0.5, max: 3, step: 0.01, default: 1.5, advanced: true,
         hint: 'How fast the fringing grows toward the edges (1 = linear; higher keeps the center cleaner).' },
       { key: 'center', label: 'Center', type: 'point', default: { x: 0.5, y: 0.5 } }
     ],
-    isIdentity: function (p) { return p.amount === 0; },
+    upgrade: caUpgrade,
+    isIdentity: function (p) {
+      var v = caShifts(p);
+      return p.amount === 0 || (v[0] === 0 && v[1] === 0 && v[2] === 0);
+    },
+    // The fringes' colors: the channel that stands out from the other two (red/cyan, green/magenta, blue/yellow).
     summary: function (p) {
-      return pct(p.amount) + (p.balance < -0.2 ? ' red/cyan' : (p.balance > 0.2 ? ' blue/yellow' : ''));
+      var v = caShifts(p), d = [0, 1, 2].map(function (i) { return Math.abs(v[i] - (v[(i + 1) % 3] + v[(i + 2) % 3]) / 2); });
+      var hi = d[0] >= d[1] && d[0] >= d[2] ? 0 : (d[1] >= d[2] ? 1 : 2);
+      var next = Math.max(d[(hi + 1) % 3], d[(hi + 2) % 3]);
+      return pct(p.amount) + (d[hi] > CA_STANDOUT * next + 1e-9 ? CA_FRINGES[hi] : '');
     },
     spatial: function (img, p, ctx) {
       var w = img.width, h = img.height;
       if (!(w > 0 && h > 0)) return;
       var amount = Math.max(0, U.finite(p.amount, 0));
       if (amount === 0) return;
-      var unit = unitOf(img, ctx), c = pointOf(p.center), bal = U.clamp(U.finite(p.balance, 0), -1, 1);
+      var V = caShifts(p);
+      if (V[0] === 0 && V[1] === 0 && V[2] === 0) return;
+      var unit = unitOf(img, ctx), c = pointOf(p.center);
       var fall = Math.max(0.05, U.finite(p.falloff, 1.5));
-      var wr = 0.5 * (1 - bal), wb = 0.5 * (1 + bal), S = amount * CA_MAX;
+      var S = amount * CA_MAX;
       var cxp = c.x * w, cyp = c.y * h, invU = 1 / unit;
       // Displacement table D(r) = S r^falloff (half-diagonals) over r in [0, rmax].
       var rmax = 0, cx = [0, w, 0, w], cy = [0, 0, h, h];
@@ -8730,32 +8775,28 @@
         for (var x = 0; x < w; x++) {
           var dx = x + 0.5 - cxp, o = (y * w + x) * 3;
           var r = Math.sqrt(dx * dx + dy * dy) * invU;
-          out[o + 1] = src[o + 1];
-          if (!(r > 1e-9)) { out[o] = src[o]; out[o + 2] = src[o + 2]; continue; }
+          if (!(r > 1e-9)) { out[o] = src[o]; out[o + 1] = src[o + 1]; out[o + 2] = src[o + 2]; continue; }
           var f = r * invStep; if (f > CA_N) f = CA_N;
           var fi = f | 0, fac = (D[fi] + (D[fi + 1] - D[fi]) * (f - fi)) / r;
-          var kr = 1 - wr * fac, kb = 1 + wb * fac, vr, vb;
-          if (al) {
-            vr = sampleChannel(src, al, w, h, 0, cxp + dx * kr, cyp + dy * kr, src[o]);
-            vb = sampleChannel(src, al, w, h, 2, cxp + dx * kb, cyp + dy * kb, src[o + 2]);
-          } else {
-            // Inlined bilinear taps (pixel centers at i + 0.5, clamp to edge) for the common case.
-            var sx = cxp + dx * kr - 0.5, sy = cyp + dy * kr - 0.5;
-            var ix = Math.floor(sx), iy = Math.floor(sy), tx = sx - ix, ty = sy - iy;
-            var x0 = ix < 0 ? 0 : (ix >= w ? w - 1 : ix), x1 = ix + 1 < 0 ? 0 : (ix + 1 >= w ? w - 1 : ix + 1);
-            var y0 = (iy < 0 ? 0 : (iy >= h ? h - 1 : iy)) * w, y1 = (iy + 1 < 0 ? 0 : (iy + 1 >= h ? h - 1 : iy + 1)) * w;
-            var top = src[(y0 + x0) * 3], bot = src[(y1 + x0) * 3];
-            top += (src[(y0 + x1) * 3] - top) * tx; bot += (src[(y1 + x1) * 3] - bot) * tx;
-            vr = top + (bot - top) * ty;
-            sx = cxp + dx * kb - 0.5; sy = cyp + dy * kb - 0.5;
-            ix = Math.floor(sx); iy = Math.floor(sy); tx = sx - ix; ty = sy - iy;
-            x0 = ix < 0 ? 0 : (ix >= w ? w - 1 : ix); x1 = ix + 1 < 0 ? 0 : (ix + 1 >= w ? w - 1 : ix + 1);
-            y0 = (iy < 0 ? 0 : (iy >= h ? h - 1 : iy)) * w; y1 = (iy + 1 < 0 ? 0 : (iy + 1 >= h ? h - 1 : iy + 1)) * w;
-            top = src[(y0 + x0) * 3 + 2]; bot = src[(y1 + x0) * 3 + 2];
-            top += (src[(y0 + x1) * 3 + 2] - top) * tx; bot += (src[(y1 + x1) * 3 + 2] - bot) * tx;
-            vb = top + (bot - top) * ty;
+          // Each channel is sampled at d * (1 - shift * fac) from the center: a + shift reads it
+          // from further in, so its image comes out larger. A channel at 0 is copied as it is.
+          for (var ch = 0; ch < 3; ch++) {
+            var v = V[ch];
+            if (v === 0) { out[o + ch] = src[o + ch]; continue; }
+            var k = 1 - v * fac, val;
+            if (al) val = sampleChannel(src, al, w, h, ch, cxp + dx * k, cyp + dy * k, src[o + ch]);
+            else {
+              // Inlined bilinear taps (pixel centers at i + 0.5, clamp to edge) for the common case.
+              var sx = cxp + dx * k - 0.5, sy = cyp + dy * k - 0.5;
+              var ix = Math.floor(sx), iy = Math.floor(sy), tx = sx - ix, ty = sy - iy;
+              var x0 = ix < 0 ? 0 : (ix >= w ? w - 1 : ix), x1 = ix + 1 < 0 ? 0 : (ix + 1 >= w ? w - 1 : ix + 1);
+              var y0 = (iy < 0 ? 0 : (iy >= h ? h - 1 : iy)) * w, y1 = (iy + 1 < 0 ? 0 : (iy + 1 >= h ? h - 1 : iy + 1)) * w;
+              var top = src[(y0 + x0) * 3 + ch], bot = src[(y1 + x0) * 3 + ch];
+              top += (src[(y0 + x1) * 3 + ch] - top) * tx; bot += (src[(y1 + x1) * 3 + ch] - bot) * tx;
+              val = top + (bot - top) * ty;
+            }
+            out[o + ch] = val > 0 ? val : 0;
           }
-          out[o] = vr > 0 ? vr : 0; out[o + 2] = vb > 0 ? vb : 0;
         }
       }
       img.rgb = out;
@@ -9918,4 +9959,4 @@
 })(globalThis.ChimeraFX);
 
 
-;(function (LS) { if (LS) { LS.VERSION = "0.2.7"; } if (typeof module !== 'undefined' && module && module.exports) module.exports = LS; })(globalThis.ChimeraFX);
+;(function (LS) { if (LS) { LS.VERSION = "0.2.9"; } if (typeof module !== 'undefined' && module && module.exports) module.exports = LS; })(globalThis.ChimeraFX);
