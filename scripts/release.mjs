@@ -60,6 +60,21 @@ export function findLeaks(dir, needles) {
   return hits;
 }
 
+/**
+ * The files ChimeraFX.plugin carries a copy of (Contents/Resources) that differ from what its
+ * build copies in, by name: [] when the bundle is current. The build copies the engine, bridge.js
+ * and the PiPL (ChimeraFX.rsrc, built next to the bundle) in after linking, so a stale copy means
+ * the bundle wasn't assembled again (the first 0.2.9 build put 0.2.7's engine in:
+ * native/ae/CMakeLists.txt now links again when they change).
+ */
+export function staleBundleCopies(plugin, root = ROOT) {
+  const res = join(plugin, 'Contents', 'Resources');
+  return [['chimerafx-engine.js', join(root, 'dist', 'chimerafx-engine.js')], ['bridge.js', join(root, 'native', 'core', 'bridge.js')],
+    ['ChimeraFX.rsrc', join(dirname(plugin), 'ChimeraFX.rsrc')]]
+    .filter(([name, src]) => !existsSync(join(res, name)) || !existsSync(src) || !readFileSync(join(res, name)).equals(readFileSync(src)))
+    .map(([name]) => name);
+}
+
 /** shasum -a 256's lines ("<hex>  <name>") for the files in `dir`, by name. */
 export function sha256Sums(dir, names) {
   return names.slice().sort().map((n) => createHash('sha256').update(readFileSync(join(dir, n))).digest('hex') + '  ' + n).join('\n') + '\n';
@@ -81,6 +96,15 @@ function main() {
     run('npm', ['run', 'native:build']);
     const plugin = join(ROOT, 'native', 'build', 'ae', 'ChimeraFX.plugin');
     if (!existsSync(plugin)) throw new Error('native/build/ae/ChimeraFX.plugin was not built (the After Effects SDK is missing: see native/README.md)');
+    // Before npm run package writes the engine again (with a new build time in its first line).
+    const stale = staleBundleCopies(plugin);
+    if (stale.length) {
+      throw new Error(`ChimeraFX.plugin holds a different ${stale.join(', ')} from the one its build copies in, so the bundle wasn't ` +
+        'assembled again: check that the After Effects SDK is found, run cmake --build native/build --clean-first, then npm run release again');
+    }
+    try { execFileSync('codesign', ['--verify', '--strict', plugin], { stdio: 'pipe' }); } catch (e) {
+      throw new Error('ChimeraFX.plugin\'s signature is not valid: ' + String(e.stderr || e.message).trim());
+    }
     run('npm', ['run', 'package']);
     run('npm', ['run', 'blender', '--', '--skip-build']);
     copyFileSync(join(ROOT, 'dist', `ChimeraFX-${v}.ccx`), join(out, `ChimeraFX-${v}.ccx`));

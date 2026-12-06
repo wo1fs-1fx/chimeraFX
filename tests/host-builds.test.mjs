@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeWebFolder } from '../scripts/photopea.mjs';
 import { buildEffectCraft, HELPER_FILES } from '../scripts/build-effectcraft.mjs';
-import { findLeaks, privateNeedles, releaseFiles, sha256Sums } from '../scripts/release.mjs';
+import { findLeaks, privateNeedles, releaseFiles, sha256Sums, staleBundleCopies } from '../scripts/release.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILDER = join(ROOT, 'dist', 'builder');
@@ -170,6 +170,34 @@ test('npm run release: the files, their checksums, and no path of this machine i
     'ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb  a.txt\n3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d  b.txt\n');
   const check = spawnSync('shasum', ['-a', '256', '-c', '-'], { cwd: tmp, input: sha256Sums(tmp, ['a.txt', 'b.txt']), encoding: 'utf8' });
   assert.equal(check.status, 0, check.stdout + check.stderr);
+}));
+
+test('npm run release: ChimeraFX.plugin carries what its build copies in (native:build links it again when any of that changes)', () => inTemp((tmp) => {
+  // The bundle is assembled after each link (copies, then codesign), so the link depends on
+  // what goes into it. Before, an engine-only change left the old engine in the plug-in.
+  const cm = readFileSync(join(ROOT, 'native', 'ae', 'CMakeLists.txt'), 'utf8');
+  const deps = /^set_property\(TARGET ChimeraFX APPEND PROPERTY LINK_DEPENDS\s([^)]*)\)/m.exec(cm);
+  assert.ok(deps, 'native/ae/CMakeLists.txt: LINK_DEPENDS on the ChimeraFX target');
+  for (const v of ['${CFX_ENGINE_JS}', '${CFX_BRIDGE_JS}', '${CFX_RSRC}', '${CMAKE_CURRENT_BINARY_DIR}/Info.plist']) assert.ok(deps[1].includes('"' + v + '"'), v);
+  assert.match(cm, /^set\(CFX_ENGINE_JS "\$\{CFX_REPO\}\/dist\/chimerafx-engine\.js"\)$/m);
+  assert.match(cm, /^set\(CFX_BRIDGE_JS "\$\{CMAKE_SOURCE_DIR\}\/core\/bridge\.js"\)$/m);
+  assert.match(cm, /^ {2}COMMAND \$\{CMAKE_COMMAND\} -E copy "\$\{CFX_ENGINE_JS\}" "\$\{CFX_BUNDLE_RES\}\/chimerafx-engine\.js"$/m);
+  assert.match(cm, /^ {2}COMMAND \$\{CMAKE_COMMAND\} -E copy "\$\{CFX_BRIDGE_JS\}" "\$\{CFX_BUNDLE_RES\}\/bridge\.js"$/m);
+  // The release refuses a plug-in whose copies differ from what its build copies in.
+  const root = join(tmp, 'repo'), ae = join(tmp, 'build', 'ae'), plugin = join(ae, 'ChimeraFX.plugin'), res = join(plugin, 'Contents', 'Resources');
+  for (const d of [join(root, 'dist'), join(root, 'native', 'core'), res]) mkdirSync(d, { recursive: true });
+  writeFileSync(join(root, 'dist', 'chimerafx-engine.js'), '/*! engine v2 */');
+  writeFileSync(join(root, 'native', 'core', 'bridge.js'), '// bridge');
+  writeFileSync(join(ae, 'ChimeraFX.rsrc'), 'PiPL 2');
+  writeFileSync(join(res, 'chimerafx-engine.js'), '/*! engine v1 */');
+  writeFileSync(join(res, 'bridge.js'), '// bridge');
+  writeFileSync(join(res, 'ChimeraFX.rsrc'), 'PiPL 2');
+  assert.deepEqual(staleBundleCopies(plugin, root), ['chimerafx-engine.js']);
+  writeFileSync(join(res, 'chimerafx-engine.js'), '/*! engine v2 */');
+  assert.deepEqual(staleBundleCopies(plugin, root), []);
+  writeFileSync(join(ae, 'ChimeraFX.rsrc'), 'PiPL 3');
+  rmSync(join(res, 'bridge.js'));
+  assert.deepEqual(staleBundleCopies(plugin, root), ['bridge.js', 'ChimeraFX.rsrc']);
 }));
 
 test('npm run build and npm run photopea run from a project folder whose path has a space (or is reached through a link)', () => inTemp((tmp) => {

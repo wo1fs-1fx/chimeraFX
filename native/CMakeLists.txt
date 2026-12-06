@@ -1,7 +1,10 @@
 # ChimeraFX native: the render core, the cfx-render command-line tool and the After Effects
-# effect. Builds with Apple's Command Line Tools (no Xcode), CMake and Ninja:
+# effect. Builds with Apple's Command Line Tools (no Xcode) and CMake (Ninja optional), after
+# the engine bundle, which the After Effects effect carries (dist/chimerafx-engine.js):
 #
-#   cmake -S native -B native/build -G Ninja && cmake --build native/build
+#   node scripts/build.mjs --engine && cmake -S native -B native/build && cmake --build native/build
+#
+# npm run native:build runs these three.
 #
 # The After Effects effect is built only when the After Effects SDK is found
 # (-DAE_SDK_ROOT=..., default ~/Developer/AfterEffectsSDK). See native/README.md.

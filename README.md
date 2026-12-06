@@ -282,8 +282,8 @@ npm run native:build
 npm run native:install
 ```
 
-The build needs Adobe's After Effects SDK (unpacked to `~/Developer/AfterEffectsSDK`) and
-Apple's Command Line Tools; Xcode isn't needed.
+The build needs Adobe's After Effects SDK (unpacked to `~/Developer/AfterEffectsSDK`),
+Apple's Command Line Tools and CMake; Xcode isn't needed.
 
 **From a release:** unzip `ChimeraFX-AfterEffects-<version>-macOS.zip`, then run this in
 Terminal in the folder that holds `ChimeraFX.plugin` (`sudo` asks for your password once, to
