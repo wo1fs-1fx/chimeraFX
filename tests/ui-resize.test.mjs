@@ -1,5 +1,6 @@
 // Sizes the user can drag (0.2.8): the table's chips grow with their rows (UI.chain.chipScale,
-// --chip-s), and every area's edge is a handle (UI.dom.resizer): My Looks and Tools / Controls
+// --chip-s, at most 1.5x since 0.2.9, fitted on a hidden copy of the table), and every area's
+// edge is a handle (UI.dom.resizer): My Looks and Tools / Controls
 // (90-app, --left-w / --right-w), the Passes column (70-chain, --passes-w), the scopes dock
 // (90-app, --scopes-h), beside the footer's own. The usual sizes stay the stylesheet's, and the
 // user's are kept in the Studio's settings. The UI bundle runs in tests/_fake-dom.mjs.
@@ -24,7 +25,7 @@ function sandbox() {
   return { env, UI, doc };
 }
 
-test('chips grow with their rows: 1 at a row\'s 52 px, a 44 px chip filling a taller row less 8 px, at most 2', () => {
+test('chips grow with their rows: 1 at a row\'s 52 px, a 44 px chip filling a taller row less 8 px, at most 1.5', () => {
   const { env, UI } = sandbox();
   try {
     const CH = UI.chain, f = CH.heightFor;
@@ -32,9 +33,9 @@ test('chips grow with their rows: 1 at a row\'s 52 px, a 44 px chip filling a ta
     assert.equal(CH.chipScale(f(3), 3), 1, 'every row at its minimum');
     assert.equal(CH.chipScale(f(3) - 30, 3), 1, 'rows that scroll stay at 1');
     assert.equal(CH.chipScale(f(1) + 22, 1), 1.5, 'a 74 px row: a 66 px chip');
-    assert.equal(CH.chipScale(f(1) + 44, 1), 2, 'a 96 px row: an 88 px chip');
-    assert.equal(CH.chipScale(f(1) + 400, 1), 2, 'never more than twice');
-    assert.equal(CH.chipScale(f(2) + 44, 2), 1.5, 'two rows share the spare height');
+    assert.equal(CH.chipScale(f(1) + 44, 1), 1.5, 'a 96 px row: still a 66 px chip, the most');
+    assert.equal(CH.chipScale(f(1) + 400, 1), 1.5, 'never more than one and a half times');
+    assert.equal(CH.chipScale(f(2) + 20, 2), 1.227, 'two rows share the spare height: 62 px rows');
     assert.equal(CH.chipScale(f(1) + 10, 1), Math.floor((52 + 10 - 8) / 44 * 1000) / 1000, 'rounded down to 1/1000');
     assert.equal(CH.chipScaleNow(), 1, 'the table starts at 1');
   } finally { env.dispose(); }
@@ -117,6 +118,47 @@ test('the Passes column: a handle on its right edge sets --passes-w (224–480 p
   } finally { env.dispose(); }
 });
 
+test('the chips\' fit is measured on a hidden copy of the table, kept until something it depends on changes, and redone when the pass column widens', () => {
+  const { env, UI, doc } = sandbox();
+  try {
+    // A stand-in ResizeObserver (the fake DOM has none): 70-chain watches the footer and the pass column.
+    const observers = [];
+    env.sb.ResizeObserver = class { constructor(cb) { this.cb = cb; this.els = []; observers.push(this); } observe(el) { this.els.push(el); } unobserve() {} disconnect() {} };
+    const footer = doc.createElement('footer');
+    doc.body.appendChild(footer);
+    UI.chain.init(footer);
+    const table = footer.querySelector('.chain-table'), scroller = footer.querySelector('.chain-scroll'), passes = footer.querySelector('.chain-passes');
+    const ro = observers.find((o) => o.els.includes(footer));
+    assert.ok(ro, 'the footer is watched');
+    assert.ok(ro.els.includes(passes), 'and the pass column (its "Baked" tag widens it)');
+    let clones = 0;
+    const cloneNode = table.cloneNode;
+    table.cloneNode = function (deep) { clones++; return cloneNode.call(this, deep); };
+    const appended = [];
+    const appendChild = scroller.appendChild;
+    scroller.appendChild = function (el) { appended.push(el.className); return appendChild.call(this, el); };
+    scroller._rect = { left: 0, top: 0, width: 1200, height: 300 }; // room for the chips: the copy measures 0 here
+    UI.chain.setHeight(400);
+    assert.equal(UI.chain.chipScaleNow(), 1.5, 'one pass in a 400 px footer: the most');
+    assert.equal(table.style.getPropertyValue('--chip-s'), '1.5');
+    assert.equal(clones, 1, 'measured once, on a copy');
+    assert.deepEqual(appended, ['chain-table is-probe'], 'the copy goes into the scroller, marked');
+    assert.equal(footer.querySelectorAll('.is-probe').length, 0, 'and is gone again');
+    UI.chain.render();
+    assert.equal(clones, 1, 'a render that changes nothing it depends on keeps the scale');
+    UI.state.addTool('exposure', 'subject');
+    assert.equal(clones, 2, 'a new chip: measured again');
+    passes.classList.add('has-bake');
+    passes._rect = { left: 0, top: 0, width: 324, height: 300 };
+    ro.cb([]);
+    assert.equal(clones, 3, 'the pass column widened without a render: measured again');
+    ro.cb([]);
+    assert.equal(clones, 3, 'no width changed: nothing to do');
+    assert.equal(footer.querySelectorAll('.is-probe').length, 0);
+    assert.equal(UI.chain.chipScaleNow(), 1.5);
+  } finally { env.dispose(); }
+});
+
 test('styles and wiring: scaled table chips, the handles\' CSS, the usual sizes unchanged, settings kept', () => {
   const css = read(join(ROOT, 'ui', 'styles.css'));
   const app = read(join(ROOT, 'ui', 'src', '90-app.js'));
@@ -133,6 +175,12 @@ test('styles and wiring: scaled table chips, the handles\' CSS, the usual sizes 
   }
   assert.match(css, /@media \(max-width: 1279px\) \{[^@]*?\.chain-table \.chip \{ flex-basis: calc\(156px \* var\(--chip-s, 1\)\); min-width: calc\(112px \* var\(--chip-s, 1\)\); \}/);
   assert.doesNotMatch(css, /\.zone-any[^{]*\{[^}]*--chip-s/, 'Top keeps its chips\' size');
+  // The scroller is a stacking context: WebKit composites the table and its sticky heads as one layer.
+  assert.match(css, /\.chain-scroll \{[^}]*overflow: auto;[^}]*isolation: isolate;/);
+  // The hidden copy the chips' fit is measured on: every column at its narrowest, nothing shown.
+  assert.match(css, /\.chain-table\.is-probe \{[^}]*position: absolute;[^}]*visibility: hidden;[^}]*width: min-content;[^}]*min-width: 0;/);
+  assert.match(css, /\.chain-table\.is-probe \.chain-headband, \.chain-table\.is-probe \.col-head, \.chain-table\.is-probe \.zone-arrow \{ position: static; \}/);
+  assert.match(css, /\.chain-table\.is-probe \.chain-passes > \*, \.chain-table\.is-probe \.chip > \* \{ display: none; \}/);
   // The handles.
   assert.match(css, /\.panel-resize \{[^}]*position: absolute;[^}]*cursor: col-resize;/);
   assert.match(css, /\.panel-resize-left \{ left: calc\(var\(--left-w\) - 3px\); \}/);

@@ -41,7 +41,7 @@
  * handle on the footer's top edge (a separator: drag, arrows, Home / End) sets a height of the
  * user's own, kept by 90-app through the state event 'chainHeight' { height } and given back
  * with CH.setHeight; double-click (or Enter) goes back to automatic. The chips in the table grow
- * with their rows (--chip-s on the table: up to 2×, as far as they still fit across; CH.chipScale).
+ * with their rows (--chip-s on the table: up to 1.5×, as far as they still fit across; CH.chipScale).
  * The pass column's right edge is a handle too: its width (--passes-w on the footer) is kept
  * through the state event 'passesWidth' { width } and given back with CH.setPassesWidth.
  */
@@ -61,8 +61,8 @@
   CH.SIZE = SIZE;
   /** A chip's height at scale 1 (styles.css .chip): a row less its cell's 3 px padding and 1 px border above and below. */
   var CHIP_H = 44;
-  /** The most a chip in the table grows with a taller row (2: 88 px tall, in a row of 96 px or more). */
-  var CHIP_SCALE_MAX = 2;
+  /** The most a chip in the table grows with a taller row (1.5: 66 px tall, in a row of 74 px or more). */
+  var CHIP_SCALE_MAX = 1.5;
   /** The automatic height takes at most this share of the window below the toolbar (whole rows). */
   var AUTO_SHARE = 0.3;
   /** A height of the user's own leaves the viewer at least this tall. */
@@ -88,6 +88,8 @@
   var userH = null;                  // the user's own height (px), null: automatic
   var appliedH = 0;                  // the height the footer has now
   var chipS = 1;                     // the table chips' scale now (--chip-s on the table)
+  var fitKey = null;                 // what that scale was last fitted across the footer for (syncChipScale)
+  var fitScale = 1;                  // the scale fitted then
   var passesW = null;                // the pass column's width the user dragged to (px), null: the usual one
   var pendingPassesW;                // a CH.setPassesWidth before init
   var passesHandle = null;
@@ -881,43 +883,64 @@
     if (s === 1) { if (st.removeProperty) st.removeProperty('--chip-s'); else st.setProperty('--chip-s', '1'); }
     else st.setProperty('--chip-s', String(s));
   }
-  /** The table's width (px) at chip scale `s` with every column at its narrowest: past it the table scrolls sideways. */
-  function narrowestAt(s) {
-    writeChipScale(s);
-    var st = tableEl.style;
-    st.width = 'min-content';
-    st.minWidth = '0px';
-    var w = tableEl.offsetWidth;
-    st.width = '';
-    st.minWidth = '';
-    return w;
+  /**
+   * A hidden copy of the table (.is-probe: every column at its narrowest) for measuring:
+   * width(s) → its width (px) at chip scale s, past which the table scrolls sideways; remove()
+   * when done. The table on screen is never laid out at that width and back (its scroll position
+   * and what is drawn stay put), and the copy skips laying out what can't change its width.
+   */
+  function tableProbe() {
+    var probe = tableEl.cloneNode(true);
+    probe.classList.add('is-probe');
+    probe.setAttribute('aria-hidden', 'true');
+    D.$$('[id]', probe).forEach(function (el) { el.removeAttribute('id'); });
+    scrollEl.appendChild(probe);
+    return {
+      width: function (s) { probe.style.setProperty('--chip-s', String(s)); return probe.offsetWidth; },
+      remove: function () { if (probe.parentNode) probe.parentNode.removeChild(probe); }
+    };
+  }
+  /** What the fitted scale depends on besides the scale the rows want: a render that changes none (a param's new value) keeps it. */
+  function fitKeyNow(want) {
+    var parts = [want, appliedH, root.clientWidth, window.innerWidth <= 1279 ? 'narrow' : 'wide', passesWidthNow(), passesEl ? passesEl.className : '', topSig, laneOrder];
+    Object.keys(lanes).forEach(function (id) { parts.push(id + '=' + lanes[id].sig); });
+    return parts.join('|');
   }
   /**
    * Sets --chip-s on the table: the scale the rows' height gives (CH.chipScale), taken down to
    * what still fits across the footer without scrolling sideways (as much as fits between 1 and
    * that: the table's narrowest width grows in step with the chips); a table that scrolls
    * sideways at 1 keeps 1. The room is measured with Top at its own width (the table's column
-   * flexes from 0 for the measure), so it doesn't depend on the chips' scale.
+   * flexes from 0 for the measure), so it doesn't depend on the chips' scale. Measured again only
+   * when something it depends on changed (fitKeyNow).
    */
   function syncChipScale() {
     if (!root || !tableEl || !scrollEl) return;
     var n = S.look ? LS.look.passesOf(S.look).length : 1;
     var want = CH.chipScale(appliedH, n), s = 1;
     if (want > 1 && scrollEl.clientWidth > 0 && scrollEl.style) {
-      var left = scrollEl.scrollLeft, top = scrollEl.scrollTop;
-      scrollEl.style.flexBasis = '0px';
-      var room = scrollEl.clientWidth;
-      scrollEl.style.flexBasis = '';
-      var wide = narrowestAt(want);
-      if (wide <= room) s = want;
+      var key = fitKeyNow(want);
+      if (key === fitKey) s = fitScale;
       else {
-        var base = narrowestAt(1);
-        if (base < room && wide > base) s = Math.max(1, Math.floor((1 + (want - 1) * (room - base) / (wide - base)) * 1000) / 1000);
+        var left = scrollEl.scrollLeft, top = scrollEl.scrollTop;
+        scrollEl.style.flexBasis = '0px';
+        var room = scrollEl.clientWidth;
+        scrollEl.style.flexBasis = '';
+        var probe = tableProbe();
+        var wide = probe.width(want);
+        if (wide <= room) s = want;
+        else {
+          var base = probe.width(1);
+          if (base < room && wide > base) s = Math.max(1, Math.floor((1 + (want - 1) * (room - base) / (wide - base)) * 1000) / 1000);
+        }
+        probe.remove();
+        fitKey = key;
+        fitScale = s;
+        if (scrollEl.scrollLeft !== left) scrollEl.scrollLeft = left;
+        if (scrollEl.scrollTop !== top) scrollEl.scrollTop = top;
       }
-      writeChipScale(s);
-      if (scrollEl.scrollLeft !== left) scrollEl.scrollLeft = left;
-      if (scrollEl.scrollTop !== top) scrollEl.scrollTop = top;
-    } else if (s !== chipS) writeChipScale(s);
+    }
+    if (s !== chipS) writeChipScale(s);
     chipS = s;
   }
 
@@ -1163,14 +1186,23 @@
     bindResize();
     // The chips' room changes with the footer's width (the window; in Photopea, its panels over
     // the Studio): fit their scale again. The footer's width doesn't depend on the chips.
+    // The pass column's too: its "Baked" tag (72-passes) adds 44 px on a Strength, param or Apply
+    // option change that doesn't render the table. --chip-s changes neither width (no loop).
     if (typeof window.ResizeObserver === 'function') {
-      var footerW = -1;
-      new window.ResizeObserver(function () {
-        var w = root.clientWidth;
-        if (w === footerW) return;
+      var footerW = -1, passesBoxW = -1;
+      var ro = new window.ResizeObserver(function () {
+        var w = root.clientWidth, pw = passesEl ? passesEl.offsetWidth : 0;
+        if (w === footerW && pw === passesBoxW) return;
         footerW = w;
+        passesBoxW = pw;
         syncChipScale();
-      }).observe(root);
+      });
+      ro.observe(root);
+      if (passesEl) ro.observe(passesEl);
+    }
+    // The heads' type arriving late changes the table's narrowest width.
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+      document.fonts.ready.then(function () { fitKey = null; syncChipScale(); }, function () {});
     }
     if (pendingH !== undefined) { userH = pendingH === null || !isFinite(Number(pendingH)) ? null : Math.round(Number(pendingH)); pendingH = undefined; }
     renderAll('reset');

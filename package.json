@@ -1,6 +1,6 @@
 {
   "name": "chimerafx",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "private": true,
   "description": "ChimeraFX — a cinematic look builder for Photoshop, in the spirit of the classic look-builder plugins of the CS6 era.",
   "scripts": {

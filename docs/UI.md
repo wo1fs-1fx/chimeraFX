@@ -725,7 +725,11 @@ rows of at least 52 px (`minmax(52px, 1fr)`: a share of a taller footer; the tab
 the footer's height minus the 6 px scrollbar room) under a 22 px heads' row, 4 px apart
 (`--rows`, set by 70-chain), the table
 `fit-content` wide but at least the footer's width, so chips shrink toward their minimum
-before it scrolls. `.chain-headband` and the `.col-head`s stick to the top, opaque. A cell
+before it scrolls. `.chain-headband` and the `.col-head`s stick to the top, opaque. The
+scroller, `.chain-scroll`, is a stacking context (`isolation: isolate`): WebKit then composites
+the table and its sticky heads as one layer; without it each head had a layer of its own, and
+after a re-layout (the first chip in a row) WebKit could leave one with none, unpainted (the
+Post head and its chevron, in Photoshop's Studio, until the next change). A cell
 (`.zone`) is a well, 3 px padding around 44 px chips; `.lane` behind a row is tinted with an
 orange hairline for the active pass (`.is-on`); `.zone.is-muted` dims a hidden pass's chips.
 Counts and the "+ drop a tool" hints are pewter; an empty cell's hint is at least 72 px wide
@@ -1034,13 +1038,17 @@ the pass panel, Strength gets a column of its own at the right).
   of passes"), emits the state event `'chainHeight'` `{ height }` when the user changes it.
 - Chip scale: `chipScale(footerHeight, rows)` → the scale the rows' height gives the table's
   chips: a chip fills its row less the cell's 8 px (44 px in a 52 px row), 1 while rows are at
-  their minimum, at most 2, rounded down to 1/1000 · `chipScaleNow()` → the scale applied.
+  their minimum, at most 1.5, rounded down to 1/1000 · `chipScaleNow()` → the scale applied.
   70-chain sets it as `--chip-s` on the table (every chip size in the "Chain: chips" CSS is
   multiplied by it), taken down to what still fits across: it measures the table at its
   narrowest at scale 1 and at the rows' scale, with the table's column flexing from 0 so Top
-  keeps its own width, and interpolates (a table that scrolls sideways at 1 keeps 1). It
-  follows the footer's height, the chips there are, the pass column's width and the footer's
-  width (a `ResizeObserver` on the footer).
+  keeps its own width, and interpolates (a table that scrolls sideways at 1 keeps 1). The
+  narrowest width is measured on a hidden copy of the table (`.chain-table.is-probe`, which
+  skips laying out the pass cards and the chips' contents: neither can change it), never on the
+  table itself. It follows the footer's height, the chips there are, the pass column's width
+  (also when its "Baked" tag comes or goes) and the footer's width (a `ResizeObserver` on the
+  footer and the pass column), and measures again only when one of those changed (a param's
+  new value keeps the scale) or the fonts arrived.
 - Pass column width: `PASSES_W` `{ min: 224, max: 480 }` · `setPassesWidth(px | null)` gives
   back a saved width (90-app, from `settings.passesWidth`; no event) · `passesWidth()` →
   `{ width, user }` (without the 44 px of the "Baked" tag). The width is `--passes-w` on the

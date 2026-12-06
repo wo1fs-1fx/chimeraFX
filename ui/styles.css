@@ -1302,7 +1302,11 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
    scrollbar. 70-chain sets --chain-h, the footer's height, on the root element: automatic, or
    the user's own (the handle on the footer's top edge). */
 .chain { position: relative; display: flex; align-items: stretch; min-width: 0; min-height: 0; border-top: 1px solid var(--edge-soft); background: var(--header); box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35); }
-.chain-scroll { flex: 1 1 auto; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* isolation: the scroller is a stacking context, so WebKit (Photoshop's Studio) composites the
+   table and its sticky column heads as one layer. Without it every positioned piece of the table
+   gets its own layer, and after a re-layout (the first chip in a row, say) WebKit could leave a
+   head with no layer at all: the Post head and its chevron went missing until the next change. */
+.chain-scroll { flex: 1 1 auto; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; isolation: isolate; }
 .chain-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
 .chain-scroll::-webkit-scrollbar-thumb { border-width: 1px; }
 /* Columns: the pass column, an 8 px gap, then the five stages with 14 px chevron columns between
@@ -1673,9 +1677,15 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; disp
 .chip.is-error { border-color: var(--brick); box-shadow: 0 0 0 1px rgba(var(--brick-rgb), 0.55), inset 0 1px 0 var(--bevel); }
 .chip.is-error .chip-sum { color: var(--brick); }
 /* In the table a chip grows with its row, all of it together (card, icon, type, buttons, and
-   the cell's "+"): --chip-s, set on the table by 70-chain, is 1 at a row's 52 px, up to 2 in a
+   the cell's "+"): --chip-s, set on the table by 70-chain, is 1 at a row's 52 px, up to 1.5 in a
    taller row, and only as much as still fits across the footer without scrolling sideways.
    Top's chips keep their size (its well has 44 px rows). */
+/* 70-chain measures the table's narrowest width on a hidden copy of it, never on the table. What
+   can't change that width isn't laid out: the pass column has its own width, and a chip's
+   contents (66 px at most at 1x) stay inside its 118 px minimum. */
+.chain-table.is-probe { position: absolute; top: 0; left: 0; z-index: -1; visibility: hidden; pointer-events: none; width: min-content; min-width: 0; min-height: 0; }
+.chain-table.is-probe .chain-headband, .chain-table.is-probe .col-head, .chain-table.is-probe .zone-arrow { position: static; }
+.chain-table.is-probe .chain-passes > *, .chain-table.is-probe .chip > * { display: none; }
 .chain-table .chip {
   flex-basis: calc(168px * var(--chip-s, 1));
   min-width: calc(118px * var(--chip-s, 1));
