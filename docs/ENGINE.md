@@ -142,6 +142,9 @@ new ones, values that render the same way. It must return its input unchanged wh
 there is nothing to upgrade (for example when the new keys are already there). Chromatic
 Aberration's `balance`, replaced in 0.2.8 by `red`, `green` and `blue`, is the
 example: `red = 0.5 · (1 − balance)`, `green = 0`, `blue = −0.5 · (1 + balance)`.
+EffectCraft projects also save a tool effect's controls by param key (a wheel as `<key>_hue`
+and `<key>_amount`): there the old key must stay a control, and a key added later can arrive
+as 0. See "Identifiers" in docs/EFFECTCRAFT.md.
 
 #### Pick hints (colour pickers and eyedroppers)
 

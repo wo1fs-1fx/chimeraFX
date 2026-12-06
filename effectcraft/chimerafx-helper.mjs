@@ -126,6 +126,26 @@ export const SPREAD_TOOLS = {
   shutterStreak: (p, unit) => (p.intensity > 0 ? 1.6 * p.length * unit : 0),
 };
 
+/**
+ * Effect Controls a tool effect keeps from the build that published it, in place of params the
+ * tool has replaced since. EffectCraft saves a project's values by parameter id and sends a
+ * helper only the ids its manifest lists (docs/EFFECTCRAFT.md, "Identifiers"), so a replaced
+ * param must stay: the effect keeps the old one, in the same place, and the tool's upgrade(raw)
+ * turns it into the current params when the helper normalizes them. Per tool type: `replaces`,
+ * the tool's params left out of the effect; `params`, the old param specs, as the engine had them;
+ * `description`, the effect's, when the tool's own no longer fits it.
+ */
+export const KEPT_PARAMS = {
+  // Balance (0.2.6, 0.2.7) became Red, Green and Blue in 0.2.8; those take a look (ChimeraFX Look).
+  chromaticAberration: {
+    replaces: ['red', 'green', 'blue'],
+    params: [{ key: 'balance', label: 'Balance', type: 'number', min: -1, max: 1, step: 0.01, default: 0, display: 'percent',
+      hint: 'Negative: red/cyan fringes. Positive: blue/yellow fringes. 0: both.' }],
+    description: 'Lateral color fringing: red and blue images are scaled slightly differently, so edges toward the corners ' +
+      'pick up colored fringes. To set red, green and blue apart, make the look in ChimeraFX Studio and apply it with ChimeraFX Look.',
+  },
+};
+
 const round6 = (x) => Math.round(x * 1e6) / 1e6;
 const fin = (x, d) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 
@@ -285,9 +305,22 @@ function lookEffect(LS) {
   });
 }
 
+/** A tool's param specs as its effect offers them: KEPT_PARAMS in place of the params they stand for. */
+function effectSpecs(def) {
+  const kept = KEPT_PARAMS[def.type];
+  if (!kept) return def.params;
+  const out = [];
+  let placed = false;
+  for (const spec of def.params) {
+    if (!kept.replaces.includes(spec.key)) out.push(spec);
+    else if (!placed) { out.push(...kept.params); placed = true; }
+  }
+  return out;
+}
+
 function toolEffect(LS, def) {
   const params = [], mapped = new Set(), seen = new Set(['cfx_opacity', 'cfx_space', 'cfx_spill', 'cfx_grain', 'cfx_seed']);
-  for (const spec of def.params) {
+  for (const spec of effectSpecs(def)) {
     const map = MAPPERS[spec.type];
     const ps = map ? map(spec, LS) : null;
     if (!ps || ps.some((p) => !/^[A-Za-z0-9_]+$/.test(p.id) || seen.has(p.id))) continue;
@@ -300,12 +333,13 @@ function toolEffect(LS, def) {
   if (spread) params.push(spillParam());
   if (def.type === 'grain') params.push(...grainParams());
   params.push(spaceParam());
+  const about = (KEPT_PARAMS[def.type] && KEPT_PARAMS[def.type].description) || def.description;
   return finishEffect({
     kind: 'tool', tool: def.type, spread, padding: !!spread, params,
     manifest: {
       api: 2, id: TOOL_EFFECT_PREFIX + def.type, name: 'ChimeraFX · ' + def.name, category: CATEGORY,
       version: String(LS.VERSION || ''), author: 'ChimeraFX',
-      description: (def.description ? def.description + ' ' : '') + 'Opacity blends it over its input like a layer, so several passes can be stacked.',
+      description: (about ? about + ' ' : '') + 'Opacity blends it over its input like a layer, so several passes can be stacked.',
     },
   });
 }

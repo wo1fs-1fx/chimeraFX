@@ -539,6 +539,42 @@ test('tool effects: sliders (percent), checkboxes, popups, colours, points, whee
   assert.ok(maxDiff(b.px, reference(wantA, w, h, toolLook('bleachBypass', {}), { strength: 0.5 })) <= 1e-5);
 });
 
+test('every effect keeps the parameters it was published with: EffectCraft projects save values by id', { skip }, () => {
+  // tests/fixtures/effectcraft-published.json is what the 0.2.7 helper offered. EffectCraft sends a
+  // helper only the ids its manifest lists, so an id may be added but never dropped, renamed or
+  // given another type, and the published ones keep their order. A popup is saved as the index of
+  // its option: new options go after the published ones.
+  const published = JSON.parse(readFileSync(join(ROOT, 'tests', 'fixtures', 'effectcraft-published.json'), 'utf8'));
+  const cat = new Map(H.buildCatalog(LS).map((fx) => [fx.manifest.id, fx.manifest.params]));
+  for (const [id, params] of Object.entries(published.effects)) {
+    assert.ok(cat.has(id), `${id}, published in ${published.version}, is gone`);
+    const cur = cat.get(id).map((p) => p.id + ':' + p.type);
+    assert.deepEqual(cur.filter((p) => params.includes(p)), params, `${id}: its parameters as published in ${published.version}`);
+  }
+  for (const [id, popups] of Object.entries(published.options)) {
+    for (const [pid, options] of Object.entries(popups)) {
+      const cur = cat.get(id).find((p) => p.id === pid).options;
+      assert.deepEqual(cur.slice(0, options.length), options, `${id} ${pid}: its options as published in ${published.version}`);
+    }
+  }
+});
+
+test('ChimeraFX · Chromatic Aberration keeps Balance: a project saved with 0.2.7 renders as it did, through the tool\'s upgrade', { skip }, async () => {
+  // The tool's Balance became Red, Green and Blue in 0.2.8 (H.KEPT_PARAMS); the effect keeps Balance.
+  const fx = H.buildCatalog(LS).find((f) => f.manifest.id === FX('chromaticAberration'));
+  assert.deepEqual(fx.manifest.params.map((p) => p.id), ['amount', 'balance', 'falloff', 'center', 'cfx_opacity', 'cfx_space']);
+  const w = 80, h = 45, px = sceneFrame(w, h);
+  for (const balance of [-100, -40, 0, 30, 100]) {
+    const r = await host.render(FX('chromaticAberration'), px, { width: w, height: h, values: { amount: 100, balance } });
+    assert.deepEqual(r.reply, { op: 'done' });
+    // The split the tool's upgrade gives a look saved with that Balance (tests/tools-lens.test.mjs
+    // pins those renders to 0.2.7's).
+    const b = balance / 100;
+    const want = reference(px, w, h, toolLook('chromaticAberration', { amount: 1, red: 0.5 * (1 - b), green: 0, blue: -0.5 * (1 + b) }));
+    assert.ok(maxDiff(r.px, want) <= 1e-6, `Balance ${balance}: ${maxDiff(r.px, want)}`);
+  }
+});
+
 test('preview resolution: sizes and points follow the layer, not the smaller buffer', { skip }, async () => {
   // A 128x72 layer rendered at half resolution: a 64x36 buffer with scale 0.5.
   const w = 64, h = 36, scale = 0.5, px = sceneFrame(w, h, { alphaRamp: false });

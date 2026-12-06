@@ -63,6 +63,11 @@ on. Its parameters are the tool's, as in the Studio:
 Each also has **Opacity (%)**, which blends the effect over its input like a layer's opacity.
 ChimeraFX · Film Grain also has Animate Grain and Grain Seed.
 
+**ChimeraFX · Chromatic Aberration** keeps the **Balance** slider it was published with: the
+Studio's tool replaced Balance with Red, Green and Blue in 0.2.8, but EffectCraft projects save
+Balance (see [Identifiers](#identifiers)), so the effect turns it into the same red and blue shifts as before.
+To set red, green and blue apart, make the look in the Studio and apply it with ChimeraFX Look.
+
 Curves and LUT are not offered as single effects: their curve and `.cube` controls have no
 EffectCraft equivalent. Use them inside a look (ChimeraFX Look), or use EffectCraft's own
 Curves and Apply Color LUT effects.
@@ -253,9 +258,20 @@ its `effects::TIME_DEPENDENT` can), hence Grain Seed for stills.
 Effect ids (`chimerafx.look`, `chimerafx.tool.<tool type>`) and parameter ids (the tool's
 param keys, `<key>_hue` / `<key>_amount` for wheels, and `cfx_file`, `cfx_look`,
 `cfx_strength`, `cfx_opacity`, `cfx_grain`, `cfx_seed`, `cfx_spill`, `cfx_space`) are saved in EffectCraft
-projects. Never rename them; add new ones instead. EffectCraft saves a popup as the **index**
-of the chosen option, so the options of a tool's choice params (and of Working Space) must keep
-their order: add new options at the end, or saved projects silently switch to another option.
+projects. Never rename them; add new ones instead. EffectCraft sends a helper only the values of
+the ids its manifest lists, so when a tool replaces a param, its effect keeps the old one
+(`KEPT_PARAMS` in `effectcraft/chimerafx-helper.mjs`) and the tool's `upgrade(raw)` turns it into
+the new ones. A project saved before an id existed doesn't hold it: opened after the helpers
+started, the effect gets the id's default; opened before (by default only **Effect › Scan for
+Effect Helpers** starts them, see [Install](#install)), EffectCraft sends 0 for it (a checkbox
+off, a popup's first option, a color white, a point at the top-left corner of the layer's
+effect bounds). So a param added to an effect must leave the image as it was both at its default
+and at those values. EffectCraft saves a popup as the **index** of the chosen option, so the
+options of a tool's choice params (and of Working Space) must keep their order: add new options
+at the end, or saved projects silently switch to another option.
+`tests/fixtures/effectcraft-published.json` holds every effect's parameter ids, types and popup
+options as 0.2.7 published them, and a test checks that none is dropped, renamed, retyped or
+reordered.
 
 ### Developing
 
