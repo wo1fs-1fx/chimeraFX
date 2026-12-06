@@ -2,6 +2,7 @@
 // vignette, edgeSoftness, swingTilt, lensDistortion, chromaticAberration.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { loadEngine, makeScene } from './_load.mjs';
 
 const LS = loadEngine();
@@ -80,7 +81,7 @@ test('lens tools match the ENGINE.md catalog (types, stages, keys, ranges, defau
     edgeSoftness: { stages: ['lens'], params: { amount: [0, 0.05, 0.01], size: [0.1, 1.5, 0.6], softness: [0.05, 1.5, 0.6], roundness: [0, 1, 0.5], center: { x: 0.5, y: 0.5 } } },
     swingTilt: { stages: ['lens'], params: { center: { x: 0.5, y: 0.5 }, angle: [-90, 90, 0], focus: [0, 1, 0.15], falloff: [0.02, 1, 0.35], blur: [0, 0.05, 0.015] } },
     lensDistortion: { stages: ['lens'], params: { amount: [-1, 1, 0], zoom: [0.5, 2, 1], autoScale: true } },
-    chromaticAberration: { stages: ['lens'], params: { amount: [0, 1, 0.3], balance: [-1, 1, 0], falloff: [0.5, 3, 1.5], center: { x: 0.5, y: 0.5 } } },
+    chromaticAberration: { stages: ['lens'], params: { amount: [0, 1, 0.3], red: [-1, 1, 0.5], green: [-1, 1, 0], blue: [-1, 1, -0.5], falloff: [0.5, 3, 1.5], center: { x: 0.5, y: 0.5 } } },
   };
   const icons = { vignette: 'vignette', edgeSoftness: 'edge', swingTilt: 'tilt', lensDistortion: 'distortion', chromaticAberration: 'aberration' };
   for (const type of TYPES) {
@@ -112,6 +113,8 @@ test('lens tools match the ENGINE.md catalog (types, stages, keys, ranges, defau
 
 test('identity settings are detected and leave pixels bit-exact', () => {
   const neutral = { vignette: { amount: 0 }, edgeSoftness: { amount: 0 }, swingTilt: { blur: 0 }, lensDistortion: {}, chromaticAberration: { amount: 0 } };
+  const ca = LS.getTool('chromaticAberration');
+  assert.ok(ca.isIdentity(LS.params.normalize(ca, { amount: 1, red: 0, green: 0, blue: 0 })), 'chromaticAberration: no channel shifted is identity too');
   for (const type of TYPES) {
     const def = LS.getTool(type), p = LS.params.normalize(def, neutral[type]);
     assert.ok(def.isIdentity(p), `${type}: isIdentity at neutral settings`);
@@ -139,6 +142,13 @@ test('summaries read well', () => {
   assert.equal(sum('lensDistortion', { amount: 0.3 }), 'Barrel 30%');
   assert.equal(sum('lensDistortion', { amount: -0.5, zoom: 1.2 }), 'Pincushion 50%, 1.20x');
   assert.equal(sum('chromaticAberration', {}), '30%');
+  // The channel that stands out from the other two names the fringes.
+  assert.equal(sum('chromaticAberration', { red: 0.9, blue: -0.1 }), '30% red/cyan');
+  assert.equal(sum('chromaticAberration', { amount: 0.5, red: 0.5, green: 0.5, blue: -0.5 }), '50% blue/yellow');
+  assert.equal(sum('chromaticAberration', { red: 0.4, green: -0.6, blue: 0.4 }), '30% green/magenta');
+  assert.equal(sum('chromaticAberration', { red: 0.6, blue: -0.4 }), '30%', 'at the old Balance\'s -20% the fringes are still both');
+  assert.equal(sum('chromaticAberration', { balance: -0.5 }), '30% red/cyan', 'a look saved with Balance reads the same');
+  assert.equal(sum('chromaticAberration', { balance: 0.5 }), '30% blue/yellow');
 });
 
 // ---------------------------------------------------------------------------
@@ -547,7 +557,7 @@ test('chromaticAberration: green, center and flat areas untouched; red moves out
   const W = 800, H = 600, ref = scene(W, H);
   const img = run('chromaticAberration', ref.clone(), { amount: 1 });
   for (let i = 1; i < img.rgb.length; i += 3) assert.equal(img.rgb[i], ref.rgb[i], 'green is the reference channel');
-  const f = run('chromaticAberration', flat(W, H, [0.2, 0.5, 0.3]), { amount: 1, balance: 0.4 });
+  const f = run('chromaticAberration', flat(W, H, [0.2, 0.5, 0.3]), { amount: 1, red: 0.3, green: -0.6, blue: -0.7 });
   for (let i = 0; i < f.rgb.length; i++) assert.ok(Math.abs(f.rgb[i] - [0.2, 0.5, 0.3][i % 3]) < 1e-6, 'flat field unchanged');
   // A dot right of and below the center: red centroid further out than green, blue closer in.
   const dot = run('chromaticAberration', dotImage(W, H, 700, 520), { amount: 1 });
@@ -560,24 +570,32 @@ test('chromaticAberration: green, center and flat areas untouched; red moves out
   assert.ok(centroid(left, 0, ...w2, 0.01).x < centroid(left, 1, ...w2, 0.01).x - 0.3, 'red outward on the left side too');
 });
 
-test('chromaticAberration: amount 1 separates red and blue by ~0.6% of the half-diagonal at the corners; balance and falloff', () => {
+test('chromaticAberration: amount 1 separates red and blue by ~0.6% of the half-diagonal at the corners; per-channel shifts and falloff', () => {
   const W = 1000, H = 750, unit = 0.5 * Math.hypot(W, H);
   const X = 940, Y = 705;                         // near the bottom-right corner
   const r = Math.hypot(X + 0.5 - W / 2, Y + 0.5 - H / 2) / unit;
   const win = [X - 20, Y - 20, X + 21, Y + 21];
-  const sep = (params) => {
+  const ux = (X + 0.5 - W / 2) / (r * unit), uy = (Y + 0.5 - H / 2) / (r * unit);  // radial unit vector
+  // Each channel's centroid along the radius, from where the dot is (+: moved outward).
+  const moved = (params) => {
     const img = run('chromaticAberration', dotImage(W, H, X, Y), params);
-    const cr = centroid(img, 0, ...win, 0.01), cg = centroid(img, 1, ...win, 0.01), cb = centroid(img, 2, ...win, 0.01);
-    const ux = (X + 0.5 - W / 2) / (r * unit), uy = (Y + 0.5 - H / 2) / (r * unit);  // radial unit vector
-    return { red: (cr.x - cg.x) * ux + (cr.y - cg.y) * uy, blue: (cb.x - cg.x) * ux + (cb.y - cg.y) * uy };
+    return [0, 1, 2].map((c) => { const m = centroid(img, c, ...win, 0.01); return (m.x - X - 0.5) * ux + (m.y - Y - 0.5) * uy; });
   };
+  const sep = (params) => { const [cr, cg, cb] = moved(params); return { red: cr - cg, blue: cb - cg }; };
   const want = 0.006 * unit * Math.pow(r, 1.5);
   const s = sep({ amount: 1 });
   assert.ok(Math.abs((s.red - s.blue) / want - 1) < 0.08, `separation ${s.red - s.blue} px vs ${want}`);
-  assert.ok(Math.abs(s.red - s.blue / -1) < 0.15 * want, 'balance 0 splits it evenly');
-  const redOnly = sep({ amount: 1, balance: -1 }), blueOnly = sep({ amount: 1, balance: 1 });
-  assert.ok(Math.abs(redOnly.blue) < 0.03 * want && redOnly.red > 0.9 * want, 'balance -1: only red moves (red/cyan)');
-  assert.ok(Math.abs(blueOnly.red) < 0.03 * want && -blueOnly.blue > 0.9 * want, 'balance +1: only blue moves (blue/yellow)');
+  assert.ok(Math.abs(s.red - s.blue / -1) < 0.15 * want, 'red +50% / blue -50% split it evenly');
+  const redOnly = sep({ amount: 1, red: 1, blue: 0 }), blueOnly = sep({ amount: 1, red: 0, blue: -1 });
+  assert.ok(Math.abs(redOnly.blue) < 0.03 * want && redOnly.red > 0.9 * want, 'red alone (red/cyan)');
+  assert.ok(Math.abs(blueOnly.red) < 0.03 * want && -blueOnly.blue > 0.9 * want, 'blue alone (blue/yellow)');
+  // Green moves too when asked: out at +, in at -, red and blue staying put at 0.
+  const gOut = moved({ amount: 1, red: 0, green: 1, blue: 0 }), gIn = moved({ amount: 1, red: 0, green: -0.5, blue: 0 });
+  assert.ok(gOut[1] > 0.9 * want && Math.abs(gOut[0]) < 0.03 * want && Math.abs(gOut[2]) < 0.03 * want, `green +100% moves green out (${gOut.map((v) => v.toFixed(2))})`);
+  assert.ok(-gIn[1] > 0.45 * want && -gIn[1] < 0.55 * want, 'green -50%: in by half as much');
+  // Each channel's shift is its own: red +100% moves twice as far as red +50%.
+  const r1 = moved({ amount: 1, red: 1, blue: 0 })[0], rHalf = moved({ amount: 1, red: 0.5, blue: 0 })[0];
+  assert.ok(Math.abs(r1 / rHalf - 2) < 0.1, `red scales with its shift (${(r1 / rHalf).toFixed(3)})`);
   const half = sep({ amount: 0.5 });
   assert.ok(Math.abs((half.red - half.blue) / (s.red - s.blue) - 0.5) < 0.05, 'separation scales with amount');
   // falloff: at mid radius a high falloff keeps the image cleaner than a low one.
@@ -588,6 +606,59 @@ test('chromaticAberration: amount 1 separates red and blue by ~0.6% of the half-
   assert.ok(midDot(3) < midDot(1) && midDot(1) < midDot(0.5), 'higher falloff, smaller shift at mid radius');
 });
 
+test('chromaticAberration: the same shift on every channel makes no fringes (a neutral image stays neutral)', () => {
+  const W = 320, H = 200, img = LS.image.create(W, H, false);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = ((x >> 3) + (y >> 3)) & 1 ? 0.9 : 0.05, o = (y * W + x) * 3;
+    img.rgb[o] = img.rgb[o + 1] = img.rgb[o + 2] = v;
+  }
+  run('chromaticAberration', img, { amount: 1, red: 0.6, green: 0.6, blue: 0.6 });
+  for (let i = 0; i < W * H; i++) {
+    assert.ok(Math.abs(img.rgb[i * 3] - img.rgb[i * 3 + 1]) < 1e-6 && Math.abs(img.rgb[i * 3 + 2] - img.rgb[i * 3 + 1]) < 1e-6, `pixel ${i} stays neutral`);
+  }
+});
+
+/** A deterministic scene for the legacy check below (the same as when its checksums were taken). */
+function legacyScene(w, h, alpha) {
+  const img = LS.image.create(w, h, alpha);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = (y * w + x) * 3;
+    img.rgb[o] = ((x * 37 + y * 11) % 97) / 60; img.rgb[o + 1] = ((x * 13 + y * 29) % 89) / 70; img.rgb[o + 2] = ((x * 7 + y * 53) % 83) / 50;
+    if (alpha) img.alpha[y * w + x] = ((x + 2 * y) % 5) / 4;
+  }
+  return img;
+}
+
+test('chromaticAberration: looks saved with Balance (before 0.2.8) read as Red / Green / Blue and render exactly as they did', () => {
+  const def = LS.getTool('chromaticAberration');
+  // Balance split a shift of 1 between red (out) and blue (in); green stayed.
+  for (const bal of [-1, -0.6, 0, 0.35, 1]) {
+    const p = LS.params.normalize(def, { amount: 0.4, balance: bal });
+    assert.deepEqual([p.red, p.green, p.blue], [0.5 * (1 - bal), 0, -0.5 * (1 + bal)], `balance ${bal}`);
+    assert.ok(!('balance' in p), 'no balance key left');
+    assert.equal(p.amount, 0.4);
+  }
+  assert.deepEqual(LS.params.normalize(def, { balance: 'x' }).red, 0.5, 'a balance that is not a number reads as 0');
+  const p2 = LS.params.normalize(def, { balance: -1, red: 0.2 });
+  assert.deepEqual([p2.red, p2.green, p2.blue], [0.2, 0, -0.5], 'params that already have Red / Green / Blue keep them (Balance is ignored)');
+  // In a look file: normalized on the way in, saved without Balance.
+  const look = LS.look.normalize({ passes: [{ tools: [{ type: 'chromaticAberration', stage: 'lens', params: { amount: 1, balance: -0.6 } }] }] }).look;
+  assert.deepEqual(look.passes[0].tools[0].params, { amount: 1, red: 0.8, green: 0, blue: -0.2, falloff: 1.5, center: { x: 0.5, y: 0.5 } });
+  // Checksums of 0.2.7's renders (its engine, balance and all) of the same scenes and params.
+  const hash = (img) => createHash('sha256').update(Buffer.from(img.rgb.buffer, img.rgb.byteOffset, img.rgb.byteLength)).digest('hex').slice(0, 16);
+  const cases = [
+    ['default', {}, false, '3f1cf084c632a0b5'],
+    ['red-heavy', { amount: 1, balance: -0.6, falloff: 0.8, center: { x: 0.4, y: 0.55 } }, false, '0f01b4a179e72cce'],
+    ['blue-heavy alpha', { amount: 0.7, balance: 0.35 }, true, '0c2e1ee2669b2215'],
+  ];
+  for (const [name, params, alpha, want] of cases) {
+    const t = LS.look.normalize({ passes: [{ tools: [{ type: 'chromaticAberration', stage: 'lens', params }] }] }).look.passes[0].tools[0];
+    const img = legacyScene(48, 32, alpha);
+    def.spatial(img, t.params, ctxFor(img));
+    assert.equal(hash(img), want, `${name}: the same pixels as 0.2.7`);
+  }
+});
+
 test('chromaticAberration: alpha kept, transparent neighbours do not bleed into opaque pixels', () => {
   const W = 300, H = 200, img = LS.image.create(W, H, true);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -596,10 +667,10 @@ test('chromaticAberration: alpha kept, transparent neighbours do not bleed into 
     img.rgb[i * 3] = opaque ? 0.5 : 9; img.rgb[i * 3 + 1] = 0.5; img.rgb[i * 3 + 2] = opaque ? 0.5 : 9;
   }
   const a0 = new Float32Array(img.alpha);
-  run('chromaticAberration', img, { amount: 1, balance: 0 });
+  run('chromaticAberration', img, { amount: 1, green: 0.8 });
   assert.deepEqual(img.alpha, a0);
   for (let y = 0; y < H; y++) for (let x = 0; x < 250; x++) {
-    assert.ok(Math.abs(px(img, x, y, 0) - 0.5) < 1e-6 && Math.abs(px(img, x, y, 2) - 0.5) < 1e-6, `no bleed at (${x},${y})`);
+    assert.ok(Math.abs(px(img, x, y, 0) - 0.5) < 1e-6 && Math.abs(px(img, x, y, 1) - 0.5) < 1e-6 && Math.abs(px(img, x, y, 2) - 0.5) < 1e-6, `no bleed at (${x},${y})`);
   }
 });
 
@@ -612,7 +683,7 @@ test('preview proxy matches the downscaled full render (default and strong setti
     ['edgeSoftness', {}], ['edgeSoftness', { amount: 0.04, size: 0.3 }],
     ['swingTilt', {}], ['swingTilt', { blur: 0.04, focus: 0.05, falloff: 0.2, angle: 25 }],
     ['lensDistortion', { amount: 0.6 }], ['lensDistortion', { amount: -0.8, zoom: 0.8 }],
-    ['chromaticAberration', {}], ['chromaticAberration', { amount: 1, balance: -0.5 }],
+    ['chromaticAberration', {}], ['chromaticAberration', { amount: 1, red: 0.75, green: -0.4, blue: -0.25 }],
   ];
   // Smooth the synthetic scene a little so the comparison measures the tool, not raw edge aliasing.
   const W = 600, H = 400, pw = 200, ph = 134, s0 = scene(W, H);
@@ -636,7 +707,7 @@ test('tiny and odd images: finite, non-negative, size kept, alpha sane, determin
     edgeSoftness: { amount: 0.05, size: 0.1, softness: 0.05 },
     swingTilt: { blur: 0.05, focus: 0, falloff: 0.02, angle: 45 },
     lensDistortion: { amount: -1, zoom: 0.5, autoScale: false },
-    chromaticAberration: { amount: 1, balance: 1, falloff: 0.5, center: { x: -0.5, y: 1.5 } },
+    chromaticAberration: { amount: 1, red: 0, green: 0.7, blue: -1, falloff: 0.5, center: { x: -0.5, y: 1.5 } },
   };
   for (const [w, h] of [[1, 1], [2, 1], [1, 5], [3, 2], [7, 3], [17, 9]]) {
     for (const type of TYPES) {

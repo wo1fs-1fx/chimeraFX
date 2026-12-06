@@ -1527,10 +1527,10 @@ test('passes: the page loads 72-passes.js, styles.css has the Passes section aft
   };
   const chain = bannered('Chain'), top = bannered('Chain: Top zone'), chips = bannered('Chain: chips'), passes = bannered('Passes');
   // The table: the pass column, a gap, five stage columns as wide as their widest cell with chevron
-  // columns between them; the heads' row and one 52 px row per pass (--rows); it scrolls both ways
+  // columns between them; the heads' row and one row per pass (--rows), at least 52 px; it scrolls both ways
   // inside the footer, the heads sticky at its top, the pass column at its left.
   assert.match(chain, /\.chain-scroll \{[^}]*overflow: auto;/);
-  assert.match(chain, /\.chain-table \{[^}]*grid-template-columns: max-content 8px repeat\(4, auto 14px\) auto;[^}]*grid-template-rows: 22px repeat\(var\(--rows, 1\), 52px\);[^}]*row-gap: 4px;/);
+  assert.match(chain, /\.chain-table \{[^}]*grid-template-columns: max-content 8px repeat\(4, auto 14px\) auto;[^}]*grid-template-rows: 22px repeat\(var\(--rows, 1\), minmax\(52px, 1fr\)\);[^}]*row-gap: 4px;/);
   assert.match(chain, /\.chain-table \{[^}]*width: fit-content;[^}]*min-width: 100%;/, 'chips shrink toward 118 px before the table scrolls; a narrow table fills the footer');
   assert.match(chain, /\.chain-headband \{[^}]*position: sticky; top: 0;/);
   assert.match(chain, /\.col-head \{[^}]*position: sticky; top: 0;/);
@@ -1554,11 +1554,12 @@ test('passes: the page loads 72-passes.js, styles.css has the Passes section aft
   assert.match(chips, /\.chip-text \{[^}]*width: 0;[^}]*\}/);
   assert.match(chips, /\.chip-name \{[^}]*font-stretch: 88%;/);
   assert.doesNotMatch(css, /\.chip \{ height: 42px; \}/, 'chips keep 44 px on short windows (the rows are fixed)');
-  // The pass column: 280 px (264 at 1279 px and below), 44 px more for the "Baked" tag; cards as
-  // tall as the rows, 4 px apart.
-  assert.match(passes, /\.chain-passes \{[^}]*gap: 4px;[^}]*width: 280px;/);
-  assert.match(passes, /\.chain-passes\.has-bake \{ width: 324px; \}/);
-  assert.match(passes, /@media \(max-width: 1279px\) \{\s*\.chain-passes \{ width: 264px; \}\s*\.chain-passes\.has-bake \{ width: 308px; \}\s*\}/);
+  // The pass column: 280 px (264 at 1279 px and below) unless the user dragged its edge
+  // (--passes-w), 44 px more for the "Baked" tag; cards as tall as the rows, 4 px apart.
+  assert.match(passes, /\.chain-passes \{[^}]*gap: 4px;[^}]*width: var\(--passes-w, 280px\);/);
+  assert.match(passes, /\.chain-passes\.has-bake \{ width: calc\(var\(--passes-w, 280px\) \+ 44px\); \}/);
+  assert.match(passes, /@media \(max-width: 1279px\) \{\s*\.chain-passes \{ width: var\(--passes-w, 264px\); \}\s*\.chain-passes\.has-bake \{ width: calc\(var\(--passes-w, 264px\) \+ 44px\); \}\s*\}/);
+  assert.match(passes, /\.passes-resize \{[^}]*position: absolute;[^}]*cursor: col-resize;/, 'the handle on the column\'s right edge');
   assert.match(passes, /\.pass-head \{[^}]*height: 22px;/);
   assert.match(passes, /\.pass-list \{[^}]*gap: 4px;/);
   assert.match(passes, /\.pass-row \{[^}]*grid-template-rows: 22px 22px;[^}]*height: 52px;/);
@@ -1601,14 +1602,19 @@ test('chain: UI.chain.SIZE is the Chain CSS in numbers, and 90-app keeps the use
     };
     const px = (text, re) => { const m = re.exec(text); assert.ok(m, String(re)); return m.slice(1).map(Number); };
     const table = rule('.chain-table');
-    assert.deepEqual(px(table, /grid-template-rows: (\d+)px repeat\(var\(--rows, 1\), (\d+)px\)/), [SIZE.head, SIZE.row]);
+    // Rows are at least SIZE.row and share a taller footer's spare height (minmax ... 1fr); the
+    // table is at least the footer minus the scrollbar's room, so the automatic height grows nothing.
+    assert.deepEqual(px(table, /grid-template-rows: (\d+)px repeat\(var\(--rows, 1\), minmax\((\d+)px, 1fr\)\)/), [SIZE.head, SIZE.row]);
+    assert.deepEqual(px(table, /min-height: calc\(100% - (\d+)px\)/), [SIZE.bar]);
     assert.deepEqual(px(table, /row-gap: (\d+)px/), [SIZE.gap]);
     assert.deepEqual(px(table, /padding: (\d+)px \d+px (\d+)px 0;/), [SIZE.top, SIZE.bottom]);
     assert.deepEqual(px(rule('.chain'), /border-top: (\d+)px solid/), [SIZE.border]);
     assert.deepEqual(px(rule('.chain-scroll::-webkit-scrollbar'), /height: (\d+)px/), [SIZE.bar]);
     // The pass column's head and cards line up with the heads' row and the rows.
     assert.deepEqual(px(rule('.pass-head'), /height: (\d+)px/), [SIZE.head]);
-    assert.deepEqual(px(rule('.pass-row'), /height: (\d+)px/), [SIZE.row]);
+    assert.deepEqual(px(rule('.pass-row'), /min-height: (\d+)px/), [SIZE.row]);
+    assert.match(rule('.pass-row'), /flex: 1 1 0;/, 'cards stretch with their rows');
+    assert.match(rule('.pass-list'), /flex: 1 1 auto;/, 'the list fills the pass column');
     assert.deepEqual(px(rule('.chain-passes'), /gap: (\d+)px/), [SIZE.gap]);
     // A cell: a 44 px chip, 3 px padding, 1 px border.
     const [pad] = px(rule('.zone'), /padding: (\d+)px;/), [bw] = px(rule('.zone'), /border: (\d+)px solid/), [chipH] = px(rule('.chip'), /height: (\d+)px/);

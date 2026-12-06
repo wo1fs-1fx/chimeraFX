@@ -13,7 +13,7 @@
   LS.NAME = 'ChimeraFX';
   // scripts/build.mjs stamps package.json's version into the bundle (and the plugin manifest);
   // keep this in step with it for runs straight from the sources (CFX_ONLY).
-  LS.VERSION = '0.2.7';
+  LS.VERSION = '0.2.8';
 
   var U = LS.util = {};
 

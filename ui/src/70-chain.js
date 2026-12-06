@@ -40,7 +40,10 @@
  * of the window below the toolbar in whole rows, then the table scrolls (CH.autoHeight). The
  * handle on the footer's top edge (a separator: drag, arrows, Home / End) sets a height of the
  * user's own, kept by 90-app through the state event 'chainHeight' { height } and given back
- * with CH.setHeight; double-click (or Enter) goes back to automatic.
+ * with CH.setHeight; double-click (or Enter) goes back to automatic. The chips in the table grow
+ * with their rows (--chip-s on the table: up to 2×, as far as they still fit across; CH.chipScale).
+ * The pass column's right edge is a handle too: its width (--passes-w on the footer) is kept
+ * through the state event 'passesWidth' { width } and given back with CH.setPassesWidth.
  */
 (function (UI, LS) {
   'use strict';
@@ -56,6 +59,10 @@
    */
   var SIZE = Object.freeze({ head: 22, row: 52, gap: 4, top: 6, bottom: 2, bar: 6, border: 1 });
   CH.SIZE = SIZE;
+  /** A chip's height at scale 1 (styles.css .chip): a row less its cell's 3 px padding and 1 px border above and below. */
+  var CHIP_H = 44;
+  /** The most a chip in the table grows with a taller row (2: 88 px tall, in a row of 96 px or more). */
+  var CHIP_SCALE_MAX = 2;
   /** The automatic height takes at most this share of the window below the toolbar (whole rows). */
   var AUTO_SHARE = 0.3;
   /** A height of the user's own leaves the viewer at least this tall. */
@@ -80,6 +87,10 @@
   var errorToolId = null;            // the tool that made the last render fail, until the next frame
   var userH = null;                  // the user's own height (px), null: automatic
   var appliedH = 0;                  // the height the footer has now
+  var chipS = 1;                     // the table chips' scale now (--chip-s on the table)
+  var passesW = null;                // the pass column's width the user dragged to (px), null: the usual one
+  var pendingPassesW;                // a CH.setPassesWidth before init
+  var passesHandle = null;
   var pendingH;                      // a CH.setHeight before init
 
   // ---------------------------------------------------------------------------
@@ -845,19 +856,86 @@
     topCell.el.style.setProperty('--top-cols', String(Math.max(1, Math.ceil(n / rows))));
   }
 
+  // ---------------------------------------------------------------------------
+  // Chips grow with their row
+  // ---------------------------------------------------------------------------
+  /**
+   * The scale a footer `footerH` px tall holding `n` pass rows gives the chips in the table: a
+   * chip fills its row less the cell's padding and border (44 px in a row of 52), 1 while the rows
+   * are at their minimum (or scroll), at most CHIP_SCALE_MAX. Rounded down to 1/1000, so a chip
+   * never makes its row taller than its share of the footer.
+   */
+  CH.chipScale = function (footerH, n) {
+    n = Math.max(1, n | 0);
+    var row = (Number(footerH) - BASE - n * SIZE.gap) / n;
+    if (!(row > SIZE.row)) return 1;
+    var s = Math.min(CHIP_SCALE_MAX, (row - (SIZE.row - CHIP_H)) / CHIP_H);
+    return Math.max(1, Math.floor(s * 1000) / 1000);
+  };
+  /** The table chips' scale now (1: their usual 44 px). */
+  CH.chipScaleNow = function () { return chipS; };
+
+  function writeChipScale(s) {
+    var st = tableEl && tableEl.style;
+    if (!st || !st.setProperty) return;
+    if (s === 1) { if (st.removeProperty) st.removeProperty('--chip-s'); else st.setProperty('--chip-s', '1'); }
+    else st.setProperty('--chip-s', String(s));
+  }
+  /** The table's width (px) at chip scale `s` with every column at its narrowest: past it the table scrolls sideways. */
+  function narrowestAt(s) {
+    writeChipScale(s);
+    var st = tableEl.style;
+    st.width = 'min-content';
+    st.minWidth = '0px';
+    var w = tableEl.offsetWidth;
+    st.width = '';
+    st.minWidth = '';
+    return w;
+  }
+  /**
+   * Sets --chip-s on the table: the scale the rows' height gives (CH.chipScale), taken down to
+   * what still fits across the footer without scrolling sideways (as much as fits between 1 and
+   * that: the table's narrowest width grows in step with the chips); a table that scrolls
+   * sideways at 1 keeps 1. The room is measured with Top at its own width (the table's column
+   * flexes from 0 for the measure), so it doesn't depend on the chips' scale.
+   */
+  function syncChipScale() {
+    if (!root || !tableEl || !scrollEl) return;
+    var n = S.look ? LS.look.passesOf(S.look).length : 1;
+    var want = CH.chipScale(appliedH, n), s = 1;
+    if (want > 1 && scrollEl.clientWidth > 0 && scrollEl.style) {
+      var left = scrollEl.scrollLeft, top = scrollEl.scrollTop;
+      scrollEl.style.flexBasis = '0px';
+      var room = scrollEl.clientWidth;
+      scrollEl.style.flexBasis = '';
+      var wide = narrowestAt(want);
+      if (wide <= room) s = want;
+      else {
+        var base = narrowestAt(1);
+        if (base < room && wide > base) s = Math.max(1, Math.floor((1 + (want - 1) * (room - base) / (wide - base)) * 1000) / 1000);
+      }
+      writeChipScale(s);
+      if (scrollEl.scrollLeft !== left) scrollEl.scrollLeft = left;
+      if (scrollEl.scrollTop !== top) scrollEl.scrollTop = top;
+    } else if (s !== chipS) writeChipScale(s);
+    chipS = s;
+  }
+
   function syncHeight() {
     if (!root) return;
     var vh = viewH(), n = S.look ? LS.look.passesOf(S.look).length : 1, px;
     var rg = CH.heightRange(vh);
     if (userH !== null) px = D.clamp(Math.round(userH), rg.min, rg.max);
     else px = CH.autoHeight(n, vh);
-    if (px !== appliedH) {
+    var moved = px !== appliedH;
+    if (moved) {
       appliedH = px;
       var de = document.documentElement;
       if (de && de.style && de.style.setProperty) de.style.setProperty('--chain-h', px + 'px');
       syncTopGrid();
-      revealActive(); // a shorter footer (window, handle) keeps the active row in view
     }
+    syncChipScale(); // the chips follow the rows' height (and the chips there are now)
+    if (moved) revealActive(); // a shorter footer (window, handle) keeps the active row in view
     if (handle) {
       var rows = Math.max(1, Math.floor((px - BASE) / PITCH));
       handle.setAttribute('aria-valuemin', String(rg.min));
@@ -925,6 +1003,58 @@
       else return;
       e.preventDefault();
       setUserHeight(D.clamp(next, rg.min, rg.max), true);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // The pass column's width: the handle on its right edge
+  // ---------------------------------------------------------------------------
+  /**
+   * The widths (px) the pass column can be dragged to, without the 44 px the "Baked" tag adds.
+   * Its usual width is the stylesheet's: 280 px, 264 at 1279 px and below.
+   */
+  var PASSES_W = Object.freeze({ min: 224, max: 480 });
+  CH.PASSES_W = PASSES_W;
+  function passesWidthNow() {
+    if (passesW !== null) return passesW;
+    var vw = window.innerWidth;
+    return vw > 0 && vw <= 1279 ? 264 : 280;
+  }
+  /** Sets the pass column's width (px; null: the usual one) as --passes-w on the footer. */
+  function setPassesWidth(px) {
+    passesW = px === null || px === undefined || !isFinite(Number(px)) ? null : Math.round(D.clamp(Number(px), PASSES_W.min, PASSES_W.max));
+    var st = root && root.style;
+    if (st && st.setProperty) {
+      if (passesW === null) { if (st.removeProperty) st.removeProperty('--passes-w'); }
+      else st.setProperty('--passes-w', passesW + 'px');
+    }
+    if (passesHandle) passesHandle.sync();
+    syncChipScale(); // the chips' room changed
+  }
+  /** Gives back a width the user set before (90-app, from the settings): px, or null for the usual one. */
+  CH.setPassesWidth = function (px) {
+    if (!root) { pendingPassesW = px; return; }
+    setPassesWidth(px);
+  };
+  /** { width: the pass column's width now (px, without the "Baked" tag), user: the user's own or null }. */
+  CH.passesWidth = function () { return { width: passesWidthNow(), user: passesW }; };
+
+  function bindPassesResize() {
+    var el = h('div', {
+      class: 'passes-resize', role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': 'Width of the passes column',
+      title: 'Drag to resize · double-click: the usual width'
+    });
+    passesEl.appendChild(el); // 72-passes re-renders its list only: the handle stays
+    passesHandle = D.resizer(el, {
+      axis: 'x', sign: 1, step: 16,
+      get: passesWidthNow,
+      range: function () { return { min: PASSES_W.min, max: PASSES_W.max }; },
+      set: function (px, final) {
+        setPassesWidth(px);
+        if (final) S.emit('passesWidth', { width: passesW }); // 90-app keeps it
+      },
+      onStart: function () { root.classList.add('is-resizing-passes'); },
+      onEnd: function () { root.classList.remove('is-resizing-passes'); }
     });
   }
 
@@ -1000,6 +1130,8 @@
       } catch (e) { slot = null; if (window.console) console.error('[ChimeraFX] the pass panel failed to start:', e); }
     }
     if (!slot) { D.remove(passesEl); passesEl = null; }
+    else bindPassesResize();
+    if (pendingPassesW !== undefined) { var pw = pendingPassesW; pendingPassesW = undefined; setPassesWidth(pw); }
     // A chip, "+" or hint that takes the keyboard focus (Tab, arrows) is scrolled into view, and
     // its row takes the Tab order. Not on a pointer's focus: scrolling at pointerdown moves the
     // chip from under the pointer and the click misses it; the click selects the chip, and
@@ -1029,6 +1161,17 @@
     buildStrength();
     bindTopLookDrop();
     bindResize();
+    // The chips' room changes with the footer's width (the window; in Photopea, its panels over
+    // the Studio): fit their scale again. The footer's width doesn't depend on the chips.
+    if (typeof window.ResizeObserver === 'function') {
+      var footerW = -1;
+      new window.ResizeObserver(function () {
+        var w = root.clientWidth;
+        if (w === footerW) return;
+        footerW = w;
+        syncChipScale();
+      }).observe(root);
+    }
     if (pendingH !== undefined) { userH = pendingH === null || !isFinite(Number(pendingH)) ? null : Math.round(Number(pendingH)); pendingH = undefined; }
     renderAll('reset');
     S.on('look', onLook);

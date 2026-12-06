@@ -7,6 +7,7 @@
  *
  *   UI.dom.h(tag, attrs, ...children)   element factory (HTML + common SVG tags)
  *   UI.dom.$ / $$ / on / debounce / rafThrottle / clamp
+ *   UI.dom.resizer(el, opts)            a separator handle: drag, arrows, Home / End, double-click for the default
  *   UI.dom.icon(name, size)             inline SVG icon (1.5px non-scaling stroke)
  *   UI.dom.toolIcon(key, size)          icon for a tool def's `icon` key (tool meaning of shared keys)
  *   UI.dom.MARK_ROWS / markSvg(opts)    the ChimeraFX dot mark (rows + SVG markup string)
@@ -151,6 +152,81 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     t.cancel = function () { if (id !== null) { caf(id); id = null; } };
     t.flush = function () { if (id !== null) { caf(id); run(); } };
     return t;
+  };
+
+  /**
+   * Makes `el` (role separator) a handle that resizes something along one axis: drag it (a 2 px
+   * dead zone, then the size follows the pointer; 'is-dragging' on the handle meanwhile), arrows
+   * (±step: along the axis they move the handle, across it Up / Right grows and Down / Left
+   * shrinks), Home / End (the range's ends), double-click or Enter (the default: set(null)).
+   * Sizes are rounded and kept in range() before set() sees them. opts:
+   *   axis: 'x' | 'y'; sign: 1 when the pointer moving right / down makes the size larger, -1 when smaller;
+   *   get(): the size now (px); range(): { min, max } (px);
+   *   set(px | null, final): applies a size (null: the default). final: the end of a drag, a key, a double-click;
+   *   step: px per arrow key (16); onStart() / onEnd(moved): around a drag.
+   * Returns { sync() }: updates aria-valuemin / -max / -now (call it when the size changed elsewhere).
+   * (The footer's handle in 70-chain predates this; it steps by whole rows.)
+   */
+  D.resizer = function (el, opts) {
+    var axis = opts.axis === 'y' ? 'y' : 'x', sign = opts.sign < 0 ? -1 : 1, step = opts.step > 0 ? opts.step : 16;
+    var drag = null;
+    function pos(e) { return axis === 'x' ? e.clientX : e.clientY; }
+    function sync() {
+      var rg = opts.range();
+      el.setAttribute('aria-valuemin', String(Math.round(rg.min)));
+      el.setAttribute('aria-valuemax', String(Math.round(Math.max(rg.min, rg.max))));
+      el.setAttribute('aria-valuenow', String(Math.round(opts.get())));
+    }
+    function apply(px, final) {
+      var rg = opts.range();
+      opts.set(px === null ? null : Math.round(D.clamp(px, rg.min, Math.max(rg.min, rg.max))), !!final);
+      sync();
+    }
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      drag = { at: pos(e), size: opts.get(), moved: false, last: null };
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      el.classList.add('is-dragging');
+      if (opts.onStart) opts.onStart();
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var d = pos(e) - drag.at;
+      if (!drag.moved && Math.abs(d) < 2) return;
+      drag.moved = true;
+      drag.last = drag.size + sign * d;
+      apply(drag.last, false);
+    });
+    function end() {
+      if (!drag) return;
+      var d = drag;
+      drag = null;
+      el.classList.remove('is-dragging');
+      if (d.moved) apply(d.last, true);
+      if (opts.onEnd) opts.onEnd(d.moved);
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('lostpointercapture', end);
+    el.addEventListener('dblclick', function (e) { e.preventDefault(); apply(null, true); });
+    el.addEventListener('keydown', function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var k = e.key, now = opts.get(), next;
+      var x = axis === 'x';
+      if (k === (x ? 'ArrowRight' : 'ArrowDown')) next = now + sign * step;
+      else if (k === (x ? 'ArrowLeft' : 'ArrowUp')) next = now - sign * step;
+      else if (k === (x ? 'ArrowUp' : 'ArrowRight')) next = now + step;
+      else if (k === (x ? 'ArrowDown' : 'ArrowLeft')) next = now - step;
+      else if (k === 'Home') next = opts.range().min;
+      else if (k === 'End') next = opts.range().max;
+      else if (k === 'Enter') { e.preventDefault(); apply(null, true); return; }
+      else return;
+      e.preventDefault();
+      apply(next, true);
+    });
+    sync();
+    return { sync: sync };
   };
 
   /** True when keyboard input is going into a text-entry control. */

@@ -28,12 +28,15 @@
  *   // optional:
  *   isIdentity(params) -> bool     // true when the tool would do nothing (skipped)
  *   summary(params) -> string      // short text for the chain chip, e.g. "+0.5 stops"
+ *   upgrade(raw) -> raw            // maps params saved by an older build (a key replaced by
+ *                                  // others) to the current keys, before LS.params.normalize
  * }
  *
- * ParamSpec: { key, label, type, default, min, max, step, unit, options, hint, advanced, showIf }
+ * ParamSpec: { key, label, type, default, min, max, step, unit, options, hint, advanced, showIf, gradient }
  *   type: 'number' | 'bool' | 'choice' | 'color' (hex) | 'wheel' ({angle, amount})
  *         | 'curve' ({master,r,g,b} point lists) | 'point' ({x,y} 0..1) | 'lut' (packed cube) | 'text'
  *   showIf: { key, equals | notEquals | in: [...] }  (UI hint only)
+ *   gradient: ['#hex', ...]  a number slider's track, the colors spread evenly from min to max (UI hint only)
  */
 (function (LS) {
   'use strict';
@@ -158,6 +161,7 @@
   P.normalize = function (def, params) {
     var out = {};
     params = params || {};
+    if (typeof def.upgrade === 'function') params = def.upgrade(params) || params;
     def.params.forEach(function (spec) { out[spec.key] = normalizeValue(spec, params[spec.key]); });
     return out;
   };

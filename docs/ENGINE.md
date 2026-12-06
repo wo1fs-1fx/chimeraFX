@@ -85,6 +85,7 @@ LS.registerTool({
   ],
   isIdentity: (p) => p.stops === 0,              // optional: lets the pipeline skip no-ops
   summary: (p) => (p.stops > 0 ? '+' : '') + p.stops.toFixed(2) + ' stops',   // optional chip text
+  // upgrade: (raw) => raw,                      // optional: see "Changing a tool's params" below
   // EXACTLY ONE of the two:
   color: (p, ctx) => { const k = Math.pow(2, p.stops); return (c) => { c[0] *= k; c[1] *= k; c[2] *= k; }; },
   // spatial: (img, p, ctx) => { ...mutate img.rgb (and img.alpha) in place... },
@@ -127,7 +128,20 @@ LS.registerTool({
 | `text` | string | |
 
 Optional on any param: `label`, `hint` (tooltip), `advanced: true` (collapsed in
-UI), `showIf: { key, equals | notEquals | in }`.
+UI), `showIf: { key, equals | notEquals | in }`. A `number` param may also give
+`gradient: ['#hex', …]`: the slider's track, the colors spread evenly from `min`
+to `max` (UI only; Chromatic Aberration's Red, Green and Blue use it).
+
+#### Changing a tool's params
+
+Look files keep a tool's params by key, so a key is never renamed or given a new
+meaning in place. To replace keys, give the tool `upgrade(raw) -> raw`: it gets the
+params exactly as a look file had them, before `LS.params.normalize` (which every
+look goes through on the way in), and returns them with the old keys turned into the
+new ones, values that render the same way. It must return its input unchanged when
+there is nothing to upgrade (for example when the new keys are already there). Chromatic
+Aberration's `balance`, replaced in 0.2.8 by `red`, `green` and `blue`, is the
+example: `red = 0.5 · (1 − balance)`, `green = 0`, `blue = −0.5 · (1 + balance)`.
 
 #### Pick hints (colour pickers and eyedroppers)
 
@@ -270,7 +284,7 @@ The `lut` tool also applies the built-in LUTs (see "Built-in LUT library" below)
 | `edgeSoftness` | S | lens | `amount` [0,0.05] 0.01; `size` [0.1,1.5] 0.6; `softness` [0.05,1.5] 0.6; `roundness` [0,1] 0.5; `center` point |
 | `swingTilt` | S | lens | `center` point {0.5,0.5}; `angle` [-90,90] 0; `focus` [0,1] 0.15; `falloff` [0.02,1] 0.35; `blur` [0,0.05] 0.015 |
 | `lensDistortion` | S | lens | `amount` [-1,1] 0 (+ barrel); `zoom` [0.5,2] 1; `autoScale` bool true |
-| `chromaticAberration` | S | lens | `amount` [0,1] 0.3; `balance` [-1,1] 0; `falloff` [0.5,3] 1.5; `center` point |
+| `chromaticAberration` | S | lens | `amount` [0,1] 0.3; `red` [-1,1] 0.5, `green` [-1,1] 0, `blue` [-1,1] -0.5 (each channel's image larger (+) or smaller (−) toward the corners; `amount` scales them all); `falloff` [0.5,3] 1.5; `center` point. Looks saved before 0.2.8 have `balance` instead, which `upgrade` turns into the same shifts |
 
 ### Finishing (`engine/src/tools/60-finishing.js`)
 | type | kind | stages | params |

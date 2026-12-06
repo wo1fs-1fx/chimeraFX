@@ -106,7 +106,24 @@ scheme where module CORS rules bite), no network requests: the one web font (Arc
   something is scrolled under them). The footer grows with the passes up to 30% of the
   window below the toolbar, in whole rows, then scrolls: two rows at 680 px, three at 900,
   four at 1080, five at 1200 (one pass: 93 px, about the one-pass footer of before). The
-  handle on its top edge sets a height of your own (see Behaviour, Chain).
+  handle on its top edge sets a height of your own (see Behaviour, Chain); when that height is
+  more than the rows need, they share the spare height equally (one pass fills the footer, two
+  take half each, and so on), down to 52 px a row, below which the table scrolls. The chips in
+  the table grow with their rows (`--chip-s` on the table, see Chain); Top's keep their size.
+- **Panel sizes**: every area's edge is a handle (a separator, `UI.dom.resizer`): My Looks and
+  Tools / Controls on their inner edges (`--left-w`, `--right-w`), the Passes column on its
+  right edge (`--passes-w`), the footer on its top edge (`--chain-h`) and the scopes dock on
+  its top edge (`--scopes-h`). Drag it, or arrows (16 px; the footer: a row), Home / End;
+  double-click or Enter for the usual size. The Studio starts at the stylesheet's sizes (264 /
+  332 px side panels, 244 / 308 at 1279 px and below; a 280 px pass column, 264 below; 168 px
+  scopes, 124 on windows 760 px tall or less) and keeps the user's own in its settings
+  (`leftWidth`, `rightWidth`, `passesWidth`, `scopesHeight`, `chainHeight`: px, null = the
+  usual one). A side panel stays between 208–560 px (My Looks) or 280–640 px (Tools /
+  Controls) and leaves the viewer at least 360 px: a narrower window, or the other panel
+  opening, narrows it for the time being, and the width asked for comes back with the room.
+  The pass column takes 224–480 px; the scope 96–560 px, leaving 300 px of the right panel to
+  the tabs above it. While a side panel's edge is dragged (or kept widths come back at start)
+  the columns follow without the panels' slide.
 
 ## Behaviour
 
@@ -645,7 +662,8 @@ in the third column; the first column holds the eye (`.icon-btn-sm`), the last a
 Built (72-passes.js, the "Passes" section of `ui/styles.css`): the list is the first column of
 the chain's table, sticky at its left edge (`--header`, a hairline, a shade while the table is
 scrolled sideways), its head sticky at the top like the column heads. Each pass is a card as
-tall as its row of chips: 52 px, 4 px apart, a well with the `--r-unit` radius; a grid of two
+tall as its row of chips (at least 52 px, a share of a taller footer: `flex: 1 1 0` in a
+`.pass-list` that fills the column), 4 px apart, a well with the `--r-unit` radius; a grid of two
 22 px lines, eye · name · source · "…" (`.pass-eye`, `.pass-grab`, `.pass-src`, `.pass-more`),
 then `.pass-ctl`: the Opacity slider and the blend mode (a quiet `UI.widgets.choice` select).
 The active card (`.is-on`) is raised (`--raised-2`, `--lift`) with a 2 px orange edge. The column
@@ -703,7 +721,9 @@ span for screen readers), `.stage-dot.stage-top`.
 
 **Chain** (exists: the "Chain" and "Chain: chips" sections): `.chain-table` is a grid, the pass
 column (`max-content`), an 8 px gap, then the five stages (`auto`) with 14 px chevron columns;
-rows of 52 px under a 22 px heads' row, 4 px apart (`--rows`, set by 70-chain), the table
+rows of at least 52 px (`minmax(52px, 1fr)`: a share of a taller footer; the table is at least
+the footer's height minus the 6 px scrollbar room) under a 22 px heads' row, 4 px apart
+(`--rows`, set by 70-chain), the table
 `fit-content` wide but at least the footer's width, so chips shrink toward their minimum
 before it scrolls. `.chain-headband` and the `.col-head`s stick to the top, opaque. A cell
 (`.zone`) is a well, 3 px padding around 44 px chips; `.lane` behind a row is tinted with an
@@ -713,8 +733,13 @@ Counts and the "+ drop a tool" hints are pewter; an empty cell's hint is at leas
 uses shows only its icon in the heads); outside the active row a hint has no dashes until
 hovered. Chips are at least 118 px wide (112 px at 1279 px and below), the name at
 `font-stretch: 88%`, and `.chip-text` has `width: 0` so a long summary never holds the other
-chips of its column wider. `.chain-resize` is the handle on the footer's top edge (an orange line
-on hover, while resizing and when focused). `.chain-vh` (visually hidden, still read aloud)
+chips of its column wider. In the table every chip size (card, icon, name and summary, the
+eye and × buttons, the cell's "+") is multiplied by `--chip-s` (`.chain-table .chip …`, 1 when
+unset); Top's chips keep theirs. `.chain-resize` is the handle on the footer's top edge (an
+orange line on hover, while resizing and when focused); `.passes-resize` (the pass column's
+right edge), `.panel-resize-left` / `-right` (on `.workspace`, at the side panels' inner edges,
+hidden while a panel is folded) and `.scopes-resize` (the scopes dock's top edge) look the
+same. `.chain-vh` (visually hidden, still read aloud)
 lives in the Chain section.
 
 ### Brand
@@ -785,6 +810,15 @@ Global namespace: `window.ChimeraFXUI` (create with `window.ChimeraFXUI = window
 before after fit zoom chevronDown chevronRight drag reset trash duplicate menu check warn
 info subject matte lens camera post top`) · `toolIcon(key, size)` / `toolIconKey(key)` /
 `hasIcon(name)` · `markSvg(opts)` and `MARK_ROWS` (see "Brand").
+- `resizer(el, { axis: 'x' | 'y', sign, get(), range(), set(px | null, final), step, onStart,
+  onEnd })` → `{ sync() }`: makes `el` (role separator) a resize handle. A drag (after 2 px;
+  `.is-dragging` on the handle meanwhile) sets `get()` at its start plus `sign` × the
+  pointer's travel; arrows ±`step` (16; along the axis they move the handle, across it Up /
+  Right grows), Home / End the ends of `range()`, double-click or Enter `set(null, true)` (the
+  usual size). Sizes are rounded and kept in `range()` before `set` sees them; `final` is
+  true at the end of a drag and for keys. `sync()` updates `aria-valuemin` / `-max` / `-now`.
+  The side panels, the pass column and the scopes dock use it (the footer's own handle steps
+  by rows).
 - `menu(anchor | { x, y }, items, opts) -> { close() } | null`: items `{ label, icon, hint,
   title, disabled, danger, checked, radio, onSelect }` | `{ separator: true }` | `{ header:
   'Text' }`; `checked` makes an item a `menuitemcheckbox`, with `radio: true` a
@@ -894,7 +928,9 @@ pass activates that pass, and activating another pass deselects a tool of the ol
     so a tool in a hidden or 0% pass is never blamed; `repeat`: the same tool and message as
     the last error, so the app doesn't toast it again) · `'drag'` · `'showControls'` ·
     `'showTools'` · `'chainHeight'` `{ height }`: the user set the chain footer's height
-    with its handle (px, null = automatic again); 90-app keeps it as `settings.chainHeight`.
+    with its handle (px, null = automatic again); 90-app keeps it as `settings.chainHeight` ·
+    `'passesWidth'` `{ width }`: the user set the pass column's width with its handle (px,
+    null = the usual one again); 90-app keeps it as `settings.passesWidth`.
   - `'pickRequest'` `{ toolId }`: the I key, with a selected tool that has pick targets
     (60-controls starts or cancels the eyedropper) · `'eyedropper'` `{ active, toolId,
     cancelled }`: an eyedropper started or ended (40-viewer).
@@ -996,6 +1032,20 @@ the pass panel, Strength gets a column of its own at the right).
   `--chain-h` on the root element (the app grid's last row; toasts sit above it). The handle,
   `.chain-resize` (role separator, `aria-valuenow` in px, `aria-valuetext` "Automatic: 3 rows
   of passes"), emits the state event `'chainHeight'` `{ height }` when the user changes it.
+- Chip scale: `chipScale(footerHeight, rows)` → the scale the rows' height gives the table's
+  chips: a chip fills its row less the cell's 8 px (44 px in a 52 px row), 1 while rows are at
+  their minimum, at most 2, rounded down to 1/1000 · `chipScaleNow()` → the scale applied.
+  70-chain sets it as `--chip-s` on the table (every chip size in the "Chain: chips" CSS is
+  multiplied by it), taken down to what still fits across: it measures the table at its
+  narrowest at scale 1 and at the rows' scale, with the table's column flexing from 0 so Top
+  keeps its own width, and interpolates (a table that scrolls sideways at 1 keeps 1). It
+  follows the footer's height, the chips there are, the pass column's width and the footer's
+  width (a `ResizeObserver` on the footer).
+- Pass column width: `PASSES_W` `{ min: 224, max: 480 }` · `setPassesWidth(px | null)` gives
+  back a saved width (90-app, from `settings.passesWidth`; no event) · `passesWidth()` →
+  `{ width, user }` (without the 44 px of the "Baked" tag). The width is `--passes-w` on the
+  footer; the handle, `.passes-resize` (`UI.dom.resizer`, in the column, which 72-passes never
+  empties), emits `'passesWidth'` `{ width }` when the user is done.
 
 ### `UI.renderer` (30-renderer.js)
 `setImage(src)` · `request(opts)` · `displayed()` · `beforeImageData()` ·
@@ -1382,7 +1432,10 @@ persistence. What other modules and the tests use:
   (browser and Photopea; Photoshop keeps its own), 0.7 s after the last look change. When that
   fails it warns once a session ("Your work in progress can’t be kept for next time: browser
   storage is full." when storage is full).
-- Panels: `setTab('tools' | 'controls')` · `toggleScopes(on?)` · `applyScopesSettings()` ·
+- Panels: `setTab('tools' | 'controls')` · `toggleScopes(on?)` · `applyScopesSettings()` (also
+  gives back `settings.scopesHeight`) · `PANEL_W` (each side panel's `{ prop, key, min, max,
+  label }`) · `setPanelWidth('left' | 'right', px | null)` (as a drag ending there would: kept
+  in the settings) · `panelWidths()` → `{ left, right, user: { left, right } }` ·
   `showBusy({ title, text, cancellable })` → `{ update(text, progress), onCancel(fn), close() }`.
 - `UI.sample` = `{ generate(width, height), name }`: the procedural sample scene (the mock plugin
   sends it too).

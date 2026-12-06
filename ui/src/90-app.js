@@ -1264,7 +1264,115 @@
     app.classList.toggle(side + '-collapsed', !open);
     var btn = document.getElementById(side === 'left' ? 'btn-left-panel' : 'btn-right-panel');
     if (btn) btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+    fitPanelWidths(); // the other panel's room changed
     if (side === 'right') setTimeout(function () { UI.controls.relayout(); }, 220);
+  }
+
+  // ===========================================================================
+  // Panel widths: a handle on each side panel's inner edge
+  // ===========================================================================
+  /**
+   * The side panels are --left-w / --right-w wide (styles.css: 264 / 332 px, 244 / 308 under
+   * 1280 px). The handle on a panel's inner edge sets a width of the user's own: kept as
+   * settings.leftWidth / rightWidth (px; null: the stylesheet's) and given back at start. A width
+   * stays in its PANEL_W range and leaves the viewer at least MIN_VIEWER_W wide; a narrower
+   * window narrows it for the time being (the width asked for is kept). Double-click (or Enter)
+   * on the handle: the usual width again.
+   */
+  var PANEL_W = {
+    left: { prop: '--left-w', key: 'leftWidth', min: 208, max: 560, label: 'Width of My Looks' },
+    right: { prop: '--right-w', key: 'rightWidth', min: 280, max: 640, label: 'Width of the tools and controls' }
+  };
+  var MIN_VIEWER_W = 360;
+  var panelUserW = { left: null, right: null }, panelHandles = {};
+  A.PANEL_W = PANEL_W;
+
+  /** A panel's width now (px): the user's (kept in range) or the stylesheet's. */
+  function panelWidth(side) {
+    var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(PANEL_W[side].prop));
+    return v > 0 ? v : (side === 'left' ? 264 : 332);
+  }
+  /** The widths a panel can take now: its PANEL_W range, less what keeps the viewer MIN_VIEWER_W wide. */
+  function panelRange(side) {
+    var spec = PANEL_W[side], ws = app && app.querySelector('.workspace');
+    var total = ws && ws.clientWidth > 0 ? ws.clientWidth : window.innerWidth;
+    var otherOpen = side === 'left' ? rightOpen : leftOpen;
+    var other = otherOpen ? panelWidth(side === 'left' ? 'right' : 'left') : 0;
+    return { min: spec.min, max: Math.max(spec.min, Math.min(spec.max, total - other - MIN_VIEWER_W)) };
+  }
+  function applyPanelWidth(side) {
+    var spec = PANEL_W[side], st = document.documentElement.style, v = panelUserW[side];
+    if (v === null) st.removeProperty(spec.prop);
+    else {
+      var rg = panelRange(side);
+      st.setProperty(spec.prop, Math.round(D.clamp(v, rg.min, rg.max)) + 'px');
+    }
+    if (panelHandles[side]) panelHandles[side].sync();
+  }
+  /** Keeps the user's widths within the window (a resize, a panel opening). */
+  function fitPanelWidths() {
+    if (panelUserW.left !== null) applyPanelWidth('left');
+    if (panelUserW.right !== null) applyPanelWidth('right');
+    ['left', 'right'].forEach(function (side) { if (panelHandles[side]) panelHandles[side].sync(); });
+  }
+  var relayoutControls = D.rafThrottle(function () { if (UI.controls && UI.controls.relayout) UI.controls.relayout(); });
+  /** Sets a panel's width (px; null: the usual one). final: the user is done (kept in the settings). */
+  function setPanelWidth(side, px, final) {
+    panelUserW[side] = px === null || px === undefined || !isFinite(Number(px)) ? null : Math.round(Number(px));
+    applyPanelWidth(side);
+    if (side === 'right') relayoutControls();
+    if (final) {
+      var patch = {};
+      patch[PANEL_W[side].key] = panelUserW[side];
+      saveSettings(patch);
+    }
+  }
+  A.setPanelWidth = function (side, px) { if (PANEL_W[side]) setPanelWidth(side, px, true); };
+  /** { left, right }: each panel's width now (px) and the user's own (null: the usual one). */
+  A.panelWidths = function () {
+    return { left: panelWidth('left'), right: panelWidth('right'), user: { left: panelUserW.left, right: panelUserW.right } };
+  };
+
+  function setupPanelResize() {
+    var ws = app.querySelector('.workspace');
+    if (!ws) return;
+    ['left', 'right'].forEach(function (side) {
+      var el = h('div', {
+        class: 'panel-resize panel-resize-' + side, role: 'separator', tabindex: '0', 'aria-orientation': 'vertical',
+        'aria-controls': 'panel-' + side, 'aria-label': PANEL_W[side].label,
+        title: 'Drag to resize · double-click: the usual width'
+      });
+      // Beside its panel in the Tab order (it is absolutely positioned: no grid cell).
+      var panel = document.getElementById('panel-' + side);
+      if (panel && panel.parentNode === ws) ws.insertBefore(el, side === 'left' ? panel.nextSibling : panel);
+      else ws.appendChild(el);
+      panelHandles[side] = D.resizer(el, {
+        axis: 'x', sign: side === 'left' ? 1 : -1, step: 16,
+        get: function () { return panelWidth(side); },
+        range: function () { return panelRange(side); },
+        set: function (px, final) { setPanelWidth(side, px, final); },
+        onStart: function () { app.classList.add('is-resizing-panels'); },
+        onEnd: function () { app.classList.remove('is-resizing-panels'); }
+      });
+    });
+  }
+
+  /** Gives back the widths the user set before (settings.leftWidth / rightWidth), without the slide. */
+  function applyPanelSettings() {
+    var any = false;
+    ['left', 'right'].forEach(function (side) {
+      var v = settings[PANEL_W[side].key];
+      var px = typeof v === 'number' && isFinite(v) ? Math.round(v) : null;
+      if (px === panelUserW[side]) return;
+      panelUserW[side] = px;
+      any = true;
+    });
+    if (!any || !app) return;
+    app.classList.add('is-resizing-panels');
+    applyPanelWidth('left');
+    applyPanelWidth('right');
+    relayoutControls();
+    setTimeout(function () { app.classList.remove('is-resizing-panels'); }, 60);
   }
 
   function checkNarrow() {
@@ -1380,12 +1488,60 @@
     var closeBtn = document.getElementById('btn-scopes-close');
     if (closeBtn) closeBtn.addEventListener('click', function () { A.toggleScopes(false); });
 
+    // The scope's height: --scopes-h on the dock (styles.css: 168 px, 124 on windows 760 px tall
+    // or less). The handle on the dock's top edge sets one of the user's own, kept as
+    // settings.scopesHeight (px; null: the usual one); it stays in SCOPES_H and leaves the tools /
+    // controls above at least 180 px. Double-click (or Enter): the usual height.
+    var SCOPES_H = { min: 96, max: 560 }, scopesUserH = null;
+    var panelR = document.getElementById('panel-right');
+    function scopesDefault() { return window.innerHeight > 0 && window.innerHeight <= 760 ? 124 : 168; }
+    function scopesRange() {
+      var room = panelR && panelR.clientHeight > 0 ? panelR.clientHeight - 300 : SCOPES_H.max;
+      return { min: SCOPES_H.min, max: Math.max(SCOPES_H.min, Math.min(SCOPES_H.max, room)) };
+    }
+    function scopesNow() {
+      if (scopesUserH === null) return scopesDefault();
+      var rg = scopesRange();
+      return Math.round(D.clamp(scopesUserH, rg.min, rg.max));
+    }
+    var scopesHandle = null;
+    function applyScopesHeight() {
+      if (scopesUserH === null) dock.style.removeProperty('--scopes-h');
+      else dock.style.setProperty('--scopes-h', scopesNow() + 'px');
+      if (scopesHandle) scopesHandle.sync();
+    }
+    function setScopesHeight(px, final) {
+      scopesUserH = px === null || px === undefined || !isFinite(Number(px)) ? null : Math.round(Number(px));
+      applyScopesHeight();
+      if (final) saveSettings({ scopesHeight: scopesUserH });
+    }
+    var scopesGrip = h('div', {
+      class: 'scopes-resize', role: 'separator', tabindex: '0', 'aria-orientation': 'horizontal', 'aria-label': 'Height of the scopes',
+      title: 'Drag to resize · double-click: the usual height'
+    });
+    dock.insertBefore(scopesGrip, dock.firstChild);
+    scopesHandle = D.resizer(scopesGrip, {
+      axis: 'y', sign: -1, step: 16,
+      get: scopesNow,
+      range: scopesRange,
+      set: setScopesHeight,
+      onStart: function () { app.classList.add('is-resizing-scopes'); },
+      onEnd: function () { app.classList.remove('is-resizing-scopes'); }
+    });
+    window.addEventListener('resize', D.debounce(applyScopesHeight, 120));
+    function applyScopesHeightSetting() {
+      var v = settings.scopesHeight;
+      var px = typeof v === 'number' && isFinite(v) ? Math.round(v) : null;
+      if (px !== scopesUserH) setScopesHeight(px, false);
+    }
+    applyScopesHeightSetting();
+
     A.toggleScopes = function (on) {
       open = on === undefined ? !open : !!on;
       dock.hidden = !open;
       app.classList.toggle('scopes-open', open);
       if (scopesBtn) { scopesBtn.setAttribute('aria-pressed', open ? 'true' : 'false'); scopesBtn.classList.toggle('is-on', open); }
-      if (open) { if (!rightOpen) setPanel('right', true); if (ensure()) request(); }
+      if (open) { if (!rightOpen) setPanel('right', true); applyScopesHeight(); if (ensure()) request(); }
       saveSettings({ scopesOpen: open });
     };
     /** Applies settings.scopesMode / scopesOpen (used when they load after the dock was built). */
@@ -1397,6 +1553,7 @@
         if (scope) { try { scope.setMode(m); } catch (e) { /* ignore */ } }
       }
       if (!!settings.scopesOpen !== open) A.toggleScopes(!!settings.scopesOpen);
+      applyScopesHeightSetting();
     };
     S.on('frame', request);
     S.on('view', request);
@@ -1417,10 +1574,12 @@
   }
   /**
    * The chain footer's height the user dragged to (UI.chain's handle, state event
-   * 'chainHeight'): kept as settings.chainHeight (px, null = automatic), given back at start.
+   * 'chainHeight'): kept as settings.chainHeight (px, null = automatic), given back at start;
+   * the same for the pass column's width (state event 'passesWidth', settings.passesWidth).
    */
   function applyChainHeight() {
     if (settings.chainHeight !== undefined && UI.chain && UI.chain.setHeight) UI.chain.setHeight(settings.chainHeight);
+    if (settings.passesWidth !== undefined && UI.chain && UI.chain.setPassesWidth) UI.chain.setPassesWidth(settings.passesWidth);
   }
 
   var sessionWarned = false;
@@ -1596,6 +1755,7 @@
         Object.keys(st).forEach(function (k) { settings[k] = st[k]; });
         if (A.applyScopesSettings) A.applyScopesSettings();
         applyChainHeight();
+        applyPanelSettings();
       }, function () { /* ignore */ });
     }
     if (res.look) {
@@ -1698,6 +1858,7 @@
     safeInit('Viewer', function () { UI.viewer.init(document.getElementById('viewer')); });
     safeInit('Chain', function () { UI.chain.init(document.getElementById('chain')); });
     S.on('chainHeight', function (e) { saveSettings({ chainHeight: e && typeof e.height === 'number' ? e.height : null }); });
+    S.on('passesWidth', function (e) { saveSettings({ passesWidth: e && typeof e.width === 'number' ? e.width : null }); });
     safeInit('Library', function () { UI.library.init(document.getElementById('pane-tools')); });
     safeInit('Controls', function () { UI.controls.init(document.getElementById('pane-controls')); });
     safeInit('My Looks', function () { UI.presets.init(document.getElementById('presets')); });
@@ -1712,8 +1873,9 @@
         (e.toolName ? ' — disable or remove it to continue.' : ''), { kind: 'error' });
     });
     S.on('look', function (e) { if (e) saveSession(); });
+    safeInit('Panel widths', setupPanelResize);
     checkNarrow();
-    window.addEventListener('resize', D.debounce(function () { checkNarrow(); UI.controls.relayout(); }, 120));
+    window.addEventListener('resize', D.debounce(function () { checkNarrow(); fitPanelWidths(); UI.controls.relayout(); }, 120));
     var ps = UI.host.kind === 'photoshop';
     UI.viewer.setLoading(ps ? 'Connecting to Photoshop…' : UI.host.kind === 'blender' || UI.host.kind === 'craft' ? 'Connecting to ' + hostName() + '…' : 'Starting…');
     // Browser: UI settings come from localStorage before the scopes dock is built. Photoshop:
@@ -1722,6 +1884,7 @@
     pre.then(function (st) {
       if (st && typeof st === 'object') Object.keys(st).forEach(function (k) { settings[k] = st[k]; });
       applyChainHeight();
+      applyPanelSettings();
     }, function () { /* ignore */ }).then(function () {
       safeInit('Scopes', setupScopes);
       return UI.host.init();

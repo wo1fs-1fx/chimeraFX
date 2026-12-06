@@ -164,6 +164,8 @@ npm run native:install
 
 It copies the plugin into a `ChimeraFX` folder inside After Effects' MediaCore plug-in folder (`/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore`). Only an administrator can write to that folder, so the first run prints a one-line `sudo mkdir … && sudo chown …` command instead: run it yourself to create a `ChimeraFX` folder there that your account owns. Every later build then installs without `sudo`. After any install, restart After Effects.
 
+The plugin carries its own copy of the engine (`Contents/Resources/chimerafx-engine.js`), so engine changes reach After Effects only after `npm run native:build`, `npm run native:install` and a restart. Until then a look that uses new tools or params renders with the installed engine's defaults for them. For example, an engine from before 0.2.8 renders Chromatic Aberration's red/green/blue sliders at the default split.
+
 **Use.**
 1. Apply **Effect › ChimeraFX › ChimeraFX** to a layer or an adjustment layer.
 2. Click **Load Look…** and choose a look exported from the Studio (**Look › Export look…**, `.cfxlook`). The button then shows the look's name.
@@ -250,6 +252,8 @@ touch ~/Library/Logs/ChimeraFX/dump
    - all bit-identical to the engine in the tests;
    - checked in After Effects, headless and in its window: bit-identical at 8, 16 and 32 bpc and at reduced resolutions.
 3. **The rest native:** lens distortion, chromatic aberration, star filter, shutter streak, light leak, gradient, spot exposure and letterbox.
+   - Chromatic aberration has had per-channel `red`/`green`/`blue` params since 0.2.8; port the per-channel loop in `engine/src/tools/50-lens.js`.
+   - Old looks' `balance` needs no native code: native tools get their params after the engine's `normalize`, which already runs the tool's `upgrade` hook.
 4. **After Effects polish:**
    - an "Edit in Studio" round trip;
    - speed;

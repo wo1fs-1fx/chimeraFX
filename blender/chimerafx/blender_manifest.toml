@@ -5,7 +5,7 @@ schema_version = "1.0.0"
 # folder into dist/blender/, adds the Studio and cfx-render, and sets the version from
 # package.json.
 id = "chimerafx"
-version = "0.2.7"
+version = "0.2.8"
 name = "ChimeraFX"
 tagline = "ChimeraFX looks as a compositor node, edited in ChimeraFX Studio"
 maintainer = "ChimeraFX"

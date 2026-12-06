@@ -53,6 +53,13 @@
     return 'linear-gradient(90deg, ' + stops.join(', ') + ')';
   }
   C.hueGradient = hueGradient;
+  /** A number slider's track for a param's `gradient` (ParamSpec: colors spread evenly from min to max). */
+  function stopsGradient(stops) {
+    var list = Array.isArray(stops) ? stops.filter(function (c) { return typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c); }) : [];
+    if (list.length < 2) return undefined;
+    return 'linear-gradient(90deg, ' + list.map(function (c, i) { return c + ' ' + (i / (list.length - 1) * 100).toFixed(2) + '%'; }).join(', ') + ')';
+  }
+  C.stopsGradient = stopsGradient;
 
   function stepOf(spec) {
     if (typeof spec.step === 'number' && spec.step > 0) return spec.step;
@@ -509,7 +516,7 @@
               min: typeof spec.min === 'number' ? spec.min : 0,
               max: typeof spec.max === 'number' ? spec.max : Math.max(1, Math.abs(value) * 2),
               step: stepOf(spec), value: value, defaultValue: dflt, unit: spec.unit, display: spec.display,
-              hint: spec.hint, gradient: ht && ht.kind === 'hueOffset' ? offsetGradient(ht, tool.params) : (isHue(spec) ? hueGradient(spec) : undefined),
+              hint: spec.hint, gradient: ht && ht.kind === 'hueOffset' ? offsetGradient(ht, tool.params) : (isHue(spec) ? hueGradient(spec) : stopsGradient(spec.gradient)),
               compact: !!opts.compact, accessory: hacc ? hacc.els : null, onInput: input
             });
             if (hacc) { hacc.slider = w; registerAcc(hacc); }
