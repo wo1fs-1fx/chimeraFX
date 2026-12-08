@@ -3572,7 +3572,9 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     R.imageId = 'img' + imageSeq;
     R.source = {
       width: W, height: Hh, data: src.keepFull ? src.data : null, opaque: opaque,
-      name: src.name || 'Image', sourceWidth: srcW, sourceHeight: srcH
+      name: src.name || 'Image', sourceWidth: srcW, sourceHeight: srcH,
+      // whose the image is and its license, which the viewer shows while it is open (the hosted sample photo)
+      credit: src.credit || null
     };
     // Photoshop clips the result of a layer's look to that layer, so its transparency
     // applies unchanged (letterbox bars or glow never reach outside it): show it that way.
@@ -3589,7 +3591,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
       id: R.imageId, name: R.source.name, width: W, height: Hh,
       sourceWidth: srcW, sourceHeight: srcH,
       previewWidth: pImg.width, previewHeight: pImg.height, hasAlpha: !opaque,
-      fullAvailable: !!src.keepFull
+      fullAvailable: !!src.keepFull, credit: R.source.credit
     };
     S.emit('image', S.image);
     R.request();
@@ -4038,7 +4040,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   var V = UI.viewer = {};
 
   var root, stage, canvas, ctx, overlay, handlesEl, divider, labelBefore, labelAfter, holdBadge;
-  var hud, hudSize, hudTime, loadingEl, loadingText, loadingBar;
+  var hud, hudSize, hudTime, creditEl, loadingEl, loadingText, loadingBar;
   var dpr = 1, cw = 0, ch = 0, cssW = 0, cssH = 0;
   var imgW = 0, imgH = 0;
   var zoom = 1, cx = 0, cy = 0, fitMode = true;
@@ -4458,6 +4460,25 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     cnv.getContext('2d').putImageData(imageData, 0, 0);
   }
 
+  /**
+   * The open image's credit, bottom right: its title (linked to where it was published), its
+   * author and its license (linked), as a Creative Commons license asks of whoever shows the work.
+   * credit: { title, author, source, license, licenseUrl } (links https only), or nothing.
+   */
+  function showCredit(credit) {
+    D.empty(creditEl);
+    if (!credit || !credit.title || !credit.author || !credit.license) { creditEl.style.display = 'none'; return; }
+    var link = function (href, text) {
+      return /^https:\/\//.test(href || '') ? h('a', { href: href, target: '_blank', rel: 'noopener noreferrer' }, text) : document.createTextNode(text);
+    };
+    creditEl.appendChild(link(credit.source, '“' + credit.title + '”'));
+    creditEl.appendChild(document.createTextNode(' by ' + credit.author + ', '));
+    creditEl.appendChild(link(credit.licenseUrl, credit.license));
+    creditEl.setAttribute('title', '“' + credit.title + '” by ' + credit.author + ', ' + credit.license +
+      (/\bND\b/.test(credit.license) ? '. Share it only as it is: a version with a look needs the photographer’s permission.' : ''));
+    creditEl.style.display = '';
+  }
+
   function onImage(info) {
     imgW = info.previewWidth;
     imgH = info.previewHeight;
@@ -4467,6 +4488,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     hasAfter = false;
     hudSize.textContent = info.previewWidth + ' × ' + info.previewHeight +
       (info.sourceWidth !== info.previewWidth ? '  ·  source ' + info.sourceWidth + ' × ' + info.sourceHeight : '');
+    showCredit(info.credit);
     V.setLoading(null);
     root.classList.add('has-image');
     V.fit();
@@ -4738,6 +4760,8 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     hudSize = h('span', { class: 'hud-size' });
     hudTime = h('span', { class: 'hud-time' });
     hud = h('div', { class: 'viewer-hud' }, hudSize, h('span', { class: 'hud-sep' }), hudTime);
+    creditEl = h('div', { class: 'viewer-credit' });
+    creditEl.style.display = 'none';
     loadingText = h('div', { class: 'loading-text' }, 'Loading…');
     loadingBar = h('div', { class: 'loading-bar-fill' });
     loadingEl = h('div', { class: 'viewer-loading is-on' },
@@ -4746,6 +4770,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     stage = h('div', { class: 'viewer-stage' }, canvas, overlay);
     root.appendChild(stage);
     root.appendChild(hud);
+    root.appendChild(creditEl);
     root.appendChild(loadingEl);
 
     canvas.addEventListener('pointerdown', onPointerDown);
@@ -14819,7 +14844,43 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
     }
   }
 
+  /**
+   * The Studio in a browser opens on a sample photo when it is hosted with one (npm run photopea
+   * copies photopea/sample/ next to index.html): sample/sample.json names the file and says whose
+   * it is and under which license ({ file, title, author, source, license, licenseUrl }), and the
+   * viewer shows that credit while the photo is open. The photo is shown as it is, never altered
+   * before it is shown. Resolves true when the photo is open; false (nothing changed) when there
+   * is no such file, as in the plugins and a local copy, which then paint the sample street.
+   */
+  var SAMPLE_MANIFEST = 'sample/sample.json';
+  function loadSamplePhoto() {
+    if (UI.host.kind !== 'browser' || typeof fetch !== 'function' || !/^https?:$/.test(location.protocol)) return Promise.resolve(false);
+    var https = function (u) { return typeof u === 'string' && /^https:\/\/[^\s]+$/.test(u) ? u : null; };
+    return fetch(SAMPLE_MANIFEST, { cache: 'no-cache' }).then(function (res) {
+      return res.ok ? res.json() : null;
+    }).then(function (m) {
+      if (!m || typeof m.file !== 'string' || !/^[\w.-]+\.(jpe?g|png|webp)$/i.test(m.file) || !m.title || !m.author || !m.license) return false;
+      var credit = { title: String(m.title), author: String(m.author), source: https(m.source), license: String(m.license), licenseUrl: https(m.licenseUrl) };
+      return fetch(new URL(m.file, new URL(SAMPLE_MANIFEST, location.href)).href).then(function (res) {
+        return res.ok ? res.blob() : null;
+      }).then(function (blob) {
+        return blob ? decodeImage(blob) : null;
+      }).then(function (img) {
+        if (!img) return false;
+        return setImage({ width: img.width, height: img.height, data: img.data, drawable: img.canvas, name: credit.title, keepFull: true, credit: credit });
+      });
+    }).catch(function () { return false; });
+  }
+
   A.loadSample = function () {
+    UI.viewer.setLoading('Opening the sample…');
+    loadSamplePhoto().then(function (opened) {
+      if (opened) updateHostInfo();
+      else paintSample();
+    });
+  };
+
+  function paintSample() {
     UI.viewer.setLoading('Painting the sample scene…');
     setTimeout(function () {
       var s;
@@ -14830,7 +14891,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
       setImage({ width: s.width, height: s.height, data: s.data, drawable: s.canvas, name: SAMPLE_NAME, keepFull: true });
       updateHostInfo();
     }, 16);
-  };
+  }
 
   A.openImageFile = function (file) {
     if (UI.host.kind !== 'browser') {
