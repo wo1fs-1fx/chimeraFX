@@ -11,7 +11,7 @@ it back. Full guide: `docs/CRAFT.md` in the ChimeraFX project.
 
 `edit` is what **LightCraft**'s Photo › Edit In › Edit in Other Editor, **VectorCraft**'s Edit
 Original and linked images in **FigCraft**, **DesignCraft** and **TextureCraft** use. On macOS,
-`ChimeraFX Studio.app` does both: choose it as the app's external editor, open images with it, or
+`ChimeraFX Studio.app` does both: set it as the app's external editor, open images with it, or
 double-click it for PhotoCraft's active layer.
 
 | File | What |

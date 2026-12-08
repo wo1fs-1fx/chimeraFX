@@ -35,7 +35,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const LAUNCHER = 'chimerafx-craft';
 export const APP_NAME = 'ChimeraFX Studio.app';
 export const BRIDGE_FILES = ['bridge.mjs', 'chimerafx-craft.mjs', 'craft-control.mjs', 'file-editor.mjs', 'photocraft.mjs', 'photocraft-launch.mjs', 'png.mjs', 'render.mjs', 'tiff.mjs'];
-/** The app's program: macOS names the app by it in its privacy prompts ("… would like to access files in your Pictures folder"). */
+/** The app's program: macOS names the app by it in its privacy prompts ("… would like to access files in your Downloads folder"). */
 export const APP_EXECUTABLE = 'ChimeraFX Studio';
 export const APP_ID = 'io.github.wo1fs-1fx.chimerafx.studio';
 /**
@@ -95,13 +95,14 @@ exec "$NODE" "$DIR/craft/chimerafx-craft.mjs" "$@"
  * A Node counts only if it runs on this Mac and is 20 or newer: Node.js 24 and newer need macOS
  * 13.5, so the current one from nodejs.org or Homebrew doesn't run on macOS 11 to 13.4 (Node.js 22
  * does). Prints the path, or exits 127 when there is none (the app then says so). The path is
- * printed with printf: /bin/sh's echo would turn a backslash in it into something else.
+ * printed with printf: /bin/sh's echo would turn a backslash in it into something else. Each path
+ * is tried once, also when the build-time path is one of the usual places.
  * (places: the usual places, for the tests.)
  */
 export const APP_NODE_PLACES = Object.freeze(['/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node']);
 export function appNodeSearch(nodePath, places = APP_NODE_PLACES) {
   return 'ok() { [ -x "$1" ] && "$1" -e \'process.exit(+process.versions.node.split(".")[0] >= 20 ? 0 : 1)\' >/dev/null 2>&1; }; ' +
-    `for n in ${[nodePath, ...places].map(shq).join(' ')}; do if ok "$n"; then printf '%s\\n' "$n"; exit 0; fi; done; ` +
+    `for n in ${[...new Set([nodePath, ...places])].map(shq).join(' ')}; do if ok "$n"; then printf '%s\\n' "$n"; exit 0; fi; done; ` +
     'n=$(/bin/zsh -lc \'command -v node\' 2>/dev/null); if [ -n "$n" ] && ok "$n"; then printf \'%s\\n\' "$n"; exit 0; fi; exit 127';
 }
 
@@ -126,6 +127,9 @@ mkdir -p "$LOGS" || exit 1
 `;
 }
 
+/** The images the app is an editor for in the Finder's Open With (UTIs; its Image File… panel takes the same). */
+export const APP_IMAGE_TYPES = Object.freeze(['public.png', 'public.tiff', 'public.jpeg']);
+
 /** The app's Info.plist, for ChimeraFX's version. */
 export function appInfoPlist(version) {
   const str = (k, v) => `\t<key>${k}</key>\n\t<string>${xml(v)}</string>\n`;
@@ -134,8 +138,17 @@ export function appInfoPlist(version) {
     '<plist version="1.0">\n<dict>\n' +
     str('CFBundleDevelopmentRegion', 'en') +
     str('CFBundleDisplayName', 'ChimeraFX Studio') +
-    // Any file, as the AppleScript droplet took until 0.2.9: the bridge says which it can't open.
+    // PNG, TIFF and JPEG, the images the bridge edits, as an alternative editor (never the default
+    // app for them): the Finder's Open With lists an app only for the types it names, so the
+    // wildcard below doesn't put it there. As PhotoCraft declares them.
     '\t<key>CFBundleDocumentTypes</key>\n\t<array>\n\t\t<dict>\n' +
+    '\t\t\t<key>CFBundleTypeName</key>\n\t\t\t<string>Image</string>\n' +
+    '\t\t\t<key>CFBundleTypeRole</key>\n\t\t\t<string>Editor</string>\n' +
+    '\t\t\t<key>LSHandlerRank</key>\n\t\t\t<string>Alternate</string>\n' +
+    '\t\t\t<key>LSItemContentTypes</key>\n\t\t\t<array>\n' + APP_IMAGE_TYPES.map((t) => `\t\t\t\t<string>${t}</string>\n`).join('') + '\t\t\t</array>\n' +
+    '\t\t</dict>\n\t\t<dict>\n' +
+    // And any file, as the AppleScript droplet took until 0.2.9 (dropped on the app, say): the bridge
+    // says which it can't open.
     '\t\t\t<key>CFBundleTypeExtensions</key>\n\t\t\t<array>\n\t\t\t\t<string>*</string>\n\t\t\t</array>\n' +
     '\t\t\t<key>CFBundleTypeOSTypes</key>\n\t\t\t<array>\n\t\t\t\t<string>****</string>\n\t\t\t</array>\n' +
     '\t\t\t<key>CFBundleTypeRole</key>\n\t\t\t<string>Viewer</string>\n' +
@@ -257,7 +270,7 @@ PhotoCraft: in PhotoCraft turn on Edit › Preferences › AI Integrations (or A
   Settings › AI agents › "Let AI agents use Craft apps"), select a layer, then run
     "${r.launcher}" photocraft${r.app ? `\n  or double-click ${APP_NAME} and choose PhotoCraft Layer.` : ''}
 Image files (LightCraft's Edit in Other Editor, VectorCraft's Edit Original, linked images):
-    "${r.launcher}" edit <image>${r.app ? `\n  or copy ${APP_NAME} to Applications and choose it as the app's external editor.` : ''}
+    "${r.launcher}" edit <image>${r.app ? `\n  or copy ${APP_NAME} to Applications and set it as the app's external editor.` : ''}
 See docs/CRAFT.md.`);
 }
 

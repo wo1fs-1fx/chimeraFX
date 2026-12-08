@@ -58,7 +58,7 @@ before. This builds `dist/craft/`:
 | | |
 |---|---|
 | `chimerafx-craft` | the command: `chimerafx-craft photocraft`, `chimerafx-craft edit <image>` |
-| `ChimeraFX Studio.app` | macOS 11 or newer: the same as an app. Copy it to Applications. Open image files with it (or drop them on it), choose it as an app's external editor, or double-click it to open the Studio on PhotoCraft's active layer |
+| `ChimeraFX Studio.app` | macOS 11 or newer: the same as an app. Copy it to Applications. Open image files with it (or drop them on it), set it as an app's external editor, or double-click it to open the Studio on PhotoCraft's active layer |
 | `craft/`, `studio/` | the bridge with the engine, and ChimeraFX Studio |
 
 The command and the app call Node by the absolute path found at build time (apps opened from the
@@ -68,8 +68,9 @@ takes only a Node that runs on the Mac and is 20 or newer, and says so in a dial
 none. The app is ad-hoc signed, not by a known developer: on a Mac that downloaded it (a release),
 macOS blocks it the first time, until you allow it in **System Settings › Privacy & Security ›
 Open Anyway** (macOS 11 and 12: **System Preferences › Security & Privacy › General**). Its log is `~/Library/Logs/ChimeraFX/Craft.log`. The first time it edits a photo in your
-Desktop, Documents or Pictures folder, macOS asks whether **ChimeraFX Studio** may access files
-there: allow it, or it can't read the photo.
+Desktop, Documents or Downloads folder, or on an external or network drive, macOS asks whether
+**ChimeraFX Studio** may access files there: allow it, or it can't read the photo. A new version
+asks again: macOS can't tell that an app signed ad hoc is the same app.
 
 The Studio opens as its own window in Chrome, Edge, Brave or Chromium when one is installed, else
 in the default browser. My Looks and the Studio's settings for the Craft apps are kept in
@@ -184,8 +185,8 @@ profile and metadata, Strength mixed in). Switch back to LightCraft: it reloads 
 window becomes active. Apply as often as you like: each Apply renders from the copy as it was
 opened, so a new look replaces the last one instead of stacking on it.
 
-Without Edit In, any TIFF or PNG can be opened with ChimeraFX Studio.app (Finder › Open With) or
-`chimerafx-craft edit <file>`.
+Without Edit In, any TIFF, PNG or JPEG can be opened with ChimeraFX Studio.app (Finder › Open
+With) or `chimerafx-craft edit <file>`.
 
 ### Limits
 
@@ -316,8 +317,8 @@ shipped yet (no app reads it); when it is, ChimeraFX looks can be published ther
 | `craft/png.mjs`, `craft/tiff.mjs` | PNG and TIFF, 8/16-bit, with profiles |
 | `craft/render.mjs` | the engine in Node, rendering as the Photoshop plugin does |
 | `ui/src/10-host.js` | the Studio's `craft` host (it shares the Blender host's code) |
-| `craft/app/launcher.m` | ChimeraFX Studio.app's program: asks what to open when double-clicked, opens the files it is given, runs `Contents/Resources/chimerafx/start` (which finds Node and starts the bridge) and quits |
-| `scripts/build-craft.mjs` | `npm run craft`: the folder, and the app (its program compiled for Apple silicon and Intel, macOS 11 or newer; Info.plist; the icon from `scripts/icons.mjs`; the start script) |
+| `craft/app/launcher.m` | ChimeraFX Studio.app's program: asks what to open when double-clicked, opens the files it is given, runs `Contents/Resources/chimerafx/start` (which finds Node and starts the bridge) and quits; says why, once, when nothing can start |
+| `scripts/build-craft.mjs` | `npm run craft`: the folder, and the app (its program compiled for Apple silicon and Intel, macOS 11 or newer; Info.plist, with PNG, TIFF and JPEG for the Finder's Open With; the icon from `scripts/icons.mjs`; the start script) |
 
 Tests (`npm test`): `tests/craft-photocraft.test.mjs` (the control channel and PhotoCraft against
 the stand-in), `tests/craft-bridge.test.mjs` (the server's checks, then the built Studio in a vm

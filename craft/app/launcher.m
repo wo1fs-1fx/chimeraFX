@@ -4,7 +4,8 @@
 // image files (the Finder's Open With, files dropped on it, LightCraft's Edit in Other Editor,
 // VectorCraft's Edit Original), it opens each one. Either way it runs
 // Contents/Resources/chimerafx/start (written by scripts/build-craft.mjs), which finds Node.js and
-// starts the bridge in the background, then quits; start exits 127 when there is no Node.js.
+// starts the bridge in the background, then quits; start exits 127 when there is no Node.js. It
+// checks first that start and the bridge are in the app: /bin/sh exits 127 for a missing script too.
 //
 // scripts/build-craft.mjs compiles it with the Command Line Tools, for Apple silicon and Intel and
 // macOS 11 or newer (APP_MIN_MACOS), like ArtCraft's own apps. Until 0.2.9 the app was an
@@ -26,8 +27,8 @@ static NSApplication *App(void) {
 @interface CFXLauncher : NSObject <NSApplicationDelegate>
 /** The app was opened with files: it opens those and asks nothing. */
 @property (nonatomic) BOOL openedFiles;
-/** There is no Node.js (the app said so): it starts nothing more. */
-@property (nonatomic) BOOL noNode;
+/** Nothing can start (no Node.js, missing files, a failed start), and the app said why: it starts nothing more. */
+@property (nonatomic) BOOL stopped;
 @end
 
 @implementation CFXLauncher
@@ -40,7 +41,7 @@ static NSApplication *App(void) {
 - (void)application:(NSApplication *)app openURLs:(NSArray<NSURL *> *)urls {
   self.openedFiles = YES;
   for (NSURL *url in urls) {
-    if (self.noNode) break;
+    if (self.stopped) break;
     if (url.isFileURL) [self start:@[ @"edit", url.path ]];
   }
 }
@@ -64,8 +65,9 @@ static NSApplication *App(void) {
   NSAlert *alert = [NSAlert new];
   alert.messageText = kName;
   alert.informativeText = @"Open ChimeraFX Studio on the active layer of the document open in PhotoCraft, or on an image "
-                          @"file (Apply writes the look into the file).\n\nTo edit photos from LightCraft, choose this app in "
-                          @"LightCraft › Settings › External Editor, then use Photo › Edit In › Edit in Other Editor.";
+                          @"file (Apply writes the look into the file).\n\nTo edit photos from LightCraft, type ChimeraFX "
+                          @"Studio as the Other editor in LightCraft › Settings… › General and choose sRGB below it, then use "
+                          @"Photo › Edit In › Edit in Other Editor.";
   [alert addButtonWithTitle:@"PhotoCraft Layer"];  // the default button (Return)
   [alert addButtonWithTitle:@"Image File…"];
   [alert addButtonWithTitle:@"Cancel"];             // Esc
@@ -85,28 +87,42 @@ static NSApplication *App(void) {
 
 /** Runs Contents/Resources/chimerafx/start with `args`; NO when it couldn't (and the app said why). */
 - (BOOL)start:(NSArray<NSString *> *)args {
-  NSString *script = [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"chimerafx/start"];
+  NSString *own = [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"chimerafx"];
+  NSString *script = [own stringByAppendingPathComponent:@"start"];
+  // Checked first: /bin/sh exits 127 for a missing script too, which below means no Node.js.
+  for (NSString *file in @[ script, [own stringByAppendingPathComponent:@"craft/chimerafx-craft.mjs"] ]) {
+    if (![NSFileManager.defaultManager isReadableFileAtPath:file]) {
+      [self cannotStart:@"ChimeraFX Studio can’t start: files it needs are missing from the app "
+                        @"(Contents/Resources/chimerafx). Download ChimeraFX Studio again and replace this copy."];
+      return NO;
+    }
+  }
   NSTask *task = [NSTask new];
   task.executableURL = [NSURL fileURLWithPath:@"/bin/sh"];
   task.arguments = [@[ script ] arrayByAddingObjectsFromArray:args];
   NSError *error = nil;
   if (![task launchAndReturnError:&error]) {
-    [self tell:[NSString stringWithFormat:@"ChimeraFX Studio couldn’t start: %@", error.localizedDescription]];
+    [self cannotStart:[NSString stringWithFormat:@"ChimeraFX Studio couldn’t start: %@", error.localizedDescription]];
     return NO;
   }
   [task waitUntilExit];  // start puts the bridge in the background and returns at once
   int status = task.terminationStatus;
   if (status == 0) return YES;
   if (status == 127) {
-    self.noNode = YES;
-    [self tell:@"ChimeraFX Studio needs Node.js 20 or newer, and found none that runs on this Mac. Install it from "
-               @"nodejs.org or with Homebrew (on macOS 11 to 13.4: Node.js 22 from nodejs.org), then open ChimeraFX Studio "
-               @"again."];
+    [self cannotStart:@"ChimeraFX Studio needs Node.js 20 or newer, and found none that runs on this Mac. Install it "
+                      @"from nodejs.org or with Homebrew (on macOS 11 to 13.4: Node.js 22 from nodejs.org), then open "
+                      @"ChimeraFX Studio again."];
     return NO;
   }
-  [self tell:[NSString stringWithFormat:@"ChimeraFX Studio couldn’t start (exit status %d). Its log is "
-                                        @"~/Library/Logs/ChimeraFX/Craft.log.", status]];
+  [self cannotStart:[NSString stringWithFormat:@"ChimeraFX Studio couldn’t start (exit status %d). Its log is "
+                                               @"~/Library/Logs/ChimeraFX/Craft.log.", status]];
   return NO;
+}
+
+/** Says why nothing can start, once: the app then starts nothing more, for the other files it was given too. */
+- (void)cannotStart:(NSString *)text {
+  self.stopped = YES;
+  [self tell:text];
 }
 
 /** A message with the caution icon and OK. */

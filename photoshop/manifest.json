@@ -2,7 +2,7 @@
   "manifestVersion": 5,
   "id": "app.gfxr.photoshop",
   "name": "ChimeraFX",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "main": "index.html",
   "host": {
     "app": "PS",

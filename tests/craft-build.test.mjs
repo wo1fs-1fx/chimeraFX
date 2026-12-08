@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 import { encodePNG } from '../craft/png.mjs';
 import { buildCraft, BRIDGE_FILES, LAUNCHER, APP_NAME, APP_EXECUTABLE, APP_ID, APP_ICON, APP_MIN_MACOS, APP_SOURCE, APP_CFLAGS,
-  launcherScript, appNodeSearch, appStartScript, appInfoPlist, appCompiler, APP_NODE_PLACES } from '../scripts/build-craft.mjs';
+  launcherScript, appNodeSearch, appStartScript, appInfoPlist, appCompiler, APP_NODE_PLACES, APP_IMAGE_TYPES } from '../scripts/build-craft.mjs';
 import { machoMinOS } from '../scripts/macho.mjs';
 import { appIcon } from '../scripts/icons.mjs';
 
@@ -21,8 +21,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 /** A plist as JSON (plutil's raw output needs macOS 12). */
 const readPlist = (file) => JSON.parse(spawnSync('/usr/bin/plutil', ['-convert', 'json', '-o', '-', file], { encoding: 'utf8' }).stdout);
-/** ChimeraFX Studio.app's document types: any file, as the AppleScript droplet took until 0.2.9. */
-const DOC_TYPES = [{ CFBundleTypeExtensions: ['*'], CFBundleTypeOSTypes: ['****'], CFBundleTypeRole: 'Viewer' }];
+/**
+ * ChimeraFX Studio.app's document types: PNG, TIFF and JPEG as an alternative editor (the Finder's
+ * Open With lists an app only for types it names), and any file, as the AppleScript droplet took until 0.2.9.
+ */
+const DOC_TYPES = [
+  { CFBundleTypeName: 'Image', CFBundleTypeRole: 'Editor', LSHandlerRank: 'Alternate', LSItemContentTypes: ['public.png', 'public.tiff', 'public.jpeg'] },
+  { CFBundleTypeExtensions: ['*'], CFBundleTypeOSTypes: ['****'], CFBundleTypeRole: 'Viewer' },
+];
 
 test('craft build: the folder, a command that starts from it, rebuilds that keep other files, and a foreign folder refused', () => {
   const dir = mkdtempSync(join(tmpdir(), 'cfx-craft-build-'));
@@ -103,6 +109,9 @@ test('craft build: the app finds Node on another Mac too (the usual places, then
   assert.ok(st.includes(appNodeSearch('/Users/builder/.nvm/node')), 'the search the command also does, then a login shell');
   assert.match(st, /'\/opt\/homebrew\/bin\/node' '\/usr\/local\/bin\/node' '\/usr\/bin\/node'/, 'the places the command also tries');
   assert.deepEqual(APP_NODE_PLACES, ['/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node']);
+  // Each path once, also when the build-time path is one of the usual places (0.2.10 listed it twice).
+  assert.match(appNodeSearch('/opt/homebrew/bin/node'), /for n in '\/opt\/homebrew\/bin\/node' '\/usr\/local\/bin\/node' '\/usr\/bin\/node'; do /);
+  assert.match(appNodeSearch('/usr/bin/node'), /for n in '\/usr\/bin\/node' '\/opt\/homebrew\/bin\/node' '\/usr\/local\/bin\/node'; do /);
   const run = (p) => spawnSync('/bin/sh', ['-c', appNodeSearch(p)], { encoding: 'utf8' });
   // The build-time path first, quotes and all.
   const here = run(process.execPath);
@@ -184,8 +193,15 @@ test('craft build: the app finds Node on another Mac too (the usual places, then
 
 test('craft app: its program asks PhotoCraft Layer, Image File… or Cancel when double-clicked, opens the files it is given, and runs the start script', () => {
   const m = readFileSync(APP_SOURCE, 'utf8');
-  for (const s of ['openURLs:', 'applicationDidFinishLaunching:', '@"photocraft"', '@"edit"', '@"chimerafx/start"', '@"/bin/sh"', 'status == 127',
+  for (const s of ['openURLs:', 'applicationDidFinishLaunching:', '@"photocraft"', '@"edit"', 'resourcePath stringByAppendingPathComponent:@"chimerafx"]',
+    '[own stringByAppendingPathComponent:@"start"]', '@"/bin/sh"', 'status == 127',
     'UTTypePNG, UTTypeTIFF, UTTypeJPEG', 'needs Node.js 20 or newer', 'Edit in Other Editor', '[App() terminate:nil]']) assert.ok(m.includes(s), s);
+  // LightCraft's setting as LightCraft 0.22.0 names it: a text box, Other editor, in Settings… › General
+  // (not "LightCraft › Settings › External Editor", as until 0.2.10).
+  const informative = /alert\.informativeText = ((?:\s*@"(?:[^"\\]|\\.)*")+);/.exec(m)[1].match(/@"((?:[^"\\]|\\.)*)"/g).map((s) => s.slice(2, -1)).join('');
+  assert.ok(informative.includes('\\n\\nTo edit photos from LightCraft, type ChimeraFX Studio as the Other editor in LightCraft › Settings… › General ' +
+    'and choose sRGB below it, then use Photo › Edit In › Edit in Other Editor.'), informative);
+  assert.ok(!m.includes('External Editor'), 'no "External Editor" setting: LightCraft has none');
   // NSApp and sharedApplication are __kindof NSApplication *: the compiler doesn't always check what
   // is sent to them against macOS 11, so only App() names the application.
   const code = m.replace(/^\s*\/\/.*$/gm, '');
@@ -196,7 +212,15 @@ test('craft app: its program asks PhotoCraft Layer, Image File… or Cancel when
   assert.match(code, /if \(url\.isFileURL\) \[self start:@\[ @"edit", url\.path \]\];/);
   assert.match(code, /if \(!self\.openedFiles\) \[self ask\];\s*\[App\(\) terminate:nil\];/);
   assert.match(code, /\} else if \(choice == NSAlertSecondButtonReturn\) \{/, 'Cancel (the third button) starts nothing');
-  assert.match(code, /for \(NSURL \*url in urls\) \{\s*if \(self\.noNode\) break;/, 'no Node.js: one message, not one per file');
+  assert.match(code, /for \(NSURL \*url in urls\) \{\s*if \(self\.stopped\) break;/, 'nothing can start: one message, not one per file');
+  // Every way start: fails says so through cannotStart:, which stops the rest.
+  const start = /- \(BOOL\)start:[\s\S]*?\n\}\n/.exec(code)[0];
+  assert.doesNotMatch(start, /\[self tell:/, 'start: says why through cannotStart:');
+  assert.equal((start.match(/\[self cannotStart:/g) || []).length, 4, 'missing files, no launch, no Node.js, another status');
+  assert.match(code, /- \(void\)cannotStart:\(NSString \*\)text \{\s*self\.stopped = YES;\s*\[self tell:text\];/);
+  // Its files are checked before /bin/sh runs: sh exits 127 for a missing script too, which means no Node.js.
+  assert.ok(start.indexOf('isReadableFileAtPath:') > 0 && start.indexOf('isReadableFileAtPath:') < start.indexOf('[NSTask new]'), 'files checked first');
+  assert.match(start, /for \(NSString \*file in @\[ script, \[own stringByAppendingPathComponent:@"craft\/chimerafx-craft\.mjs"\] \]\)/, 'start and the bridge');
   // The app is compiled with these flags (the build's command, not just the probe below).
   assert.match(readFileSync(join(ROOT, 'scripts', 'build-craft.mjs'), 'utf8'),
     /tool\('\/usr\/bin\/xcrun', \['clang', \.\.\.APP_CFLAGS, '-o', join\(contents, 'MacOS', APP_EXECUTABLE\), APP_SOURCE,/);
@@ -274,7 +298,7 @@ test('craft build: ChimeraFX Studio.app is its own program for Apple silicon and
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('craft app: its Info.plist and compiler flags (any platform): both Macs, macOS 11, any file, the version', () => {
+test('craft app: its Info.plist and compiler flags (any platform): both Macs, macOS 11, PNG, TIFF and JPEG for Open With and any file, the version', () => {
   assert.equal(APP_MIN_MACOS, '11.0', "ArtCraft's apps' minimum (PhotoCraft 0.23.1, LightCraft 0.22.0, EffectCraft 0.26.0)");
   for (const f of ['-mmacosx-version-min=' + APP_MIN_MACOS, '-Werror', '-Werror=unguarded-availability', '-Werror=unguarded-availability-new', '-fobjc-arc']) {
     assert.ok(APP_CFLAGS.includes(f), f);
@@ -285,9 +309,16 @@ test('craft app: its Info.plist and compiler flags (any platform): both Macs, ma
     ['CFBundleVersion', '9.8.7'], ['LSMinimumSystemVersion', APP_MIN_MACOS], ['CFBundleIconFile', APP_ICON], ['NSPrincipalClass', 'NSApplication']]) {
     assert.ok(x.includes(`<key>${k}</key>\n\t<string>${v}</string>`), k);
   }
-  const types = /<key>CFBundleDocumentTypes<\/key>\s*<array>\s*<dict>([\s\S]*?)<\/dict>\s*<\/array>/.exec(x);
+  const types = /<key>CFBundleDocumentTypes<\/key>\s*<array>([\s\S]*?)<\/array>\s*<key>CFBundleExecutable<\/key>/.exec(x);
   assert.ok(types, 'CFBundleDocumentTypes');
-  assert.equal(types[1].replace(/\s+/g, ''), '<key>CFBundleTypeExtensions</key><array><string>*</string></array><key>CFBundleTypeOSTypes</key><array><string>****</string></array><key>CFBundleTypeRole</key><string>Viewer</string>');
+  assert.deepEqual(types[1].match(/<dict>[\s\S]*?<\/dict>/g).map((d) => d.replace(/\s+/g, '')), [
+    '<dict><key>CFBundleTypeName</key><string>Image</string><key>CFBundleTypeRole</key><string>Editor</string><key>LSHandlerRank</key><string>Alternate</string>' +
+      '<key>LSItemContentTypes</key><array><string>public.png</string><string>public.tiff</string><string>public.jpeg</string></array></dict>',
+    '<dict><key>CFBundleTypeExtensions</key><array><string>*</string></array><key>CFBundleTypeOSTypes</key><array><string>****</string></array><key>CFBundleTypeRole</key><string>Viewer</string></dict>',
+  ]);
+  // The same images as the Image File… panel (UTTypePNG, UTTypeTIFF, UTTypeJPEG).
+  assert.deepEqual(APP_IMAGE_TYPES, ['public.png', 'public.tiff', 'public.jpeg']);
+  assert.ok(readFileSync(APP_SOURCE, 'utf8').includes('allowedContentTypes = @[ UTTypePNG, UTTypeTIFF, UTTypeJPEG ]'));
   if (process.platform === 'darwin') {
     const dir = mkdtempSync(join(tmpdir(), 'cfx-craft-plist-'));
     try {
