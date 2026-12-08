@@ -19,7 +19,7 @@ import { APP_MIN_MACOS } from '../scripts/build-craft.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILDER = join(ROOT, 'dist', 'builder');
-const WEB_FILES = ['.nojekyll', 'chimerafx-engine.js', 'chimerafx-ui.js', 'chimerafx.json', 'fonts', 'icon.png', 'index.html', 'photopea.html', 'styles.css'];
+const WEB_FILES = ['.nojekyll', 'chimerafx-engine.js', 'chimerafx-ui.js', 'chimerafx.json', 'fonts', 'icon.png', 'index.html', 'photopea.html', 'sample', 'styles.css'];
 
 /** Runs fn(dir) in a fresh temporary folder, removed afterwards. */
 function inTemp(fn) {

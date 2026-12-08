@@ -34,6 +34,25 @@ The OFL does not cover the images or the looks made with ChimeraFX.
 
 The Photoshop panel (`photoshop/index.html`) uses Photoshop's own interface font.
 
+## Sample photo: Golden Eagle Hunters of Mongolia
+
+The hosted Studio (`npm run photopea`, served at <https://wo1fs-1fx.github.io/chimeraFX/>)
+opens on a photo when it is visited in a browser. The photo isn't in the release files or
+the plugins, which open on the sample scene they draw themselves.
+
+| | |
+| --- | --- |
+| File | `photopea/sample/golden-eagle-hunters.jpg`: Flickr's 2048 px file of the photo, unmodified |
+| Photo | “Golden Eagle Hunters of Mongolia” by David Baxendale (www.davidbaxendale.co.uk), <https://www.flickr.com/photos/david_baxendale/15887819356> |
+| License | Creative Commons Attribution-NoDerivs 2.0 Generic (CC BY-ND 2.0), <https://creativecommons.org/licenses/by-nd/2.0/> |
+
+The license allows sharing the photo as it is, credited, and not sharing it altered:
+ChimeraFX only ever publishes the photo unmodified, with its copyright mark. A look you
+build on it in the Studio stays on your screen; publishing the result needs the
+photographer's permission. `photopea/sample/sample.json` holds the credit, which the
+Studio shows in the corner of the image while the photo is open; `npm run photopea` copies
+both to `dist/web/sample/`.
+
 ## Camera format names
 
 The built-in camera log conversions are named for the footage they are made for: S-Log3 /

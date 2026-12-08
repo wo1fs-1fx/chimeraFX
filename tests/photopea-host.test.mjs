@@ -14,7 +14,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { FakePhotopea, buildPng, decodeSimplePng, lintScript, makeLayer } from './_photopea-fake.mjs';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { normalizeBase, pluginEntry, photopeaUrl, writeWebFolder, DEFAULT_SIZE } from '../scripts/photopea.mjs';
 
@@ -727,7 +727,17 @@ test('scripts/photopea.mjs: a hostable folder, the plugin descriptor and the Pho
   const out = mkdtempSync(join(tmpdir(), 'cfx-web-'));
   try {
     const files = writeWebFolder(out, 'https://me.github.io/chimerafx/');
-    assert.deepEqual(files, ['.nojekyll', 'chimerafx-engine.js', 'chimerafx-ui.js', 'chimerafx.json', 'fonts', 'icon.png', 'index.html', 'photopea.html', 'styles.css']);
+    assert.deepEqual(files, ['.nojekyll', 'chimerafx-engine.js', 'chimerafx-ui.js', 'chimerafx.json', 'fonts', 'icon.png', 'index.html', 'photopea.html', 'sample', 'styles.css']);
+    // The sample photo the Studio opens on in a browser: published unmodified (CC BY-ND 2.0 allows
+    // nothing else), with the credit the Studio shows (sample.json), all of it on the same site.
+    const sample = JSON.parse(readFileSync(join(out, 'sample', 'sample.json'), 'utf8'));
+    assert.deepEqual(readdirSync(join(out, 'sample')).sort(), [sample.file, 'sample.json'].sort());
+    assert.ok(readFileSync(join(out, 'sample', sample.file)).equals(readFileSync(join(ROOT, 'photopea', 'sample', sample.file))), 'the photo, byte for byte');
+    assert.match(sample.file, /^[\w.-]+\.(jpe?g|png|webp)$/i, 'a plain file name next to sample.json (what the Studio accepts)');
+    for (const k of ['title', 'author', 'license']) assert.ok(typeof sample[k] === 'string' && sample[k].length > 0, k);
+    for (const k of ['source', 'licenseUrl']) assert.match(sample[k], /^https:\/\/\S+$/, k);
+    assert.equal(sample.license, 'CC BY-ND 2.0');
+    assert.equal(sample.licenseUrl, 'https://creativecommons.org/licenses/by-nd/2.0/');
     // styles.css loads the Archivo font from fonts/; its licence travels with it.
     assert.match(readFileSync(join(out, 'styles.css'), 'utf8'), /url\(["']?fonts\/archivo-var\.woff/);
     assert.equal(readFileSync(join(out, 'fonts', 'archivo-var.woff')).subarray(0, 4).toString('latin1'), 'wOFF');

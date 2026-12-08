@@ -13,6 +13,17 @@ ChimeraFX is part of the Chimera family of apps, by the author of
 
 <sub>The screenshot shows the Studio's built-in sample scene.</sub>
 
+**Before and after.** A header for Excision that ChimeraFX's author made in 2020, then the
+same image through a ChimeraFX look:
+
+![Before: a cracked metal X held by chains, magenta shards and green lightning bursting from it, on a muted purple vortex](docs/images/excision-before.jpg)
+
+<sub><b>Before:</b> the header as made in 2020.</sub>
+
+![After: the same header with a ChimeraFX look: deeper blues and violets, richer magenta and green, a brighter glow around the X](docs/images/excision-after.jpg)
+
+<sub><b>After:</b> the same header through a ChimeraFX look.</sub>
+
 ChimeraFX (formerly GFXr) brings back the CS6-era way of grading: you stack tools along a
 virtual camera, from the scene to the print, and see the result on a big live preview.
 Then you apply the look to your layer, clip or render. One engine and one editor,
@@ -147,6 +158,13 @@ Then open http://127.0.0.1:4317/ui/index.html. The Studio starts on a built-in s
 scene. You can open, drop or paste your own image, and export the result as PNG or JPEG
 at full resolution. To try the Photoshop flow against a built-in stand-in for the
 plugin, add `?host=photoshop` to the URL.
+
+Or skip the build: the hosted copy, <https://wo1fs-1fx.github.io/chimeraFX/>, runs the
+same Studio in your browser and opens on a photo, “Golden Eagle Hunters of Mongolia” by
+[David Baxendale](https://www.flickr.com/photos/david_baxendale/15887819356)
+([CC BY-ND 2.0](https://creativecommons.org/licenses/by-nd/2.0/)). The photo may be shared
+only as it is, so keep what you build on it to yourself; open your own image to share
+the result.
 
 ## Using the Studio
 

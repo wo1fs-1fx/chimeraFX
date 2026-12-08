@@ -21,8 +21,10 @@ ChimeraFX** (checked in Photopea's own plugin panel, 2026-12-04).
    ```
 
    This writes `dist/web/`: the Studio, its `fonts/` (the Archivo font and its licence,
-   `OFL.txt`), `icon.png`, `chimerafx.json` (with your address) and `photopea.html`, and
-   prints the links below. Publish the whole folder.
+   `OFL.txt`), `icon.png`, `chimerafx.json` (with your address), `photopea.html` and
+   `sample/` (the photo the Studio opens on in a browser, with its credit and license in
+   `sample.json`: see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)), and prints the
+   links below. Publish the whole folder.
 
 2. **Put `dist/web/` online.** For GitHub Pages: on GitHub, create an empty public
    repository named `<repo>` (no README, license or .gitignore), push `dist/web/` to it as
@@ -62,6 +64,7 @@ ChimeraFX** (checked in Photopea's own plugin panel, 2026-12-04).
 | `chimerafx.json` | plugin descriptor template (`name`, `url`, `icon`, `w`, `h`) |
 | `bookmark.html` | builds the Photopea link and the descriptor from the Studio's address (deployed as `photopea.html`) |
 | `harness.html` | development harness: frames the real Photopea (Live Messaging) and the Studio side by side and relays their messages. With `npm run serve`: http://127.0.0.1:4317/photopea/harness.html?studio=1 |
+| `sample/` | the photo the hosted Studio opens on in a browser, Flickr's file unmodified, and `sample.json`: its file, title, author, source and license (CC BY-ND 2.0: shared only as it is), which the Studio shows in the corner of the image |
 
 The panel is 1080 × 760 by default: Photopea opens it to the left of its plugin bar and
 doesn't keep it inside the window, so it fits windows of about 1714 × 864 px and up; in a

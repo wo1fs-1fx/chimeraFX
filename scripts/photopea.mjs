@@ -13,6 +13,9 @@
  *   chimerafx.json    the plugin descriptor: drop it onto Photopea, or upload it to the
  *                     plugin gallery (Window › Plugins › Add Plugin)
  *   photopea.html     a page with the ready "Open Photopea with ChimeraFX" link (bookmark it)
+ *   sample/           the photo the Studio opens on in a browser, unmodified, and sample.json:
+ *                     its file, title, author, source and license, which the Studio shows with it
+ *                     (photopea/sample/; THIRD_PARTY_NOTICES.md)
  *   .nojekyll         GitHub Pages serves the files as they are
  * Without a base URL the folder is still written (photopea.html works out the address from
  * where it is served), and the printed links use a placeholder.
@@ -33,6 +36,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const DEFAULT_SIZE = { w: 1080, h: 760 };
 const PLACEHOLDER = 'https://YOUR-NAME.github.io/YOUR-REPO/';
 const STUDIO_FILES = ['index.html', 'chimerafx-engine.js', 'chimerafx-ui.js', 'styles.css'];
+/** The hosted Studio's sample photo and its credit (sample.json), copied as they are. */
+export const SAMPLE_DIR = join(ROOT, 'photopea', 'sample');
 
 /** Normalises the hosted base URL (absolute http(s), ending in '/'); throws on anything else. */
 export function normalizeBase(base) {
@@ -76,11 +81,12 @@ export function writeWebFolder(outDir, base, opts = {}) {
     if (!existsSync(join(builder, f))) throw new Error('dist/builder/' + f + ' is missing (run: node scripts/build.mjs)');
   }
   const studio = readdirSync(builder);
-  const written = studio.concat(['icon.png', 'photopea.html', '.nojekyll', 'chimerafx.json']);
+  const written = studio.concat(['icon.png', 'photopea.html', '.nojekyll', 'chimerafx.json', 'sample']);
   prepareOutDir(outDir, written, 'photopea.html', 'npm run photopea');
   for (const f of studio) cpSync(join(builder, f), join(outDir, f), { recursive: true });
   copyFileSync(join(ROOT, 'photoshop', 'icons', 'panel-light@2x.png'), join(outDir, 'icon.png'));
   copyFileSync(join(ROOT, 'photopea', 'bookmark.html'), join(outDir, 'photopea.html'));
+  cpSync(SAMPLE_DIR, join(outDir, 'sample'), { recursive: true });
   writeFileSync(join(outDir, '.nojekyll'), '');
   const entry = pluginEntry(base || PLACEHOLDER, opts);
   writeFileSync(join(outDir, 'chimerafx.json'), JSON.stringify(entry, null, 2) + '\n');

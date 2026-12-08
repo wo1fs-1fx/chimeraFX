@@ -20,7 +20,7 @@
   var V = UI.viewer = {};
 
   var root, stage, canvas, ctx, overlay, handlesEl, divider, labelBefore, labelAfter, holdBadge;
-  var hud, hudSize, hudTime, loadingEl, loadingText, loadingBar;
+  var hud, hudSize, hudTime, creditEl, loadingEl, loadingText, loadingBar;
   var dpr = 1, cw = 0, ch = 0, cssW = 0, cssH = 0;
   var imgW = 0, imgH = 0;
   var zoom = 1, cx = 0, cy = 0, fitMode = true;
@@ -440,6 +440,25 @@
     cnv.getContext('2d').putImageData(imageData, 0, 0);
   }
 
+  /**
+   * The open image's credit, bottom right: its title (linked to where it was published), its
+   * author and its license (linked), as a Creative Commons license asks of whoever shows the work.
+   * credit: { title, author, source, license, licenseUrl } (links https only), or nothing.
+   */
+  function showCredit(credit) {
+    D.empty(creditEl);
+    if (!credit || !credit.title || !credit.author || !credit.license) { creditEl.style.display = 'none'; return; }
+    var link = function (href, text) {
+      return /^https:\/\//.test(href || '') ? h('a', { href: href, target: '_blank', rel: 'noopener noreferrer' }, text) : document.createTextNode(text);
+    };
+    creditEl.appendChild(link(credit.source, '“' + credit.title + '”'));
+    creditEl.appendChild(document.createTextNode(' by ' + credit.author + ', '));
+    creditEl.appendChild(link(credit.licenseUrl, credit.license));
+    creditEl.setAttribute('title', '“' + credit.title + '” by ' + credit.author + ', ' + credit.license +
+      (/\bND\b/.test(credit.license) ? '. Share it only as it is: a version with a look needs the photographer’s permission.' : ''));
+    creditEl.style.display = '';
+  }
+
   function onImage(info) {
     imgW = info.previewWidth;
     imgH = info.previewHeight;
@@ -449,6 +468,7 @@
     hasAfter = false;
     hudSize.textContent = info.previewWidth + ' × ' + info.previewHeight +
       (info.sourceWidth !== info.previewWidth ? '  ·  source ' + info.sourceWidth + ' × ' + info.sourceHeight : '');
+    showCredit(info.credit);
     V.setLoading(null);
     root.classList.add('has-image');
     V.fit();
@@ -720,6 +740,8 @@
     hudSize = h('span', { class: 'hud-size' });
     hudTime = h('span', { class: 'hud-time' });
     hud = h('div', { class: 'viewer-hud' }, hudSize, h('span', { class: 'hud-sep' }), hudTime);
+    creditEl = h('div', { class: 'viewer-credit' });
+    creditEl.style.display = 'none';
     loadingText = h('div', { class: 'loading-text' }, 'Loading…');
     loadingBar = h('div', { class: 'loading-bar-fill' });
     loadingEl = h('div', { class: 'viewer-loading is-on' },
@@ -728,6 +750,7 @@
     stage = h('div', { class: 'viewer-stage' }, canvas, overlay);
     root.appendChild(stage);
     root.appendChild(hud);
+    root.appendChild(creditEl);
     root.appendChild(loadingEl);
 
     canvas.addEventListener('pointerdown', onPointerDown);

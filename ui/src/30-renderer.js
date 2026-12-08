@@ -127,7 +127,9 @@
     R.imageId = 'img' + imageSeq;
     R.source = {
       width: W, height: Hh, data: src.keepFull ? src.data : null, opaque: opaque,
-      name: src.name || 'Image', sourceWidth: srcW, sourceHeight: srcH
+      name: src.name || 'Image', sourceWidth: srcW, sourceHeight: srcH,
+      // whose the image is and its license, which the viewer shows while it is open (the hosted sample photo)
+      credit: src.credit || null
     };
     // Photoshop clips the result of a layer's look to that layer, so its transparency
     // applies unchanged (letterbox bars or glow never reach outside it): show it that way.
@@ -144,7 +146,7 @@
       id: R.imageId, name: R.source.name, width: W, height: Hh,
       sourceWidth: srcW, sourceHeight: srcH,
       previewWidth: pImg.width, previewHeight: pImg.height, hasAlpha: !opaque,
-      fullAvailable: !!src.keepFull
+      fullAvailable: !!src.keepFull, credit: R.source.credit
     };
     S.emit('image', S.image);
     R.request();

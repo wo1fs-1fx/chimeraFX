@@ -466,7 +466,43 @@
     }
   }
 
+  /**
+   * The Studio in a browser opens on a sample photo when it is hosted with one (npm run photopea
+   * copies photopea/sample/ next to index.html): sample/sample.json names the file and says whose
+   * it is and under which license ({ file, title, author, source, license, licenseUrl }), and the
+   * viewer shows that credit while the photo is open. The photo is shown as it is, never altered
+   * before it is shown. Resolves true when the photo is open; false (nothing changed) when there
+   * is no such file, as in the plugins and a local copy, which then paint the sample street.
+   */
+  var SAMPLE_MANIFEST = 'sample/sample.json';
+  function loadSamplePhoto() {
+    if (UI.host.kind !== 'browser' || typeof fetch !== 'function' || !/^https?:$/.test(location.protocol)) return Promise.resolve(false);
+    var https = function (u) { return typeof u === 'string' && /^https:\/\/[^\s]+$/.test(u) ? u : null; };
+    return fetch(SAMPLE_MANIFEST, { cache: 'no-cache' }).then(function (res) {
+      return res.ok ? res.json() : null;
+    }).then(function (m) {
+      if (!m || typeof m.file !== 'string' || !/^[\w.-]+\.(jpe?g|png|webp)$/i.test(m.file) || !m.title || !m.author || !m.license) return false;
+      var credit = { title: String(m.title), author: String(m.author), source: https(m.source), license: String(m.license), licenseUrl: https(m.licenseUrl) };
+      return fetch(new URL(m.file, new URL(SAMPLE_MANIFEST, location.href)).href).then(function (res) {
+        return res.ok ? res.blob() : null;
+      }).then(function (blob) {
+        return blob ? decodeImage(blob) : null;
+      }).then(function (img) {
+        if (!img) return false;
+        return setImage({ width: img.width, height: img.height, data: img.data, drawable: img.canvas, name: credit.title, keepFull: true, credit: credit });
+      });
+    }).catch(function () { return false; });
+  }
+
   A.loadSample = function () {
+    UI.viewer.setLoading('Opening the sample…');
+    loadSamplePhoto().then(function (opened) {
+      if (opened) updateHostInfo();
+      else paintSample();
+    });
+  };
+
+  function paintSample() {
     UI.viewer.setLoading('Painting the sample scene…');
     setTimeout(function () {
       var s;
@@ -477,7 +513,7 @@
       setImage({ width: s.width, height: s.height, data: s.data, drawable: s.canvas, name: SAMPLE_NAME, keepFull: true });
       updateHostInfo();
     }, 16);
-  };
+  }
 
   A.openImageFile = function (file) {
     if (UI.host.kind !== 'browser') {
