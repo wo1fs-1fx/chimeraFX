@@ -82,7 +82,10 @@ Switch ─ To Linear ─ Group Output
 - **Capture** writes that frame to an EXR in the cache folder whenever Blender renders.
 - After a render, the add-on reads the capture, runs `cfx-render` on it (16-bit, display values,
   the way a 16-bit Photoshop document goes through the plugin), writes the result into **Bake** and
-  turns the **Switch** on. Changing the image makes the compositor run again.
+  turns the **Switch** on. Changing the image makes the compositor run again. The image is also
+  tagged as changed: Blender's GPU compositor keeps its own copy of an image until then, so until
+  0.2.11 every render after a session's first (and every Strength change) showed the first
+  render's look in the Render window.
 - **To Linear** turns the display values back into scene-linear values, which the scene's Standard
   view transform shows unchanged.
 
@@ -150,5 +153,6 @@ the request waits for the answer.
   (`$BLENDER`, or `/Applications/Blender*.app`) and `cfx-render`; skipped without them.
 - `node --test tests/blender-build.test.mjs`: `npm run blender`'s folder and zip.
 - `blender/tests/ui_smoke.py` checks, in a real Blender window, what background mode can't: the
-  Render Result after F12, Edit Look…'s preview render and the Studio in a browser (instructions at
-  the top of the file).
+  Render Result after F12, after a second F12 on a changed scene and after a Strength change, Edit
+  Look…'s preview render and the Studio in a browser (instructions at the top of the file). Run it
+  with `--device GPU` and `--device CPU`: the GPU compositor is the one that kept old bakes.

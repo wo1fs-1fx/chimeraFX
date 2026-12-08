@@ -50,6 +50,23 @@ export function findBlender() {
 const blender = findBlender();
 const skip = !blender ? 'Blender 5.2 or newer not found (set $BLENDER)' : !existsSync(CLI) ? 'cfx-render not built (npm run native:build)' : false;
 
+// Blender's GPU compositor keeps its own copy of an image until the image is tagged as changed:
+// until 0.2.11 the node didn't tag its bake image, so every render after a session's first (and
+// every Strength change) showed the first render's look. Background mode has no GPU compositor:
+// blender/tests/ui_smoke.py --device GPU checks it in a window (F12 twice, then Strength).
+test('Blender add-on: the bake image is tagged as changed after its pixels are written', () => {
+  const py = readFileSync(join(ROOT, 'blender', 'chimerafx', 'node.py'), 'utf8');
+  const fn = (name) => new RegExp('\\ndef ' + name + '\\([^)]*\\):[\\s\\S]*?(?=\\n\\n\\n)').exec(py)[0];
+  const refresh = fn('_refresh');
+  assert.match(refresh, /bake\.image\.update_tag\(\)\n\s*bake\.image = bake\.image/, '_refresh tags the image, then sets it again');
+  const bake = fn('bake');
+  const write = bake.indexOf('img.pixels.foreach_set('), again = bake.indexOf('_refresh(node)');
+  assert.ok(write > 0 && again > write, 'bake() writes the pixels, then calls _refresh');
+  // The only other pixel write fills a new image, which no compositor has a copy of yet.
+  assert.equal((py.match(/\.pixels\.foreach_set\(/g) || []).length, 2);
+  assert.match(fn('bake_image'), /bpy\.data\.images\.new\([\s\S]*img\.pixels\.foreach_set\(np\.zeros/);
+});
+
 test('Blender add-on: node, tone mapping, cfx-render bake, preview, server, save and reopen (in Blender ' +
   (blender ? blender.v.join('.') : '?') + ')', { skip, timeout: 600000 }, () => {
   const LS = loadEngine();

@@ -254,9 +254,12 @@ def is_showing_bake(node):
 
 
 def _refresh(node):
-    """Makes the compositor run again after the bake image's pixels changed."""
+    """Makes the compositor run again after the bake image's pixels changed. The image is tagged
+    as changed too: the GPU compositor keeps its own copy of an image until then, so without it
+    every render after a session's first showed the first render's look (Blender 5.2, until 0.2.11)."""
     bake = part(node, N_BAKE)
     if bake is not None and bake.image is not None:
+        bake.image.update_tag()
         bake.image = bake.image
     if node.node_tree:
         node.node_tree.update_tag()
