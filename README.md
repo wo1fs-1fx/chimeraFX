@@ -9,14 +9,10 @@
 ChimeraFX is part of the Chimera family of apps, 
 [Chimera](https://chimera.engineering).
 
-![ChimeraFX Studio: saved looks in My Looks on the left, the live preview of a three-pass look in the middle, the controls of the selected Teal & Orange tool on the right, and the passes and the chain of tools along the bottom](docs/images/studio.jpg)
+![ChimeraFX Studio in Split view, its divider sweeping across a header for Excision: left of it the header as made, right of it the same image through the look whose passes and tools fill the bottom of the window. My Looks is on the left and the Diffusion tool's controls on the right](docs/images/studio-before-after.svg)
 
-<sub>The screenshot shows the Studio's built-in sample scene.</sub>
-
-**Before and after.** A header for Excision that ChimeraFX's author made in 2020: left of
-the divider as it was made, right of it through a ChimeraFX look.
-
-![Before and after: a divider sweeps across an Excision header, a cracked metal X held by chains with magenta shards and green lightning. Left of it the header as made, on a muted purple vortex; right of it the same image through a ChimeraFX look, with deeper blues and violets, richer magenta and green and a brighter glow](docs/images/excision-before-after.svg)
+<sub>The Studio in Split view on a header for Excision that ChimeraFX's author made in 2020: left
+of the divider as it was made, right of it through the look in the passes below.</sub>
 
 ChimeraFX (formerly GFXr) brings back the CS6-era way of grading: you stack tools along a
 virtual camera, from the scene to the print, and see the result on a big live preview.
@@ -378,7 +374,7 @@ works in other apps today, how to set it up, and what full support would take.
 | `blender/` | The Blender add-on: the ChimeraFX compositor node, the server the Studio talks to, and its tests (`npm run blender`, [docs/BLENDER.md](docs/BLENDER.md)) |
 | `craft/` | ChimeraFX for ArtCraft's Craft apps: the bridge the Studio talks to, PhotoCraft over its control channel, image files for LightCraft and linked images, PNG/TIFF (`npm run craft`, [docs/CRAFT.md](docs/CRAFT.md)) |
 | `docs/` | Specs and guides: [ENGINE](docs/ENGINE.md), [UI](docs/UI.md), [PHOTOSHOP](docs/PHOTOSHOP.md), [PHOTOPEA](docs/PHOTOPEA.md), [EFFECTCRAFT](docs/EFFECTCRAFT.md), [CRAFT](docs/CRAFT.md) (ArtCraft's apps), [HOSTS](docs/HOSTS.md) (other apps) and [RESEARCH-NOTES](docs/RESEARCH-NOTES.md) |
-| `scripts/` | `build`, `serve`, `package`, `icons`, `photopea` (the folder to host for Photopea), `build-effectcraft` (the EffectCraft helper), `build-blender` (the Blender add-on), `build-craft` (the Craft bridge and ChimeraFX Studio.app) and `before-after` (the README's animated before and after) |
+| `scripts/` | `build`, `serve`, `package`, `icons`, `photopea` (the folder to host for Photopea), `build-effectcraft` (the EffectCraft helper), `build-blender` (the Blender add-on), `build-craft` (the Craft bridge and ChimeraFX Studio.app) and `before-after` (the README's animated picture of the Studio) |
 | `tests/` | `node:test` suites: engine, every tool, the built-in LUTs, 48 reference looks (`tests/fixtures/`), passes and Top, the UI (headless, with a small fake DOM), the plugin against a simulated Photoshop, the Photopea host against a fake Photopea, the Blender host against a fake add-on server and the add-on inside Blender (skipped without Blender 5.2+), the EffectCraft helper against a mock EffectCraft, the Craft bridge and PhotoCraft route against a stand-in PhotoCraft, PNG/TIFF and the file editor, and the rename guard and frozen identifiers |
 | `dist/` | Build output, not in the repository: `chimerafx-engine.js`, `builder/` (Studio), `plugin/` (unpacked plugin), `.ccx`; `web/` (`npm run photopea`; this project's copy is a checkout of the `gh-pages` branch, which GitHub Pages serves), `effectcraft/` (`npm run effectcraft`), `craft/` with `ChimeraFX Studio.app` (`npm run craft`), and `blender/` with `ChimeraFX-Blender-<version>.zip` (`npm run blender`) |
 
