@@ -1,4 +1,4 @@
-/*! ChimeraFX engine v0.2.11 — built 2026-12-08T04:52:18.160Z — do not edit; edit engine/src/* and run node scripts/build.mjs */
+/*! ChimeraFX engine v0.2.12 — built 2026-12-08T05:47:54.820Z — do not edit; edit engine/src/* and run node scripts/build.mjs */
 
 /* ---- engine/src/core/00-namespace.js ---- */
 /*
@@ -16,7 +16,7 @@
   LS.NAME = 'ChimeraFX';
   // scripts/build.mjs stamps package.json's version into the bundle (and the plugin manifest);
   // keep this in step with it for runs straight from the sources (CFX_ONLY).
-  LS.VERSION = '0.2.11';
+  LS.VERSION = '0.2.12';
 
   var U = LS.util = {};
 
@@ -9959,4 +9959,4 @@
 })(globalThis.ChimeraFX);
 
 
-;(function (LS) { if (LS) { LS.VERSION = "0.2.11"; } if (typeof module !== 'undefined' && module && module.exports) module.exports = LS; })(globalThis.ChimeraFX);
+;(function (LS) { if (LS) { LS.VERSION = "0.2.12"; } if (typeof module !== 'undefined' && module && module.exports) module.exports = LS; })(globalThis.ChimeraFX);
