@@ -6,7 +6,7 @@
 
 <p align="center"><strong>A cinematic look builder for Photoshop, Photopea, After Effects, Blender and ArtCraft's apps.</strong></p>
 
-ChimeraFX is part of the Chimera family of apps, by the author of
+ChimeraFX is part of the Chimera family of apps, 
 [Chimera](https://chimera.engineering).
 
 ![ChimeraFX Studio: saved looks in My Looks on the left, the live preview of a three-pass look in the middle, the controls of the selected Teal & Orange tool on the right, and the passes and the chain of tools along the bottom](docs/images/studio.jpg)
