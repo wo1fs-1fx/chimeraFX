@@ -9,8 +9,9 @@ Render Layers ─── ChimeraFX ─── Group Output
                  [Edit Look…]   └─ Viewer
 ```
 
-Tested with Blender 5.2.2 on an Apple Silicon Mac. The add-on needs Blender 5.2 or newer and macOS,
-because it renders with `cfx-render` (see [native/README.md](../native/README.md)).
+Tested with Blender 5.2.2 on an Apple Silicon Mac. The add-on needs Blender 5.2 or newer and macOS 13
+or newer on Apple silicon, because it renders with `cfx-render`, built for those (see
+[native/README.md](../native/README.md)).
 
 ## Install
 

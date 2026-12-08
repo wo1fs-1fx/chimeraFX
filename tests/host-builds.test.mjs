@@ -13,7 +13,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeWebFolder } from '../scripts/photopea.mjs';
 import { buildEffectCraft, HELPER_FILES } from '../scripts/build-effectcraft.mjs';
-import { findLeaks, privateNeedles, releaseFiles, sha256Sums, staleBundleCopies } from '../scripts/release.mjs';
+import { bundleVersion, findLeaks, privateNeedles, programsNeedingNewerMacOS, releaseFiles, RELEASE_MIN_MACOS, sha256Sums, staleBundleCopies } from '../scripts/release.mjs';
+import { compareVersions, looksLikeMachO, machoMinOS, unpackVersion } from '../scripts/macho.mjs';
+import { APP_MIN_MACOS } from '../scripts/build-craft.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILDER = join(ROOT, 'dist', 'builder');
@@ -198,6 +200,107 @@ test('npm run release: ChimeraFX.plugin carries what its build copies in (native
   writeFileSync(join(ae, 'ChimeraFX.rsrc'), 'PiPL 3');
   rmSync(join(res, 'bridge.js'));
   assert.deepEqual(staleBundleCopies(plugin, root), ['bridge.js', 'ChimeraFX.rsrc']);
+}));
+
+/** A thin 64-bit Mach-O header with load commands [{ cmd, words }] (each word a uint32). */
+function thinMachO(cpu, cmds) {
+  const lc = Buffer.concat(cmds.map(({ cmd, words }) => {
+    const b = Buffer.alloc(8 + words.length * 4);
+    b.writeUInt32LE(cmd, 0); b.writeUInt32LE(b.length, 4);
+    words.forEach((w, i) => b.writeUInt32LE(w >>> 0, 8 + i * 4));
+    return b;
+  }));
+  const h = Buffer.alloc(32);
+  h.writeUInt32LE(0xfeedfacf, 0); h.writeUInt32LE(cpu, 4); h.writeUInt32LE(2, 12); h.writeUInt32LE(cmds.length, 16); h.writeUInt32LE(lc.length, 20);
+  return Buffer.concat([h, lc]);
+}
+/** A universal (fat) file of thin slices [{ cpu, buf }]. */
+function fatMachO(slices) {
+  const head = Buffer.alloc(8 + slices.length * 20);
+  head.writeUInt32BE(0xcafebabe, 0); head.writeUInt32BE(slices.length, 4);
+  let off = head.length;
+  slices.forEach((s, i) => {
+    const e = 8 + i * 20;
+    head.writeUInt32BE(s.cpu, e); head.writeUInt32BE(off, e + 8); head.writeUInt32BE(s.buf.length, e + 12);
+    off += s.buf.length;
+  });
+  return Buffer.concat([head, ...slices.map((s) => s.buf)]);
+}
+const ARM64 = 0x0100000c, X86_64 = 0x01000007;
+const packed = (a, b, c = 0) => (a << 16) | (b << 8) | c;
+const buildVersion = (minos, platform = 1) => ({ cmd: 0x32, words: [platform, minos, packed(15, 2), 0] });
+const versionMin = (v) => ({ cmd: 0x24, words: [v, packed(26, 5)] });
+
+test('npm run release: no program in it is built for a newer macOS than ChimeraFX supports (read from each Mach-O, thin or universal)', () => inTemp((tmp) => {
+  assert.equal(unpackVersion(packed(11, 0)), '11.0');
+  assert.equal(unpackVersion(packed(13, 0, 1)), '13.0.1');
+  assert.ok(compareVersions('26.5', '11.0') > 0 && compareVersions('10.15', '11.0') < 0 && compareVersions('11', '11.0') === 0 && compareVersions('13.0', '13.0.1') < 0);
+  assert.deepEqual(machoMinOS(thinMachO(ARM64, [{ cmd: 0x19, words: [0, 0] }, buildVersion(packed(11, 0))])), [{ arch: 'arm64', minos: '11.0' }]);
+  // 0.2.9's ChimeraFX Studio.app: an AppleScript applet's program, 10.6 on Intel and the build Mac's 26.5 on Apple silicon.
+  const applet = fatMachO([{ cpu: X86_64, buf: thinMachO(X86_64, [versionMin(packed(10, 6))]) }, { cpu: ARM64, buf: thinMachO(ARM64, [buildVersion(packed(26, 5))]) }]);
+  assert.deepEqual(machoMinOS(applet), [{ arch: 'x86_64', minos: '10.6' }, { arch: 'arm64', minos: '26.5' }]);
+  assert.deepEqual(machoMinOS(thinMachO(ARM64, [buildVersion(packed(17, 0), 2)])), [{ arch: 'arm64', minos: null }], 'an iOS build names no macOS');
+  // Not programs: a Java class file (also 0xcafebabe) and text.
+  const javaClass = Buffer.from([0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 0x34, 0, 0, 0, 0]);
+  assert.ok(looksLikeMachO(javaClass) && machoMinOS(javaClass).length === 0);
+  assert.ok(!looksLikeMachO(Buffer.from('#!/bin/sh\n')) && machoMinOS(Buffer.from('#!/bin/sh\n')).length === 0);
+
+  // The rules: ChimeraFX Studio.app where ArtCraft's apps run, the native builds where CMake targets.
+  assert.deepEqual(RELEASE_MIN_MACOS.map(([, m]) => m), [APP_MIN_MACOS, '13.0']);
+  assert.match(readFileSync(join(ROOT, 'native', 'CMakeLists.txt'), 'utf8'), /^set\(CMAKE_OSX_DEPLOYMENT_TARGET 13\.0\)$/m, 'the native builds\' target is the rule\'s 13.0');
+  const put = (rel, buf) => { mkdirSync(dirname(join(tmp, rel)), { recursive: true }); writeFileSync(join(tmp, rel), buf); };
+  const studio = 'ChimeraFX-Craft-0.2.9/ChimeraFX Studio.app/Contents/MacOS/ChimeraFX Studio';
+  put(studio, applet);
+  put('bin/cfx-render', thinMachO(ARM64, [buildVersion(packed(13, 0))]));
+  put('ChimeraFX.plugin/Contents/MacOS/ChimeraFX', thinMachO(ARM64, [buildVersion(packed(13, 0))]));
+  put('Contents/Resources/Thing.class', javaClass);
+  put('craft/start', Buffer.from('#!/bin/sh\n'));
+  assert.deepEqual(programsNeedingNewerMacOS(tmp), [{ file: studio, arch: 'arm64', minos: '26.5', max: APP_MIN_MACOS }]);
+  // 0.2.10's: macOS 11 on both.
+  put(studio, fatMachO([X86_64, ARM64].map((cpu) => ({ cpu, buf: thinMachO(cpu, [buildVersion(packed(11, 0))]) }))));
+  assert.deepEqual(programsNeedingNewerMacOS(tmp), []);
+  // A plug-in built for a newer macOS, or one that names none, fails too.
+  put('ChimeraFX.plugin/Contents/MacOS/ChimeraFX', thinMachO(ARM64, [buildVersion(packed(14, 0))]));
+  put('bin/cfx-render', thinMachO(ARM64, []));
+  assert.deepEqual(programsNeedingNewerMacOS(tmp).map((h) => `${h.file} ${h.minos} ${h.max}`).sort(),
+    ['ChimeraFX.plugin/Contents/MacOS/ChimeraFX 14.0 13.0', 'bin/cfx-render null 13.0']);
+  // npm run release runs it on every release file (the zips' contents too) and stops on a hit.
+  const rel = readFileSync(join(ROOT, 'scripts', 'release.mjs'), 'utf8');
+  assert.match(rel, /^ {6}for \(const hit of programsNeedingNewerMacOS\(dest\)\) tooNew\.push\(/m);
+  assert.match(rel, /^ {4}if \(tooNew\.length\) throw new Error\(/m);
+}));
+
+test('npm run release: ChimeraFX.plugin says the release\'s version (native/ae/CMakeLists.txt reads package.json) in Info.plist and its About box, as ChimeraFX Studio.app does', () => inTemp((tmp) => {
+  const cm = readFileSync(join(ROOT, 'native', 'ae', 'CMakeLists.txt'), 'utf8');
+  assert.doesNotMatch(cm, /set\(CFX_AE_VERSION "/, 'no version of its own (it said 0.1.0 until 0.2.9)');
+  assert.match(cm, /^file\(READ "\$\{CFX_REPO\}\/package\.json" CFX_PACKAGE_JSON\)$/m);
+  assert.match(cm, /^string\(JSON CFX_AE_VERSION GET "\$\{CFX_PACKAGE_JSON\}" version\)$/m);
+  assert.match(cm, /^set_property\(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "\$\{CFX_REPO\}\/package\.json"\)$/m, 'a new version configures again');
+  const min = /^cmake_minimum_required\(VERSION (\d+)\.(\d+)\)$/m.exec(readFileSync(join(ROOT, 'native', 'CMakeLists.txt'), 'utf8'));
+  assert.ok(min && (+min[1] > 3 || (+min[1] === 3 && +min[2] >= 19)), 'string(JSON) needs CMake 3.19');
+  const plistIn = readFileSync(join(ROOT, 'native', 'ae', 'Info.plist.in'), 'utf8');
+  assert.equal(plistIn.split('<string>@CFX_AE_VERSION@</string>').length - 1, 2, 'CFBundleShortVersionString and CFBundleVersion');
+  // About (Effect Controls › About…) shows it too; the effect's own version (PiPL, my_version) stays.
+  assert.match(cm, /^target_compile_definitions\(ChimeraFX PRIVATE CFX_VERSION_STRING="\$\{CFX_AE_VERSION\}"\)$/m);
+  const cpp = readFileSync(join(ROOT, 'native', 'ae', 'ChimeraFX.cpp'), 'utf8');
+  const about = /PF_Err About\([^)]*\) \{([\s\S]*?)\n\}/.exec(cpp);
+  assert.ok(about && about[1].includes('CFX_VERSION_STRING') && !about[1].includes('CFX_MAJOR_VERSION'), 'About prints CFX_VERSION_STRING');
+  assert.match(cpp, /out_data->my_version = PF_VERSION\(CFX_MAJOR_VERSION, CFX_MINOR_VERSION, CFX_BUG_VERSION,/, 'my_version: the PiPL\'s numbers');
+  // What the release reads (macOS: plutil).
+  if (process.platform === 'darwin') {
+    const b = join(tmp, 'X.plugin');
+    mkdirSync(join(b, 'Contents'), { recursive: true });
+    assert.equal(bundleVersion(b), '', 'no Info.plist: no version');
+    writeFileSync(join(b, 'Contents', 'Info.plist'), '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>0.2.10</string></dict></plist>\n');
+    assert.equal(bundleVersion(b), '0.2.10');
+  }
+  const rel = readFileSync(join(ROOT, 'scripts', 'release.mjs'), 'utf8');
+  assert.match(rel, /^ {4}verifySignature\(plugin, 'ChimeraFX\.plugin'\);$/m);
+  assert.match(rel, /^ {4}if \(bundleVersion\(plugin\) !== v\) \{\n {6}throw new Error\(/m);
+  assert.match(rel, /^ {4}verifySignature\(craft\.app, 'ChimeraFX Studio\.app'\);$/m);
+  assert.match(rel, /^ {4}if \(bundleVersion\(craft\.app\) !== v\) throw new Error\(/m);
+  assert.match(rel, /^ {4}if \(archs !== 'arm64 x86_64'\) throw new Error\(/m, 'the app is for Apple silicon and Intel');
+  assert.match(rel, /^ {2}try \{ execFileSync\('codesign', \['--verify', '--deep', '--strict', bundle\], \{ stdio: 'pipe' \}\); \} catch \(e\) \{\n {4}throw new Error\(/m);
 }));
 
 test('npm run build and npm run photopea run from a project folder whose path has a space (or is reached through a link)', () => inTemp((tmp) => {

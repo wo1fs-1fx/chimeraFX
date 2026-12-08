@@ -11,7 +11,7 @@ EffectCraft's Effects & Presets. (For the other apps ChimeraFX works with, see
 | Needs | |
 |---|---|
 | EffectCraft | Desktop app, v0.26.0 or newer (helpers don't run in its web build) |
-| Node.js | 20 or newer, installed on the same computer |
+| Node.js | 20 or newer, installed on the same computer (on macOS 11 to 13.4: Node.js 22 from nodejs.org; Node.js 24 and newer need macOS 13.5) |
 | System | macOS or Linux. Windows isn't supported yet (see [Limits](#limits)). |
 
 ## What you get

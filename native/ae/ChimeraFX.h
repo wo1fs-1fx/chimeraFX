@@ -6,6 +6,11 @@
 #define CFX_CATEGORY "ChimeraFX"
 #define CFX_BUNDLE_ID "com.chimerafx.aftereffects"
 
+// The effect's version for After Effects: the PiPL's AE_Effect_Version (pipl_flags.cpp) and
+// GlobalSetup's my_version, which must be the same. After Effects keeps it with the effect in saved
+// projects, so it stays 0.1.0 while the effect's parameters and saved data don't change.
+// ChimeraFX's own version, which About and Info.plist show, is package.json's (CFX_VERSION_STRING,
+// passed by native/ae/CMakeLists.txt).
 #define CFX_MAJOR_VERSION 0
 #define CFX_MINOR_VERSION 1
 #define CFX_BUG_VERSION 0

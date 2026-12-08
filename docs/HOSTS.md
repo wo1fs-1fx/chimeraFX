@@ -213,7 +213,7 @@ ChimeraFX engine on each frame and offers 39 effects in the **ChimeraFX** catego
   Opacity slider, so you can stack passes at different strengths right in the timeline.
   Curves and LUT work inside a ChimeraFX Look.
 
-Setup (macOS or Linux; needs Node.js 20+):
+Setup (macOS or Linux; needs Node.js 20+, on macOS 11 to 13.4 Node.js 22 from nodejs.org):
 
 ```bash
 npm run effectcraft

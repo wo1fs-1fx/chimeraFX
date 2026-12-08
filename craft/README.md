@@ -19,11 +19,13 @@ double-click it for PhotoCraft's active layer.
 | `chimerafx-craft` | the command (calls Node by the absolute path found at build time) |
 | `craft/` | the bridge and the ChimeraFX engine, unchanged |
 | `studio/` | ChimeraFX Studio |
-| `ChimeraFX Studio.app` | macOS: the same as an app; copy it to Applications |
+| `ChimeraFX Studio.app` | macOS 11 or newer: the same as an app; copy it to Applications |
 
 **PhotoCraft 0.23.1** has no setting that lets other programs connect, so ChimeraFX starts
 PhotoCraft itself when it is closed (then open your image there and click Reload). In newer
 PhotoCraft builds you can instead turn on Edit › Preferences › AI Integrations (or ArtCraft
 Launcher › Settings › AI agents) and use the PhotoCraft you opened yourself.
 
-Needs Node.js 20 or newer. Build with `npm run craft` in the ChimeraFX project.
+Needs Node.js 20 or newer (on macOS 11 to 13.4: Node.js 22 from nodejs.org; Node.js 24 and newer
+need macOS 13.5). Build with `npm run craft` in the ChimeraFX project (the app needs Apple's
+Command Line Tools to build).

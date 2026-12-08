@@ -288,12 +288,17 @@ PF_Err HandleArbitrary(PF_InData* in_data, PF_OutData* out_data, PF_ArbParamsExt
 
 // --- commands ---------------------------------------------------------------------------------
 
+// ChimeraFX's version (package.json), which About shows: native/ae/CMakeLists.txt passes it.
+#ifndef CFX_VERSION_STRING
+#error "CFX_VERSION_STRING is ChimeraFX's version from package.json: build with native/ae/CMakeLists.txt"
+#endif
+
 PF_Err About(PF_InData* in_data, PF_OutData* out_data) {
   std::string err;
   auto eng = engine(&err);
   std::snprintf(out_data->return_msg, sizeof out_data->return_msg,
-                "%s %d.%d.%d\rRenders looks made in ChimeraFX Studio (Look > Export look...).\rEngine: %s",
-                CFX_NAME, CFX_MAJOR_VERSION, CFX_MINOR_VERSION, CFX_BUG_VERSION,
+                "%s %s\rRenders looks made in ChimeraFX Studio (Look > Export look...).\rEngine: %s",
+                CFX_NAME, CFX_VERSION_STRING,
                 eng ? eng->version().c_str() : ("not loaded: " + err).c_str());
   return PF_Err_NONE;
 }

@@ -53,9 +53,9 @@ from 0.2.7 on. Each release has these files:
 |---|---|
 | `ChimeraFX-<version>.ccx` | The Photoshop plugin, for Photoshop 2025 (26.0) or newer on macOS or Windows ([install](#install-in-photoshop)) |
 | `ChimeraFX-AfterEffects-<version>-macOS.zip` | The After Effects effect, `ChimeraFX.plugin`, for After Effects 2026 on a Mac with Apple silicon ([install](#use-it-in-after-effects)) |
-| `ChimeraFX-Blender-<version>.zip` | The Blender add-on, for Blender 5.2 or newer on a Mac with Apple silicon ([install](docs/BLENDER.md#install)) |
-| `ChimeraFX-Craft-<version>-macOS.zip` | ChimeraFX Studio.app and the `chimerafx-craft` command, for ArtCraft's PhotoCraft, LightCraft, VectorCraft and linked images; needs Node.js 20 or newer ([install](docs/CRAFT.md#install)) |
-| `ChimeraFX-EffectCraft-<version>.zip` | The EffectCraft effect helper: a `chimerafx` folder for EffectCraft's `helpers` folder; needs Node.js 20 or newer ([install](docs/EFFECTCRAFT.md#install)) |
+| `ChimeraFX-Blender-<version>.zip` | The Blender add-on, for Blender 5.2 or newer on a Mac with Apple silicon and macOS 13 or newer ([install](docs/BLENDER.md#install)) |
+| `ChimeraFX-Craft-<version>-macOS.zip` | ChimeraFX Studio.app and the `chimerafx-craft` command, for ArtCraft's PhotoCraft, LightCraft, VectorCraft and linked images, on macOS 11 or newer; needs Node.js 20 or newer (on macOS 11 to 13.4: Node.js 22 from nodejs.org) ([install](docs/CRAFT.md#install)) |
+| `ChimeraFX-EffectCraft-<version>.zip` | The EffectCraft effect helper: a `chimerafx` folder for EffectCraft's `helpers` folder; needs Node.js 20 or newer (on macOS 11 to 13.4: Node.js 22 from nodejs.org) ([install](docs/EFFECTCRAFT.md#install)) |
 | `SHA256SUMS.txt` | The SHA-256 checksums of the files |
 | `THIRD_PARTY_NOTICES.md` | What the builds hold that ChimeraFX didn't write: the Archivo font, under the SIL Open Font License |
 
@@ -64,14 +64,17 @@ Photopea needs no download: open <https://wo1fs-1fx.github.io/chimeraFX/photopea
 **The builds aren't signed by a known developer.** Creative Cloud asks before installing the
 `.ccx` (it isn't from the Adobe Marketplace). The Mac builds are signed ad hoc only (no Apple
 Developer ID, not notarized), so macOS blocks ChimeraFX Studio.app the first time: open
-**System Settings › Privacy & Security** and click **Open Anyway**. The After Effects plug-in
+**System Settings › Privacy & Security** (macOS 11 and 12: **System Preferences › Security &
+Privacy › General**) and click **Open Anyway**. The After Effects plug-in
 needs its quarantine flag removed (the install steps below do it). What you can check is that a
 download is exactly the file the release lists: in the folder you downloaded to, run
 `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`.
 
-**Build them yourself:** `npm run release` (on a Mac with Apple silicon and the After Effects
-SDK) builds the same files into `dist/release/v<version>/` and checks that none of them holds a
-path of your Mac.
+**Build them yourself:** `npm run release` (on a Mac with Apple silicon, the After Effects SDK,
+Apple's Command Line Tools and CMake) builds the same files into `dist/release/v<version>/` and
+checks that none of them holds a path of your Mac, and that none of their programs is built for a
+newer macOS than ChimeraFX supports (11 for ChimeraFX Studio.app, 13 for the After Effects plug-in
+and the Blender add-on's renderer).
 
 ```
 Subject  →  Matte  →  Lens  →  Camera  →  Post

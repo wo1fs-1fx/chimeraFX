@@ -15,10 +15,12 @@
 //                               colour per Photoshop theme (the panel tab icon)
 //   docs/images/icon.png        512 px: the app icon as macOS draws it (the tile on Apple's
 //                               icon grid, 824/1024, with its drop shadow), for the README
+//
+// ChimeraFX Studio.app's icon is the same app icon, drawn when the app is built
+// (scripts/build-craft.mjs).
 import { mkdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writePNG } from '../tests/_img.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'photoshop/icons');
@@ -154,11 +156,31 @@ function erfc(x) {
 }
 
 /**
- * The app icon as macOS draws it (docs/images/icon.png, the README's): the tile on Apple's
- * icon grid (824/1024 of the canvas, centred) over a soft drop shadow, the shadow a
- * Gaussian blur of the tile moved down (its edge is erfc of the distance to the tile).
+ * The app icon as macOS draws it (docs/images/icon.png, the README's, and ChimeraFX Studio.app's):
+ * the tile on Apple's icon grid (824/1024 of the canvas, centred) over a soft drop shadow, the
+ * shadow a Gaussian blur of the tile moved down (its edge is erfc of the distance to the tile).
+ * ss x ss samples a pixel (2 is plenty from 512 px, and four times quicker). Below 32 px the mark
+ * (18 blocks across) can't fit the tile in whole pixels, so it is drawn four times larger and each
+ * 4 x 4 pixels averaged (16 px: the Finder's lists on a 1x display); the node's LED keeps its own
+ * colour on the pixels it falls in, as at 32 px (averaged, it turns brown).
  */
-export function appIcon(size) {
+export function appIcon(size, ss = 4) {
+  if (size > 0 && size < 32) {
+    const big = size * 4, img = shrink(appIcon(big, ss), big, 4);
+    // Where tileShader(body) puts the node's blocks in the big icon (its pitch and offsets).
+    const body = Math.round((big * 824) / 1024), pitch = Math.round(body / 24);
+    const ox = (big - body) / 2 + (body - MARK_W * pitch) / 2, oy = (big - body) / 2 + (body - MARK_H * pitch) / 2;
+    MARK_ROWS.forEach((row, by) => [...row].forEach((k, bx) => {
+      if (!NODE[k]) return;
+      for (let y = Math.floor((oy + by * pitch) / 4); y <= Math.floor((oy + (by + 1) * pitch - 1) / 4); y++) {
+        for (let x = Math.floor((ox + bx * pitch) / 4); x <= Math.floor((ox + (bx + 1) * pitch - 1) / 4); x++) {
+          const q = (y * size + x) * 4;
+          img[q] = NODE[k][0]; img[q + 1] = NODE[k][1]; img[q + 2] = NODE[k][2]; img[q + 3] = 255;
+        }
+      }
+    }));
+    return img;
+  }
   const body = Math.round((size * 824) / 1024), o = (size - body) / 2;
   const radius = 0.225 * body, dy = (size * 12.5) / 1024, sigma = (size * 14) / 1024;
   const tile = tileShader(body);
@@ -167,7 +189,23 @@ export function appIcon(size) {
     const shadow = [0, 0, 0, 0.45 * 0.5 * erfc(ds / (sigma * Math.SQRT2))];
     const c = tile(px - o, py - o);
     return c[3] ? over(shadow, c) : shadow;
-  });
+  }, ss);
+}
+
+/** A size x size RGBA8 image made k times smaller: each k x k pixels averaged, colours by alpha. */
+function shrink(src, size, k) {
+  const n = size / k, out = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let r = 0, g = 0, b = 0, a = 0;
+    for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) {
+      const p = ((y * k + j) * size + x * k + i) * 4, w = src[p + 3];
+      r += src[p] * w; g += src[p + 1] * w; b += src[p + 2] * w; a += w;
+    }
+    const q = (y * n + x) * 4;
+    if (a > 0) { out[q] = Math.round(r / a); out[q + 1] = Math.round(g / a); out[q + 2] = Math.round(b / a); }
+    out[q + 3] = Math.round(a / (k * k));
+  }
+  return out;
 }
 
 /** The README's icon: [{ path (project-relative), size, data }]. */
@@ -207,6 +245,7 @@ export function iconFiles() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { writePNG } = await import('../tests/_img.mjs');
   mkdirSync(OUT, { recursive: true });
   for (const f of iconFiles()) writePNG(join(OUT, f.name), f.data, f.size, f.size);
   console.log('icons written to', OUT);

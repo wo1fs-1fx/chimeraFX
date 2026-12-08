@@ -41,7 +41,9 @@ VectorCraft, linked images).
 
 ## Install
 
-Needs Node.js 20 or newer. Download `ChimeraFX-Craft-<version>-macOS.zip` from the
+Needs Node.js 20 or newer; ChimeraFX Studio.app is built for macOS 11 or newer, on Apple silicon
+and Intel, as ArtCraft's apps are. On macOS 11 to 13.4, install Node.js 22 (nodejs.org's earlier
+releases): Node.js 24 and newer need macOS 13.5. Download `ChimeraFX-Craft-<version>-macOS.zip` from the
 [Releases page](https://github.com/wo1fs-1fx/chimeraFX/releases) and unzip it (it holds the
 folder this build makes), or build it:
 
@@ -49,20 +51,23 @@ folder this build makes), or build it:
 npm run craft
 ```
 
-This builds `dist/craft/`:
+Building the app needs Apple's Command Line Tools (`xcode-select --install`; Xcode isn't
+needed): without them `npm run craft` says so and leaves the app out, and the command works as
+before. This builds `dist/craft/`:
 
 | | |
 |---|---|
 | `chimerafx-craft` | the command: `chimerafx-craft photocraft`, `chimerafx-craft edit <image>` |
-| `ChimeraFX Studio.app` | macOS: the same as an app. Copy it to Applications. Open image files with it (or drop them on it), choose it as an app's external editor, or double-click it to open the Studio on PhotoCraft's active layer |
+| `ChimeraFX Studio.app` | macOS 11 or newer: the same as an app. Copy it to Applications. Open image files with it (or drop them on it), choose it as an app's external editor, or double-click it to open the Studio on PhotoCraft's active layer |
 | `craft/`, `studio/` | the bridge with the engine, and ChimeraFX Studio |
 
 The command and the app call Node by the absolute path found at build time (apps opened from the
 Finder don't see your shell's PATH). When that Node is gone, as on another Mac, they look in
-`/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`; the app then asks a login shell, and says
-so in a dialog if there is no Node at all. The app is ad-hoc signed, not by a known developer:
-on a Mac that downloaded it (a release), macOS blocks it the first time, until you allow it in
-**System Settings › Privacy & Security › Open Anyway**. Its log is `~/Library/Logs/ChimeraFX/Craft.log`. The first time it edits a photo in your
+`/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`; the app then asks a login shell. The app
+takes only a Node that runs on the Mac and is 20 or newer, and says so in a dialog when it finds
+none. The app is ad-hoc signed, not by a known developer: on a Mac that downloaded it (a release),
+macOS blocks it the first time, until you allow it in **System Settings › Privacy & Security ›
+Open Anyway** (macOS 11 and 12: **System Preferences › Security & Privacy › General**). Its log is `~/Library/Logs/ChimeraFX/Craft.log`. The first time it edits a photo in your
 Desktop, Documents or Pictures folder, macOS asks whether **ChimeraFX Studio** may access files
 there: allow it, or it can't read the photo.
 
@@ -311,9 +316,21 @@ shipped yet (no app reads it); when it is, ChimeraFX looks can be published ther
 | `craft/png.mjs`, `craft/tiff.mjs` | PNG and TIFF, 8/16-bit, with profiles |
 | `craft/render.mjs` | the engine in Node, rendering as the Photoshop plugin does |
 | `ui/src/10-host.js` | the Studio's `craft` host (it shares the Blender host's code) |
-| `scripts/build-craft.mjs` | `npm run craft` |
+| `craft/app/launcher.m` | ChimeraFX Studio.app's program: asks what to open when double-clicked, opens the files it is given, runs `Contents/Resources/chimerafx/start` (which finds Node and starts the bridge) and quits |
+| `scripts/build-craft.mjs` | `npm run craft`: the folder, and the app (its program compiled for Apple silicon and Intel, macOS 11 or newer; Info.plist; the icon from `scripts/icons.mjs`; the start script) |
 
 Tests (`npm test`): `tests/craft-photocraft.test.mjs` (the control channel and PhotoCraft against
 the stand-in), `tests/craft-bridge.test.mjs` (the server's checks, then the built Studio in a vm
 against a real bridge, end to end with the stand-in PhotoCraft), `tests/craft-files.test.mjs`
 (PNG and TIFF from hand-made and macOS-written files, the file editor), `tests/craft-build.test.mjs`.
+
+Until 0.2.9, ChimeraFX Studio.app was an AppleScript applet made by `osacompile`. An applet's
+program is copied from the Mac that makes it, so 0.2.7's and 0.2.9's were built for macOS 26.5 on
+Apple silicon, the build Mac's. macOS doesn't refuse a program built for a newer version, so they
+probably opened on older ones too, but nothing made sure of it. Since 0.2.10 the app has its own
+program, compiled for macOS 11 (`APP_MIN_MACOS`, ArtCraft's apps' minimum). The build fails if
+the program uses anything newer without an `@available` check, except in messages to a receiver
+of type `id` or `__kindof`, which the compiler doesn't always check: the program calls the
+application `App()`, never `NSApp` or `sharedApplication`. `npm run release` checks every
+program in the release against the macOS it is meant for (`RELEASE_MIN_MACOS` in
+`scripts/release.mjs`).

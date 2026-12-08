@@ -2,7 +2,13 @@
 #
 # Needs the After Effects SDK (found by FindAESDK.cmake). Built with the Command Line Tools:
 # clang for the code, Rez for the plug-in property list (PiPL), codesign (ad hoc) for the bundle.
-set(CFX_AE_VERSION "0.1.0")
+# The plug-in says ChimeraFX's version, from package.json, in Info.plist and in its About box
+# (CFX_VERSION_STRING below); a new version there configures again, which writes Info.plist and
+# compiles About again, and the plug-in is linked again (LINK_DEPENDS below). The effect's own
+# version for After Effects (the PiPL's) is in ChimeraFX.h.
+file(READ "${CFX_REPO}/package.json" CFX_PACKAGE_JSON)
+string(JSON CFX_AE_VERSION GET "${CFX_PACKAGE_JSON}" version)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CFX_REPO}/package.json")
 set(CFX_AE_INCLUDES "${CFX_AE_SDK_HEADERS}" "${CFX_AE_SDK_SP}" "${CFX_AE_SDK_UTIL}" "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # 1. The PiPL's flag and version numbers, computed from the SDK's enums.
@@ -29,6 +35,7 @@ add_custom_target(cfx_pipl DEPENDS "${CFX_RSRC}")
 configure_file(Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" @ONLY)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/PkgInfo" "eFKTFXTC")
 add_library(ChimeraFX MODULE ChimeraFX.cpp ChimeraFX_Mac.mm)
+target_compile_definitions(ChimeraFX PRIVATE CFX_VERSION_STRING="${CFX_AE_VERSION}")
 set_target_properties(ChimeraFX PROPERTIES
   BUNDLE TRUE
   BUNDLE_EXTENSION plugin
