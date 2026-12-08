@@ -140,8 +140,8 @@ Not done yet:
 - an "Edit in Studio" button;
 - Premiere Pro;
 - Windows;
-- Developer ID signing for sharing the plugin with other Macs (the build is signed for this Mac
-  only).
+- Developer ID signing for sharing the plugin with other Macs (builds are only ad-hoc
+  signed).
 
 ## Photopea
 

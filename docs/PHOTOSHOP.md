@@ -41,9 +41,9 @@ local content, UXP 8.0+). If that raises `loaderror`, or the page has not sent
 `builder/index.html`, which Adobe's own first-party plugins use. Explicit `file:` URLs
 are not used: UXP 9.5 rejects them.
 
-## Verified runtime facts (Photoshop 27.2 / UXP 9.0.2 on this Mac)
+## Verified runtime facts (Photoshop 27.2 / UXP 9.0.2 on macOS)
 
-From inspecting the installed app bundle and Adobe's docs (see the research notes):
+From inspecting the installed app bundle and Adobe's docs:
 
 - UXP 9.0.2 on V8 11.8. No Workers, no OffscreenCanvas, no structuredClone in the
   plugin context; UXP `<canvas>` draws vector shapes only (no pixels) — so the

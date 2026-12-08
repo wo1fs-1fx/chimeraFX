@@ -128,7 +128,7 @@ Studio better: set the size on `photopea.html`, or with `--size`.
 
 Photopea runs on HTTPS, so a plugin served from `http://127.0.0.1` only loads where the
 browser allows it: Chrome 142 and later asks for local-network access, Safari blocks it,
-and the Claude app's browser pane refuses it (`net::ERR_BLOCKED_BY_CLIENT`). Use the
+and a browser built into a desktop app may refuse it (`net::ERR_BLOCKED_BY_CLIENT`). Use the
 harness instead:
 
 ```bash
@@ -336,12 +336,12 @@ On 2026-12-04, with Photopea's build of 2026-12-03, through `photopea/harness.ht
 | Apply after closing the document | "“file” is no longer open in Photopea, or it was renamed or resized. Click Reload…" |
 | Name with quotes, backslash, newline, U+2028 and `");app.echoToOE("PWNED` | stored exactly; nothing ran |
 | 12 MP noisy image | 31.6 MB data-URL script run in 0.14 s, layer placed after 0.8 s; `saveToOE("png")` 1.9 s |
-| Plugin route (`environment.plugins`) | Photopea shows the ChimeraFX button and opens the panel; `w`/`h` are honoured. Loading `http://127.0.0.1` in it was refused by the Claude browser pane (`net::ERR_BLOCKED_BY_CLIENT`); the hosted Studio was run in the real panel later (next section) |
+| Plugin route (`environment.plugins`) | Photopea shows the ChimeraFX button and opens the panel; `w`/`h` are honoured. Loading `http://127.0.0.1` in it was refused by the browser pane the test ran in (`net::ERR_BLOCKED_BY_CLIENT`); the hosted Studio was run in the real panel later (next section) |
 
 ### In Photopea's own plugin panel
 
 On 2026-12-04, with the Studio hosted at `https://wo1fs-1fx.github.io/chimerafx/` (the address before the rename) and
-Photopea opened through the bookmark link (Chromium, the Claude app's browser pane; the test
+Photopea opened through the bookmark link (Chromium, a desktop app's built-in browser pane; the test
 image was a generated 800 × 512 sunset with colour patches and a grey ramp, opened with the
 link's `files` and resized by its `script`):
 
@@ -354,7 +354,7 @@ link's `files` and resized by its `script`):
 | Panel placement (1240 × 800 then) | left of the plugin bar, not kept on screen: 594 px hidden at 1024 × 768 (and 54 px at the bottom), 434 px at 1440, 146 px at 1728, none at 1920. Dragging the panel's tab doesn't move it. Fixed with the 1080 × 760 default and the Studio's fit (see Panel size) |
 | The fix, published | in the same 1024 × 768 window the Studio padded itself 54 px up, so its chain footer shows in full (the left part stays hidden: 390 px show, less than the 860 px minimum). Apply with Exposure +1 at Strength 50%: **ChimeraFX · Untitled Look**, clipped, 50%, the same six history steps. The fit's measurement in Chromium, with the Studio framed 200 px past the left edge and 60 px past the bottom: exactly 200 and 60 px, the app laid out in the 880 × 700 px that showed |
 
-In the Claude app's browser pane the plugin frame stayed blank, and the Studio sent nothing,
+In that browser pane the plugin frame stayed blank, and the Studio sent nothing,
 until the plugin's own site had been opened once in a tab of its own; after that the panel
 loaded at once. That is a restriction of the pane, not of Photopea.
 

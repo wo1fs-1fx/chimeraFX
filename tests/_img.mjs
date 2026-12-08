@@ -4,9 +4,11 @@
 //   tile(images, cols, gap)  -> { width, height, data }  side-by-side contact sheet
 //   saveLookPNG(LS, srcRGBA, w, h, look, path, opts) renders a look and writes a PNG
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
-export const TEST_IMAGE_DIR = process.env.CFX_TESTIMG || process.env.GFXR_TESTIMG || '/private/tmp/claude-501/s/091736940078/scratchpad/testimg';
+export const TEST_IMAGE_DIR = process.env.CFX_TESTIMG || process.env.GFXR_TESTIMG || join(tmpdir(), 'chimerafx-testimg');
 
 export function readBMP(path) {
   const b = readFileSync(path);
