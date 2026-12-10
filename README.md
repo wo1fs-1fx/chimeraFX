@@ -11,12 +11,8 @@ ChimeraFX is part of the Chimera family of apps,
 
 ![ChimeraFX Studio in Split view, its divider sweeping across a header for Excision: left of it the header as made, right of it the same image through the look whose passes and tools fill the bottom of the window. My Looks is on the left and the Diffusion tool's controls on the right](docs/images/studio-before-after.svg)
 
-<sub>The Studio in Split view on a header for Excision that ChimeraFX's author made in 2020: left
-of the divider as it was made, right of it through the look in the passes below.</sub>
 
-ChimeraFX (formerly GFXr) brings back the CS6-era way of grading: you stack tools along a
-virtual camera, from the scene to the print, and see the result on a big live preview.
-Then you apply the look to your layer, clip or render. One engine and one editor,
+ChimeraFX brings back the CS6-era way of grading with some new features: you can now stack tools/looks as if they where layers and adjust the passes opacity directly in the editor.
 ChimeraFX Studio, run in every app:
 
 | App | What you get | More |
