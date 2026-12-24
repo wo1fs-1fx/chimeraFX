@@ -4,6 +4,10 @@ ChimeraFX is written from scratch and has no runtime dependencies: no npm packag
 CDN, nothing loaded from the network. This file lists what it contains that it did not
 write itself, and the branding it shares with the Chimera family of apps.
 
+ChimeraFX's own code and documentation are under the MIT License (`LICENSE` in
+<https://github.com/wo1fs-1fx/chimeraFX>); the Blender add-on's Python code is under the
+GPL 3.0 or later, as its manifest says. Neither covers what is listed here.
+
 ## Font: Archivo
 
 ChimeraFX Studio (the browser Studio, the Studio window of the Photoshop plugin and the

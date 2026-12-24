@@ -157,7 +157,7 @@ test('npm run effectcraft --portable: the launcher holds no path of the build fo
 
 test('npm run release: the files, their checksums, and no path of this machine in them', () => inTemp((tmp) => {
   assert.deepEqual(releaseFiles('9.8.7'), ['ChimeraFX-9.8.7.ccx', 'ChimeraFX-Blender-9.8.7.zip', 'ChimeraFX-AfterEffects-9.8.7-macOS.zip',
-    'ChimeraFX-Craft-9.8.7-macOS.zip', 'ChimeraFX-EffectCraft-9.8.7.zip', 'THIRD_PARTY_NOTICES.md', 'SHA256SUMS.txt']);
+    'ChimeraFX-Craft-9.8.7-macOS.zip', 'ChimeraFX-EffectCraft-9.8.7.zip', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'SHA256SUMS.txt']);
   assert.deepEqual(privateNeedles('/Users/pat', 'pat'), ['/Users/pat', '/pat/'], 'the home folder, and the user name as a path part');
   // A leak anywhere: in text, in a binary, in a nested folder.
   mkdirSync(join(tmp, 'app', 'Contents', 'MacOS'), { recursive: true });

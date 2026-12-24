@@ -12,6 +12,7 @@
  *                                          ArtCraft's apps (npm run craft; needs Node.js 20+)
  *   ChimeraFX-EffectCraft-<v>.zip          the EffectCraft helper, a chimerafx/ folder for EffectCraft's
  *                                          helpers/ folder (npm run effectcraft --portable; needs Node.js 20+)
+ *   LICENSE
  *   THIRD_PARTY_NOTICES.md
  *   SHA256SUMS.txt                         SHA-256 of the files above, as shasum -a 256 writes them
  *
@@ -39,7 +40,7 @@ const version = () => JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'
 /** The release's file names for a version, in the order the release lists them. */
 export function releaseFiles(v) {
   return [`ChimeraFX-${v}.ccx`, `ChimeraFX-Blender-${v}.zip`, `ChimeraFX-AfterEffects-${v}-macOS.zip`,
-    `ChimeraFX-Craft-${v}-macOS.zip`, `ChimeraFX-EffectCraft-${v}.zip`, 'THIRD_PARTY_NOTICES.md', 'SHA256SUMS.txt'];
+    `ChimeraFX-Craft-${v}-macOS.zip`, `ChimeraFX-EffectCraft-${v}.zip`, 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'SHA256SUMS.txt'];
 }
 
 /** What must not be in a published file: this home folder's path and the user name as a path part. */
@@ -171,7 +172,7 @@ function main() {
     zip(craft.out, join(out, `ChimeraFX-Craft-${v}-macOS.zip`));
     const ec = buildEffectCraft({ out: join(stage, 'chimerafx'), skipEngineBuild: true, portable: true });
     zip(ec.out, join(out, `ChimeraFX-EffectCraft-${v}.zip`));
-    copyFileSync(join(ROOT, 'THIRD_PARTY_NOTICES.md'), join(out, 'THIRD_PARTY_NOTICES.md'));
+    for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) copyFileSync(join(ROOT, f), join(out, f));
 
     // Nothing of this machine in any file, the zips' contents included, and no program built for a
     // newer macOS than ChimeraFX supports.

@@ -35,6 +35,7 @@ or artwork from any commercial product, and it isn't affiliated with any of them
 - [Photoshop](#photoshop) · [Photopea](#photopea) · [After Effects](#after-effects) · [Blender](#blender) · [ArtCraft](#artcraft) · [Other apps](#other-apps)
 - [Good to know](#good-to-know)
 - [For developers](#for-developers)
+- [License](#license)
 
 ## Try it in your browser
 
@@ -305,3 +306,22 @@ to try the Photoshop flow with a stand-in for the plugin). `npm test` builds and
 | `docs/` | The guides above, plus [HOSTS](docs/HOSTS.md) (other apps) and [RESEARCH-NOTES](docs/RESEARCH-NOTES.md) (the history ChimeraFX pays homage to, and the naming rules that keep it original) |
 
 Build output goes to `dist/`, which isn't in the repository.
+
+## License
+
+ChimeraFX is released under the [MIT License](LICENSE).
+
+The MIT License covers ChimeraFX's code and documentation. It grants no rights to the Chimera and
+ChimeraFX names, the mark, the icons or other branding, and a fork uses its own name and icon. The
+header for Excision in the pictures (`docs/images/`) isn't covered either: the logos in it belong to
+their owners.
+
+These parts keep their own licenses:
+
+- **The Blender add-on's Python code** (`blender/`):
+  [GPL 3.0 or later](https://www.gnu.org/licenses/gpl-3.0.html), because Blender asks add-ons to be
+  GPL-compatible.
+- **The Archivo font:** SIL Open Font License 1.1.
+- **The sample photo** the Studio opens with in your browser: CC BY-ND 2.0.
+
+The font and the photo are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
