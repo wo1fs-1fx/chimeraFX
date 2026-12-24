@@ -19,8 +19,11 @@ the repository's name: the old address, `https://wo1fs-1fx.github.io/chimerafx/`
 works. If Photopea shows an empty ChimeraFX panel, add ChimeraFX again from the page above.
 
 The files here are written by `npm run photopea` in the ChimeraFX project; update them
-from there rather than by hand. The Archivo font in `fonts/` is under the SIL Open Font
-License (`fonts/OFL.txt`).
+from there rather than by hand.
+
+ChimeraFX is under the MIT License (`LICENSE`), which covers its code, not the Chimera and
+ChimeraFX names, the mark and the icons. The Archivo font in `fonts/` is under the SIL Open
+Font License (`fonts/OFL.txt`), and `THIRD_PARTY_NOTICES.md` names what else others made.
 
 Opened directly, not from Photopea, the Studio starts on a sample photo: “Golden Eagle
 Hunters of Mongolia” by David Baxendale

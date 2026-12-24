@@ -1,4 +1,4 @@
-/*! ChimeraFX engine v0.2.12 — built 2026-12-08T06:53:06.634Z — do not edit; edit engine/src/* and run node scripts/build.mjs */
+/*! ChimeraFX engine v0.2.13 — built 2026-12-24T20:42:50.747Z — do not edit; edit engine/src/* and run node scripts/build.mjs */
 
 /* ---- engine/src/core/00-namespace.js ---- */
 /*
@@ -16,7 +16,7 @@
   LS.NAME = 'ChimeraFX';
   // scripts/build.mjs stamps package.json's version into the bundle (and the plugin manifest);
   // keep this in step with it for runs straight from the sources (CFX_ONLY).
-  LS.VERSION = '0.2.12';
+  LS.VERSION = '0.2.13';
 
   var U = LS.util = {};
 
@@ -795,7 +795,10 @@
   'use strict';
   var B = LS.blur = {};
 
-  /** Box widths (odd) whose n-fold convolution approximates a Gaussian of sigma. */
+  /**
+   * Box widths (odd) whose n-fold convolution approximates a Gaussian of sigma. After Ivan
+   * Kutskir's boxesForGauss (MIT License: THIRD_PARTY_NOTICES.md).
+   */
   B.boxesForGauss = function (sigma, n) {
     var wIdeal = Math.sqrt((12 * sigma * sigma / n) + 1);
     var wl = Math.floor(wIdeal);
@@ -9959,4 +9962,4 @@
 })(globalThis.ChimeraFX);
 
 
-;(function (LS) { if (LS) { LS.VERSION = "0.2.12"; } if (typeof module !== 'undefined' && module && module.exports) module.exports = LS; })(globalThis.ChimeraFX);
+;(function (LS) { if (LS) { LS.VERSION = "0.2.13"; } if (typeof module !== 'undefined' && module && module.exports) module.exports = LS; })(globalThis.ChimeraFX);

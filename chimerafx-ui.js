@@ -279,6 +279,7 @@ window.ChimeraFXUI = window.ChimeraFXUI || {};
   var DOTS = ' style="stroke-width:2.6"';
   var ICONS = {
     // --- UI ---------------------------------------------------------------
+    // undo and redo are Lucide's undo-2 and redo-2 (ISC License: THIRD_PARTY_NOTICES.md).
     undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
