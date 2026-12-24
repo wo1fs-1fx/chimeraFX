@@ -6,8 +6,7 @@
 
 <p align="center"><strong>A cinematic look builder for Photoshop, Photopea, After Effects, Blender and ArtCraft's apps.</strong></p>
 
-ChimeraFX is part of the Chimera family of apps, 
-[Chimera](https://chimera.engineering).
+ChimeraFX is part of the [Chimera](https://chimera.engineering) family of apps.
 
 ![ChimeraFX Studio in Split view, its divider sweeping across a header for Excision: left of it the header as made, right of it the same image through the look whose passes and tools fill the bottom of the window. My Looks is on the left and the Diffusion tool's controls on the right](docs/images/studio-before-after.svg)
 
@@ -64,7 +63,7 @@ newest is at the top). Pick the one for your app:
 
 Photopea needs no download. Each release also has `SHA256SUMS.txt`, to check your download
 (in Terminal, in the download folder: `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`), and
-`THIRD_PARTY_NOTICES.md`, the license of the font the Studio uses.
+`THIRD_PARTY_NOTICES.md`, the licenses of the font and the other pieces made by others.
 
 **Expect a warning the first time.** ChimeraFX isn't signed by Apple or sold through Adobe's
 Marketplace, so:
@@ -318,10 +317,11 @@ their owners.
 
 These parts keep their own licenses:
 
-- **The Blender add-on's Python code** (`blender/`):
-  [GPL 3.0 or later](https://www.gnu.org/licenses/gpl-3.0.html), because Blender asks add-ons to be
-  GPL-compatible.
+- **The Blender add-on's Python code** (`blender/`): [GPL 3.0 or later](blender/LICENSE), because
+  Blender asks add-ons to be GPL-compatible.
 - **The Archivo font:** SIL Open Font License 1.1.
+- **The undo and redo icons**, from Lucide: ISC License.
+- **One small function in the blur**, by Ivan Kutskir: MIT License.
 - **The sample photo** the Studio opens with in your browser: CC BY-ND 2.0.
 
-The font and the photo are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+All but the first are described in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

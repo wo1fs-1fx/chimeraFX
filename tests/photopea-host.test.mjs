@@ -727,7 +727,7 @@ test('scripts/photopea.mjs: a hostable folder, the plugin descriptor and the Pho
   const out = mkdtempSync(join(tmpdir(), 'cfx-web-'));
   try {
     const files = writeWebFolder(out, 'https://me.github.io/chimerafx/');
-    assert.deepEqual(files, ['.nojekyll', 'chimerafx-engine.js', 'chimerafx-ui.js', 'chimerafx.json', 'fonts', 'icon.png', 'index.html', 'photopea.html', 'sample', 'styles.css']);
+    assert.deepEqual(files, ['.nojekyll', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'chimerafx-engine.js', 'chimerafx-ui.js', 'chimerafx.json', 'fonts', 'icon.png', 'index.html', 'photopea.html', 'sample', 'styles.css']);
     // The sample photo the Studio opens on in a browser: published unmodified (CC BY-ND 2.0 allows
     // nothing else), with the credit the Studio shows (sample.json), all of it on the same site.
     const sample = JSON.parse(readFileSync(join(out, 'sample', 'sample.json'), 'utf8'));

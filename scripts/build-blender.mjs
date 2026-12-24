@@ -7,10 +7,12 @@
  *   dist/blender/chimerafx/
  *     blender_manifest.toml       the version comes from package.json
  *     __init__.py, *.py            the add-on (blender/chimerafx/)
- *     studio/                      ChimeraFX Studio (dist/builder)
+ *     LICENSE                      the add-on's own: GPL 3.0 or later (blender/LICENSE)
+ *     studio/                      ChimeraFX Studio (dist/builder), with ChimeraFX's MIT License
  *     bin/cfx-render               the native renderer (npm run native:build)
  *     bin/chimerafx-engine.js      the engine cfx-render runs
  *     bin/bridge.js                cfx-render's bridge to it (native/core/bridge.js)
+ *     bin/LICENSE                  ChimeraFX's MIT License, for the three
  *     THIRD_PARTY_NOTICES.md
  *
  *   node scripts/build-blender.mjs [--skip-build]
@@ -76,6 +78,8 @@ export function buildBlender({ skipBuild = false, outDir = join(DIST, 'blender')
   chmodSync(join(out, 'bin', 'cfx-render'), 0o755);
   copyFileSync(join(DIST, 'chimerafx-engine.js'), join(out, 'bin', 'chimerafx-engine.js'));
   copyFileSync(join(ROOT, 'native', 'core', 'bridge.js'), join(out, 'bin', 'bridge.js'));
+  copyFileSync(join(ROOT, 'LICENSE'), join(out, 'bin', 'LICENSE'));
+  copyFileSync(join(ROOT, 'blender', 'LICENSE'), join(out, 'LICENSE'));
   copyFileSync(join(ROOT, 'THIRD_PARTY_NOTICES.md'), join(out, 'THIRD_PARTY_NOTICES.md'));
   const zip = zipPath || join(DIST, 'ChimeraFX-Blender-' + ver + '.zip');
   rmSync(zip, { force: true });

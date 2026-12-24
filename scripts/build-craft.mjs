@@ -14,7 +14,8 @@
  *                                (craft/app/launcher.m) is compiled with Apple's Command Line Tools
  *                                for Apple silicon and Intel, macOS 11 or newer (APP_MIN_MACOS);
  *                                without the tools, npm run craft leaves the app out
- *     README.md
+ *     README.md, LICENSE, THIRD_PARTY_NOTICES.md
+ *                                (the last two are in studio/ as well, and so in the app)
  *
  *   node scripts/build-craft.mjs [--out <dir>] [--node <path to node>] [--skip-build] [--no-app] [--no-check]
  *
@@ -26,7 +27,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { buildEngine, buildUI, prepareOutDir } from './build.mjs';
+import { buildEngine, buildUI, copyLicenses, LICENSE_FILES, prepareOutDir } from './build.mjs';
 import { resolveNode } from './build-effectcraft.mjs';
 import { appIcon } from './icons.mjs';
 import { encodePNG } from '../craft/png.mjs';
@@ -56,7 +57,7 @@ export const APP_ICON = 'ChimeraFX';
 export const APP_ICONSET = Object.freeze([['icon_16x16', 16], ['icon_16x16@2x', 32], ['icon_32x32', 32], ['icon_32x32@2x', 64],
   ['icon_128x128', 128], ['icon_128x128@2x', 256], ['icon_256x256', 256], ['icon_256x256@2x', 512], ['icon_512x512', 512], ['icon_512x512@2x', 1024]]);
 /** What a build writes into its folder: a rebuild replaces these and nothing else. */
-export const OUT_ENTRIES = [LAUNCHER, 'craft', 'studio', 'README.md', APP_NAME];
+export const OUT_ENTRIES = [LAUNCHER, 'craft', 'studio', 'README.md', ...LICENSE_FILES, APP_NAME];
 
 function arg(argv, name) {
   const i = argv.indexOf(name);
@@ -243,6 +244,7 @@ export function buildCraft({ out = join(ROOT, 'dist', 'craft'), node, skipBuild 
   writeFileSync(join(craftDir, 'package.json'), JSON.stringify({ name: 'chimerafx-craft', version: pkg.version, private: true, type: 'module' }, null, 2) + '\n');
   cpSync(studio, join(out, 'studio'), { recursive: true });
   copyFileSync(join(ROOT, 'craft', 'README.md'), join(out, 'README.md'));
+  copyLicenses(out);
   const launcher = join(out, LAUNCHER);
   writeFileSync(launcher, launcherScript(nodePath));
   chmodSync(launcher, 0o755);

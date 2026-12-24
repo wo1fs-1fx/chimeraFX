@@ -8,6 +8,7 @@
  *     chimerafx-helper.mjs           the helper (effectcraft/chimerafx-helper.mjs)
  *     chimerafx-engine.js            the engine bundle, unchanged
  *     README.md
+ *     LICENSE, THIRD_PARTY_NOTICES.md
  *
  * Apps opened from the Finder don't get your shell's PATH (no Homebrew, nvm...), so the
  * launcher calls Node by the absolute path found now. Rebuild after moving or removing Node.
@@ -18,7 +19,7 @@
  * --portable writes a launcher for another computer (a release): it doesn't fall back to this
  * build folder when the helper isn't next to it, so no path of this machine is written into it.
  *
- * A rebuild replaces only these four files; anything else in the folder stays. --out takes a new
+ * A rebuild replaces only these files; anything else in the folder stays. --out takes a new
  * or empty folder, or one an earlier build wrote: a folder that holds other files and no
  * launcher is refused.
  */
@@ -27,7 +28,7 @@ import { chmodSync, copyFileSync, existsSync, mkdtempSync, openSync, closeSync, 
 import { tmpdir, homedir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildEngine, prepareOutDir } from './build.mjs';
+import { buildEngine, copyLicenses, LICENSE_FILES, prepareOutDir } from './build.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const LAUNCHER = 'effectcraft-helper-chimerafx';
@@ -143,7 +144,7 @@ export function selfCheck(launcher, timeoutMs = 60000) {
 }
 
 /** The files buildEffectCraft writes into its folder: a rebuild replaces these and nothing else. */
-export const HELPER_FILES = [LAUNCHER, 'chimerafx-helper.mjs', 'chimerafx-engine.js', 'README.md'];
+export const HELPER_FILES = [LAUNCHER, 'chimerafx-helper.mjs', 'chimerafx-engine.js', 'README.md', ...LICENSE_FILES];
 
 /**
  * Builds the helper folder; returns { out, launcher, node }. Only HELPER_FILES are replaced:
@@ -159,6 +160,7 @@ export function buildEffectCraft({ out = join(ROOT, 'dist', 'effectcraft'), node
   copyFileSync(join(ROOT, 'effectcraft', 'chimerafx-helper.mjs'), join(out, 'chimerafx-helper.mjs'));
   copyFileSync(engine, join(out, 'chimerafx-engine.js'));
   copyFileSync(join(ROOT, 'effectcraft', 'README.md'), join(out, 'README.md'));
+  copyLicenses(out);
   const launcher = join(out, LAUNCHER);
   writeFileSync(launcher, launcherScript(nodePath, portable ? null : resolve(out)));
   chmodSync(launcher, 0o755);

@@ -12,8 +12,7 @@
  *                                          ArtCraft's apps (npm run craft; needs Node.js 20+)
  *   ChimeraFX-EffectCraft-<v>.zip          the EffectCraft helper, a chimerafx/ folder for EffectCraft's
  *                                          helpers/ folder (npm run effectcraft --portable; needs Node.js 20+)
- *   LICENSE
- *   THIRD_PARTY_NOTICES.md
+ *   LICENSE, THIRD_PARTY_NOTICES.md        each of the files above holds them, too
  *   SHA256SUMS.txt                         SHA-256 of the files above, as shasum -a 256 writes them
  *
  * The files go to other people's computers, so nothing of this machine may be in them: the
@@ -31,7 +30,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_EXECUTABLE, APP_MIN_MACOS, buildCraft } from './build-craft.mjs';
 import { buildEffectCraft } from './build-effectcraft.mjs';
-import { isMainModule } from './build.mjs';
+import { copyLicenses, isMainModule, LICENSE_FILES } from './build.mjs';
 import { compareVersions, looksLikeMachO, machoMinOS } from './macho.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -40,7 +39,7 @@ const version = () => JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'
 /** The release's file names for a version, in the order the release lists them. */
 export function releaseFiles(v) {
   return [`ChimeraFX-${v}.ccx`, `ChimeraFX-Blender-${v}.zip`, `ChimeraFX-AfterEffects-${v}-macOS.zip`,
-    `ChimeraFX-Craft-${v}-macOS.zip`, `ChimeraFX-EffectCraft-${v}.zip`, 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'SHA256SUMS.txt'];
+    `ChimeraFX-Craft-${v}-macOS.zip`, `ChimeraFX-EffectCraft-${v}.zip`, ...LICENSE_FILES, 'SHA256SUMS.txt'];
 }
 
 /** What must not be in a published file: this home folder's path and the user name as a path part. */
@@ -67,15 +66,15 @@ export function findLeaks(dir, needles) {
 
 /**
  * The files ChimeraFX.plugin carries a copy of (Contents/Resources) that differ from what its
- * build copies in, by name: [] when the bundle is current. The build copies the engine, bridge.js
- * and the PiPL (ChimeraFX.rsrc, built next to the bundle) in after linking, so a stale copy means
+ * build copies in, by name: [] when the bundle is current. The build copies the engine, bridge.js,
+ * the PiPL (ChimeraFX.rsrc, built next to the bundle) and the licenses in after linking, so a stale copy means
  * the bundle wasn't assembled again (the first 0.2.9 build put 0.2.7's engine in:
  * native/ae/CMakeLists.txt now links again when they change).
  */
 export function staleBundleCopies(plugin, root = ROOT) {
   const res = join(plugin, 'Contents', 'Resources');
   return [['chimerafx-engine.js', join(root, 'dist', 'chimerafx-engine.js')], ['bridge.js', join(root, 'native', 'core', 'bridge.js')],
-    ['ChimeraFX.rsrc', join(dirname(plugin), 'ChimeraFX.rsrc')]]
+    ['ChimeraFX.rsrc', join(dirname(plugin), 'ChimeraFX.rsrc')], ...LICENSE_FILES.map((f) => [f, join(root, f)])]
     .filter(([name, src]) => !existsSync(join(res, name)) || !existsSync(src) || !readFileSync(join(res, name)).equals(readFileSync(src)))
     .map(([name]) => name);
 }
@@ -172,7 +171,7 @@ function main() {
     zip(craft.out, join(out, `ChimeraFX-Craft-${v}-macOS.zip`));
     const ec = buildEffectCraft({ out: join(stage, 'chimerafx'), skipEngineBuild: true, portable: true });
     zip(ec.out, join(out, `ChimeraFX-EffectCraft-${v}.zip`));
-    for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) copyFileSync(join(ROOT, f), join(out, f));
+    copyLicenses(out);
 
     // Nothing of this machine in any file, the zips' contents included, and no program built for a
     // newer macOS than ChimeraFX supports.

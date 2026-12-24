@@ -3,7 +3,7 @@
   "version": "0.2.12",
   "private": true,
   "license": "MIT",
-  "description": "ChimeraFX — a cinematic look builder for Photoshop, in the spirit of the classic look-builder plugins of the CS6 era.",
+  "description": "ChimeraFX — a cinematic look builder for Photoshop, Photopea, After Effects, Blender and ArtCraft's apps.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "effectcraft": "node scripts/build-effectcraft.mjs",

@@ -20,11 +20,11 @@ ChimeraFX** (checked in Photopea's own plugin panel, 2026-12-04).
    npm run photopea -- https://<you>.github.io/<repo>/
    ```
 
-   This writes `dist/web/`: the Studio, its `fonts/` (the Archivo font and its licence,
-   `OFL.txt`), `icon.png`, `chimerafx.json` (with your address), `photopea.html` and
+   This writes `dist/web/`: the Studio, its `fonts/` (the Archivo font and its license,
+   `OFL.txt`), `icon.png`, `chimerafx.json` (with your address), `photopea.html`,
    `sample/` (the photo the Studio opens on in a browser, with its credit and license in
-   `sample.json`: see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)), and prints the
-   links below. Publish the whole folder.
+   `sample.json`), `LICENSE` and [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md), and
+   prints the links below. Publish the whole folder.
 
 2. **Put `dist/web/` online.** For GitHub Pages: on GitHub, create an empty public
    repository named `<repo>` (no README, license or .gitignore), push `dist/web/` to it as

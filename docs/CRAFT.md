@@ -60,6 +60,7 @@ before. This builds `dist/craft/`:
 | `chimerafx-craft` | the command: `chimerafx-craft photocraft`, `chimerafx-craft edit <image>` |
 | `ChimeraFX Studio.app` | macOS 11 or newer: the same as an app. Copy it to Applications. Open image files with it (or drop them on it), set it as an app's external editor, or double-click it to open the Studio on PhotoCraft's active layer |
 | `craft/`, `studio/` | the bridge with the engine, and ChimeraFX Studio |
+| `LICENSE`, `THIRD_PARTY_NOTICES.md` | ChimeraFX's license, and the notices for what others made |
 
 The command and the app call Node by the absolute path found at build time (apps opened from the
 Finder don't see your shell's PATH). When that Node is gone, as on another Mac, they look in

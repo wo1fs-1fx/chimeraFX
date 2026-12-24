@@ -24,6 +24,8 @@ or newer on Apple silicon, because it renders with `cfx-render`, built for those
 
 The zip holds the add-on, ChimeraFX Studio, `cfx-render` and the engine. It is built for the
 processor of the Mac that built it, and its manifest says so (`macos-arm64` on Apple Silicon).
+The add-on's Python code is under the GPL 3.0 or later (`LICENSE` in the zip,
+[blender/LICENSE](../blender/LICENSE) here), the rest under the MIT License.
 
 **Developing:** in the add-on's preferences, set **ChimeraFX Project Folder** to this checkout.
 The add-on then uses `native/build/cfx-render`, `dist/chimerafx-engine.js` and the Studio in

@@ -17,8 +17,9 @@ tags = ["Compositing", "Render"]
 # Tested with Blender 5.2.2 (the compositor node API it uses changed in 5.x).
 blender_version_min = "5.2.0"
 
-# Blender asks add-ons to be GPL-compatible. This covers the add-on's Python code; the engine,
-# the Studio and cfx-render it starts are separate programs.
+# Blender asks add-ons to be GPL-compatible. This covers the add-on's Python code (LICENSE, next to
+# this file in the zip); the engine, the Studio and cfx-render it starts are separate programs,
+# under the MIT License (bin/LICENSE, studio/LICENSE).
 license = ["SPDX:GPL-3.0-or-later"]
 
 # cfx-render is a native macOS (Apple Silicon) program.

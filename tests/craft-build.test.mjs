@@ -38,6 +38,7 @@ test('craft build: the folder, a command that starts from it, rebuilds that keep
     for (const f of BRIDGE_FILES) assert.ok(existsSync(join(out, 'craft', f)), f);
     assert.ok(existsSync(join(out, 'craft', 'chimerafx-engine.js')));
     assert.ok(existsSync(join(out, 'studio', 'index.html')));
+    for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) assert.ok(readFileSync(join(out, f)).equals(readFileSync(join(ROOT, f))), f);
     assert.match(readFileSync(join(out, 'craft', 'package.json'), 'utf8'), /"version"/);
     const v = spawnSync(r.launcher, ['--version'], { encoding: 'utf8' });
     assert.equal(v.status, 0, v.stderr);
@@ -288,6 +289,8 @@ test('craft build: ChimeraFX Studio.app is its own program for Apple silicon and
     assert.ok(existsSync(join(own, 'craft', 'chimerafx-craft.mjs')));
     assert.ok(existsSync(join(own, 'craft', 'chimerafx-engine.js')));
     assert.ok(existsSync(join(own, 'studio', 'index.html')));
+    // The app is moved out of its folder: the licenses are inside it as well.
+    for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) assert.ok(readFileSync(join(own, 'studio', f)).equals(readFileSync(join(ROOT, f))), f);
     assert.equal(readFileSync(join(own, 'start'), 'utf8'), appStartScript(r.node));
     const v = spawnSync(r.node, [join(own, 'craft', 'chimerafx-craft.mjs'), '--version'], { encoding: 'utf8' });
     assert.equal(v.status, 0, v.stderr);

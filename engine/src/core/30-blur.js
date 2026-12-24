@@ -10,7 +10,10 @@
   'use strict';
   var B = LS.blur = {};
 
-  /** Box widths (odd) whose n-fold convolution approximates a Gaussian of sigma. */
+  /**
+   * Box widths (odd) whose n-fold convolution approximates a Gaussian of sigma. After Ivan
+   * Kutskir's boxesForGauss (MIT License: THIRD_PARTY_NOTICES.md).
+   */
   B.boxesForGauss = function (sigma, n) {
     var wIdeal = Math.sqrt((12 * sigma * sigma / n) + 1);
     var wl = Math.floor(wIdeal);

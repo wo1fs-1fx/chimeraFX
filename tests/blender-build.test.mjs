@@ -36,10 +36,14 @@ test('npm run blender: the add-on folder and zip hold the add-on, the Studio, cf
         'bin/cfx-render', 'bin/chimerafx-engine.js', 'bin/bridge.js', 'THIRD_PARTY_NOTICES.md']) {
         assert.ok(existsSync(join(r.out, f)), f);
       }
+      // The add-on's own license at the top (the one its manifest names), ChimeraFX's with the programs it starts.
+      assert.match(manifest, /^license = \["SPDX:GPL-3\.0-or-later"\]$/m);
+      assert.match(readFileSync(join(r.out, 'LICENSE'), 'utf8'), /^\s*GNU GENERAL PUBLIC LICENSE\n\s*Version 3,/);
+      for (const f of ['bin/LICENSE', 'studio/LICENSE']) assert.equal(readFileSync(join(r.out, f), 'utf8'), readFileSync(join(ROOT, 'LICENSE'), 'utf8'), f);
       assert.ok(statSync(join(r.out, 'bin', 'cfx-render')).mode & 0o100, 'cfx-render is executable');
       const list = execFileSync('unzip', ['-Z1', r.zip], { encoding: 'utf8' }).split('\n').filter(Boolean);
       assert.ok(list.includes('blender_manifest.toml'), 'the manifest is at the zip root (Blender looks for it there)');
-      assert.ok(list.includes('bin/cfx-render') && list.includes('studio/index.html'));
+      for (const f of ['bin/cfx-render', 'studio/index.html', 'LICENSE', 'bin/LICENSE', 'studio/LICENSE', 'THIRD_PARTY_NOTICES.md']) assert.ok(list.includes(f), f);
       assert.ok(!list.some((f) => /__pycache__|\.pyc$|\.DS_Store$/.test(f)), 'no caches in the zip');
     } finally {
       rmSync(tmp, { recursive: true, force: true });

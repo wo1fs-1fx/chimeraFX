@@ -95,6 +95,15 @@ export function prepareOutDir(dir, entries, marker, what) {
   mkdirSync(dir, { recursive: true });
 }
 
+/**
+ * ChimeraFX's license and the notices for what others made: they go with every copy of the engine
+ * or the Studio, so each build puts them into its folder.
+ */
+export const LICENSE_FILES = Object.freeze(['LICENSE', 'THIRD_PARTY_NOTICES.md']);
+export function copyLicenses(dir) {
+  for (const f of LICENSE_FILES) cpSync(join(ROOT, f), join(dir, f));
+}
+
 export function buildEngine() {
   const removed = removeLegacyOutputs();
   const files = engineSources();
@@ -131,6 +140,7 @@ export function buildUI() {
     const p = join(uiDir, extra);
     if (existsSync(p)) cpSync(p, join(outDir, extra), { recursive: true });
   }
+  copyLicenses(outDir);
   return { outDir, files };
 }
 
@@ -189,6 +199,7 @@ export function buildPlugin() {
   rmSync(outDir, { recursive: true, force: true });
   cpSync(src, outDir, { recursive: true });
   cpSync(join(DIST, 'chimerafx-engine.js'), join(outDir, 'chimerafx-engine.js'));
+  copyLicenses(outDir);
   if (existsSync(join(DIST, 'builder', 'index.html'))) {
     mkdirSync(join(outDir, 'builder'), { recursive: true });
     writeFileSync(join(outDir, 'builder', 'index.html'), inlineStudio(join(DIST, 'builder')));

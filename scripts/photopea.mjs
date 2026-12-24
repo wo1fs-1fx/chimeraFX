@@ -8,7 +8,8 @@
  *
  * <base URL> is the address the folder will be served from. The folder (default dist/web/) gets:
  *   index.html, chimerafx-engine.js, chimerafx-ui.js, styles.css   the Studio (from dist/builder)
- *   fonts/            archivo-var.woff (the font styles.css loads) and its licence, OFL.txt
+ *   fonts/            archivo-var.woff (the font styles.css loads) and its license, OFL.txt
+ *   LICENSE, THIRD_PARTY_NOTICES.md   ChimeraFX's license, and the notices for what others made
  *   icon.png          the plugin icon (dark glyph: Photopea recolours it for its theme)
  *   chimerafx.json    the plugin descriptor: drop it onto Photopea, or upload it to the
  *                     plugin gallery (Window › Plugins › Add Plugin)

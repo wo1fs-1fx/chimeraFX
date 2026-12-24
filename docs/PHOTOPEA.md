@@ -28,10 +28,12 @@ This builds the Studio and writes `dist/web/`:
 | File | What |
 |---|---|
 | `index.html`, `chimerafx-engine.js`, `chimerafx-ui.js`, `styles.css` | the Studio |
-| `fonts/` | the Archivo font (`archivo-var.woff`, which `styles.css` loads) and its licence, `OFL.txt` |
+| `fonts/` | the Archivo font (`archivo-var.woff`, which `styles.css` loads) and its license, `OFL.txt` |
+| `sample/` | the photo the Studio opens on in a browser, and `sample.json`, its credit |
 | `icon.png` | the plugin icon (a dark glyph; Photopea recolours it for its theme) |
 | `chimerafx.json` | the plugin descriptor, with your address in it |
 | `photopea.html` | a page with the ready "Open Photopea with ChimeraFX" link |
+| `LICENSE`, `THIRD_PARTY_NOTICES.md` | ChimeraFX's license, and the notices for what others made |
 | `.nojekyll` | makes GitHub Pages serve the files unchanged |
 
 Publish the folder, for example as its own repository. On GitHub, create an empty public

@@ -133,6 +133,7 @@ void gaussSmall(float* buf, int w, int h, int ch, double sigma) {
 
 }  // namespace
 
+// After Ivan Kutskir's boxesForGauss (MIT License: THIRD_PARTY_NOTICES.md).
 std::vector<int> boxesForGauss(double sigma, int n) {
   const double wIdeal = std::sqrt((12 * sigma * sigma / n) + 1);
   double wl = std::floor(wIdeal);

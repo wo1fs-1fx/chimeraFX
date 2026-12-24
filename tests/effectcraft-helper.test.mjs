@@ -885,7 +885,7 @@ test('npm run effectcraft builds a helper folder whose launcher runs Node by abs
     assert.match(run.stdout, /Scan for Effect Helpers/);
     const launcher = join(out, 'effectcraft-helper-chimerafx');
     assert.ok(statSync(launcher).mode & 0o111, 'executable');
-    assert.deepEqual(readdirSync(out).sort(), ['README.md', 'chimerafx-engine.js', 'chimerafx-helper.mjs', 'effectcraft-helper-chimerafx']);
+    assert.deepEqual(readdirSync(out).sort(), ['LICENSE', 'README.md', 'THIRD_PARTY_NOTICES.md', 'chimerafx-engine.js', 'chimerafx-helper.mjs', 'effectcraft-helper-chimerafx']);
     const node = /^NODE='(.*)'$/m.exec(readFileSync(launcher, 'utf8'));
     assert.ok(node && isAbsolute(node[1]) && existsSync(node[1]), 'absolute node path: ' + (node && node[1]));
     // EffectCraft only starts programs named effectcraft-helper-<name> without a dot.

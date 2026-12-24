@@ -20,6 +20,7 @@ double-click it for PhotoCraft's active layer.
 | `craft/` | the bridge and the ChimeraFX engine, unchanged |
 | `studio/` | ChimeraFX Studio |
 | `ChimeraFX Studio.app` | macOS 11 or newer: the same as an app; copy it to Applications |
+| `LICENSE`, `THIRD_PARTY_NOTICES.md` | ChimeraFX's license (MIT), and the notices for what others made |
 
 **PhotoCraft 0.23.1** has no setting that lets other programs connect, so ChimeraFX starts
 PhotoCraft itself when it is closed (then open your image there and click Reload). In newer

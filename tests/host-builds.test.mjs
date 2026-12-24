@@ -19,7 +19,7 @@ import { APP_MIN_MACOS } from '../scripts/build-craft.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILDER = join(ROOT, 'dist', 'builder');
-const WEB_FILES = ['.nojekyll', 'chimerafx-engine.js', 'chimerafx-ui.js', 'chimerafx.json', 'fonts', 'icon.png', 'index.html', 'photopea.html', 'sample', 'styles.css'];
+const WEB_FILES = ['.nojekyll', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'chimerafx-engine.js', 'chimerafx-ui.js', 'chimerafx.json', 'fonts', 'icon.png', 'index.html', 'photopea.html', 'sample', 'styles.css'];
 
 /** Runs fn(dir) in a fresh temporary folder, removed afterwards. */
 function inTemp(fn) {
@@ -36,6 +36,10 @@ function snapshot(dir) {
     }
   })('');
   return out;
+}
+/** ChimeraFX's license and the notices for what others made, as they are in the project. */
+function assertLicenses(dir) {
+  for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) assert.equal(readFileSync(join(dir, f), 'utf8'), readFileSync(join(ROOT, f), 'utf8'), f);
 }
 /** A folder that looks like a git repository: .git with a HEAD and a config holding a remote. */
 function fakeRepo(dir) {
@@ -72,6 +76,7 @@ test('npm run photopea: a re-run keeps the publishing repository (.git, CNAME, R
   assert.deepEqual(readdirSync(out).sort(), ['.git', 'CNAME', 'README.md'].concat(WEB_FILES).sort());
   assert.equal(readFileSync(join(out, 'chimerafx-ui.js'), 'utf8'), readFileSync(join(BUILDER, 'chimerafx-ui.js'), 'utf8'), 'the bundle is refreshed');
   assert.deepEqual(readdirSync(join(out, 'fonts')).sort(), readdirSync(join(BUILDER, 'fonts')).sort(), 'fonts/ is replaced whole');
+  assertLicenses(out);
   assert.equal(JSON.parse(readFileSync(join(out, 'chimerafx.json'), 'utf8')).url, 'https://me.github.io/other/index.html?host=photopea');
 }));
 
@@ -108,6 +113,7 @@ test('npm run effectcraft: a rebuild keeps other files in the helper folder and 
   const out = join(tmp, 'effectcraft');
   buildEffectCraft({ out, skipEngineBuild: true });
   assert.deepEqual(readdirSync(out).sort(), HELPER_FILES.slice().sort());
+  assertLicenses(out);
   writeFileSync(join(out, 'notes.txt'), 'my notes\n');
   writeFileSync(join(out, 'chimerafx-helper.mjs'), '// stale\n');
   buildEffectCraft({ out, skipEngineBuild: true });
@@ -181,6 +187,9 @@ test('npm run release: ChimeraFX.plugin carries what its build copies in (native
   const deps = /^set_property\(TARGET ChimeraFX APPEND PROPERTY LINK_DEPENDS\s([^)]*)\)/m.exec(cm);
   assert.ok(deps, 'native/ae/CMakeLists.txt: LINK_DEPENDS on the ChimeraFX target');
   for (const v of ['${CFX_ENGINE_JS}', '${CFX_BRIDGE_JS}', '${CFX_RSRC}', '${CMAKE_CURRENT_BINARY_DIR}/Info.plist']) assert.ok(deps[1].includes('"' + v + '"'), v);
+  assert.ok(deps[1].includes('${CFX_LICENSES}'));
+  assert.match(cm, /^set\(CFX_LICENSES "\$\{CFX_REPO\}\/LICENSE" "\$\{CFX_REPO\}\/THIRD_PARTY_NOTICES\.md"\)$/m);
+  assert.match(cm, /^ {2}COMMAND \$\{CMAKE_COMMAND\} -E copy \$\{CFX_LICENSES\} "\$\{CFX_BUNDLE_RES\}"$/m);
   assert.match(cm, /^set\(CFX_ENGINE_JS "\$\{CFX_REPO\}\/dist\/chimerafx-engine\.js"\)$/m);
   assert.match(cm, /^set\(CFX_BRIDGE_JS "\$\{CMAKE_SOURCE_DIR\}\/core\/bridge\.js"\)$/m);
   assert.match(cm, /^ {2}COMMAND \$\{CMAKE_COMMAND\} -E copy "\$\{CFX_ENGINE_JS\}" "\$\{CFX_BUNDLE_RES\}\/chimerafx-engine\.js"$/m);
@@ -191,6 +200,7 @@ test('npm run release: ChimeraFX.plugin carries what its build copies in (native
   writeFileSync(join(root, 'dist', 'chimerafx-engine.js'), '/*! engine v2 */');
   writeFileSync(join(root, 'native', 'core', 'bridge.js'), '// bridge');
   writeFileSync(join(ae, 'ChimeraFX.rsrc'), 'PiPL 2');
+  for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) for (const d of [root, res]) writeFileSync(join(d, f), f);
   writeFileSync(join(res, 'chimerafx-engine.js'), '/*! engine v1 */');
   writeFileSync(join(res, 'bridge.js'), '// bridge');
   writeFileSync(join(res, 'ChimeraFX.rsrc'), 'PiPL 2');
@@ -200,6 +210,9 @@ test('npm run release: ChimeraFX.plugin carries what its build copies in (native
   writeFileSync(join(ae, 'ChimeraFX.rsrc'), 'PiPL 3');
   rmSync(join(res, 'bridge.js'));
   assert.deepEqual(staleBundleCopies(plugin, root), ['bridge.js', 'ChimeraFX.rsrc']);
+  rmSync(join(res, 'LICENSE'));
+  writeFileSync(join(root, 'THIRD_PARTY_NOTICES.md'), 'one more');
+  assert.deepEqual(staleBundleCopies(plugin, root), ['bridge.js', 'ChimeraFX.rsrc', 'LICENSE', 'THIRD_PARTY_NOTICES.md']);
 }));
 
 /** A thin 64-bit Mach-O header with load commands [{ cmd, words }] (each word a uint32). */

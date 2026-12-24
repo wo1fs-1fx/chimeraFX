@@ -17,6 +17,7 @@ in Node.js and adds 39 effects to EffectCraft's Effects & Presets, under **Chime
 | `effectcraft-helper-chimerafx` | The program EffectCraft starts. It calls Node by an absolute path found at build time. |
 | `chimerafx-helper.mjs` | The helper: the EffectCraft protocol and the effects. Source: `effectcraft/` in the ChimeraFX project. |
 | `chimerafx-engine.js` | The ChimeraFX engine, unchanged. |
+| `LICENSE`, `THIRD_PARTY_NOTICES.md` | ChimeraFX's license (MIT), and the notices for what others made. |
 
 ## Install
 

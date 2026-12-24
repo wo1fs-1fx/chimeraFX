@@ -116,7 +116,7 @@ nothing open closes the Studio window, asking first when there are unapplied cha
 |---|---|
 | `index.html` | Markup skeleton (toolbar, panels, viewer, chain) + DEV-SCRIPTS block |
 | `styles.css` | App styles: the Chimera tokens, then one bannered section per part of the Studio (docs/UI.md, "Style guide"). Widgets and scopes inject their own `gx-` styles on first use (`widgets.css` is the readable copy; the build ships only `styles.css` and `fonts/`) |
-| `fonts/` | The Archivo variable font and its licence, `OFL.txt` (SIL Open Font License 1.1). The plugin's Studio page carries the font inline as a `data:` URL |
+| `fonts/` | The Archivo variable font and its license, `OFL.txt` (SIL Open Font License 1.1). The plugin's Studio page carries the font inline as a `data:` URL |
 | `src/00-dom.js` | `UI.dom`: `h()`, `$`, `$$`, `on`, `debounce`, `rafThrottle`, icons, menus, toasts, modals |
 | `src/10-host.js` | `UI.host`: browser (localStorage, file input, downloads), Photoshop message protocol (+ mock) and the Photopea plugin bridge (scripts, PNG codec) |
 | `src/20-state.js` | `UI.state`: look (passes + Top), active pass, selection, view state, undo/redo with coalescing, pass commands, events, keyboard shortcuts (API: docs/UI.md) |

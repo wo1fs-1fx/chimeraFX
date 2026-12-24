@@ -1276,6 +1276,20 @@ test('the font licence ships with the plugin: dist/plugin/fonts/OFL.txt', { skip
   assert.ok(!existsSync(join(PLUGIN, 'fonts/archivo-var.woff')), 'the font itself travels inside builder/index.html only');
 });
 
+test('the license and the notices for what others made ship with the plugin, and name what the code says is theirs', { skip }, () => {
+  for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) assert.ok(readFileSync(join(PLUGIN, f)).equals(readFileSync(join(ROOT, f))), f);
+  assert.match(readFileSync(join(PLUGIN, 'LICENSE'), 'utf8'), /^MIT License\n\nCopyright \(c\) \d{4} wo1fs-1fx\n/);
+  const notices = readFileSync(join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8');
+  for (const [file, code, named] of [
+    ['ui/src/00-dom.js', /undo and redo are Lucide's undo-2 and redo-2/, /Copyright \(c\) \d{4} Lucide Icons and Contributors[\s\S]*Permission to use, copy, modify, and\/or distribute/],
+    ['engine/src/core/30-blur.js', /Kutskir's boxesForGauss/, /Copyright \(c\) Ivan Kutskir[\s\S]*Permission is hereby granted, free of charge/],
+    ['native/core/cfx_blur.cpp', /Kutskir's boxesForGauss/, /`native\/core\/cfx_blur\.cpp`/],
+  ]) {
+    assert.match(readFileSync(join(ROOT, file), 'utf8'), code, file);
+    assert.match(notices, named, 'THIRD_PARTY_NOTICES.md: ' + file);
+  }
+});
+
 const hasZip = spawnSync('zip', ['-v']).status === 0 && spawnSync('unzip', ['-v']).status === 0;
 test('the .ccx holds the font licence (packed the way scripts/package.mjs packs it)', { skip: skip || (!hasZip && 'zip/unzip not available') }, () => {
   const pkg = readFileSync(join(ROOT, 'scripts/package.mjs'), 'utf8');
@@ -1287,7 +1301,7 @@ test('the .ccx holds the font licence (packed the way scripts/package.mjs packs 
     const ccx = join(dir, 'ChimeraFX-test.ccx');
     execFileSync('zip', ZIP_ARGS.map((a) => (a === '<out>' ? ccx : a)), { cwd: PLUGIN });
     const names = execFileSync('unzip', ['-Z1', ccx], { encoding: 'utf8' }).split('\n').filter(Boolean);
-    for (const n of ['manifest.json', 'builder/index.html', 'fonts/OFL.txt']) assert.ok(names.includes(n), 'the .ccx holds ' + n);
+    for (const n of ['manifest.json', 'builder/index.html', 'fonts/OFL.txt', 'LICENSE', 'THIRD_PARTY_NOTICES.md']) assert.ok(names.includes(n), 'the .ccx holds ' + n);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

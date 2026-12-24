@@ -49,13 +49,14 @@ target_link_libraries(ChimeraFX PRIVATE cfxcore "-framework Cocoa" "-framework U
 add_dependencies(ChimeraFX cfx_pipl)
 
 # The bundle is assembled and signed after each link, so the link depends on what goes into it:
-# a new engine (npm run native:build writes dist/chimerafx-engine.js first), bridge.js, PiPL or
-# Info.plist relinks the plug-in, and the bundle gets it, signed again. (Without this, an
+# a new engine (npm run native:build writes dist/chimerafx-engine.js first), bridge.js, PiPL,
+# Info.plist or license file relinks the plug-in, and the bundle gets it, signed again. (Without this, an
 # engine-only change left the previous engine in ChimeraFX.plugin: "ninja: no work to do".)
 set(CFX_ENGINE_JS "${CFX_REPO}/dist/chimerafx-engine.js")
 set(CFX_BRIDGE_JS "${CMAKE_SOURCE_DIR}/core/bridge.js")
+set(CFX_LICENSES "${CFX_REPO}/LICENSE" "${CFX_REPO}/THIRD_PARTY_NOTICES.md")
 set_property(TARGET ChimeraFX APPEND PROPERTY LINK_DEPENDS
-  "${CFX_ENGINE_JS}" "${CFX_BRIDGE_JS}" "${CFX_RSRC}" "${CMAKE_CURRENT_BINARY_DIR}/Info.plist")
+  "${CFX_ENGINE_JS}" "${CFX_BRIDGE_JS}" "${CFX_RSRC}" "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" ${CFX_LICENSES})
 
 set(CFX_BUNDLE_RES "$<TARGET_BUNDLE_CONTENT_DIR:ChimeraFX>/Resources")
 add_custom_command(TARGET ChimeraFX POST_BUILD
@@ -63,6 +64,7 @@ add_custom_command(TARGET ChimeraFX POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy "${CFX_RSRC}" "${CFX_BUNDLE_RES}/ChimeraFX.rsrc"
   COMMAND ${CMAKE_COMMAND} -E copy "${CFX_ENGINE_JS}" "${CFX_BUNDLE_RES}/chimerafx-engine.js"
   COMMAND ${CMAKE_COMMAND} -E copy "${CFX_BRIDGE_JS}" "${CFX_BUNDLE_RES}/bridge.js"
+  COMMAND ${CMAKE_COMMAND} -E copy ${CFX_LICENSES} "${CFX_BUNDLE_RES}"
   COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_BINARY_DIR}/PkgInfo" "$<TARGET_BUNDLE_CONTENT_DIR:ChimeraFX>/PkgInfo"
   COMMAND codesign -f -s - "$<TARGET_BUNDLE_DIR:ChimeraFX>"
   COMMENT "Assembling and signing ChimeraFX.plugin (ad hoc)")

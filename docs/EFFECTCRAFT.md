@@ -169,8 +169,8 @@ image or the passes below) and apply it as one ChimeraFX Look.
 
 The helper is `effectcraft/chimerafx-helper.mjs`; `scripts/build-effectcraft.mjs` writes
 `dist/effectcraft/`: the launcher `effectcraft-helper-chimerafx` (a POSIX shell script that
-runs Node by absolute path), the helper, an unchanged copy of `dist/chimerafx-engine.js` and a
-README. EffectCraft only starts programs named `effectcraft-helper-<name>` with no dot in the
+runs Node by absolute path), the helper, an unchanged copy of `dist/chimerafx-engine.js`, a
+README and the licenses. EffectCraft only starts programs named `effectcraft-helper-<name>` with no dot in the
 name; the other files are ignored by its scan.
 
 ### Protocol (version 1)
@@ -282,7 +282,7 @@ reordered.
   tools at a look strength of 50% and 0%, look packs, looks from a newer format, and built-in
   LUT references, baked copies and missing built-ins. It also builds the helper folder and
   runs it through its launcher. `tests/host-builds.test.mjs` checks that a rebuild replaces
-  only the helper's four files and that `--out` refuses a folder holding other files.
+  only the helper's own files and that `--out` refuses a folder holding other files.
 - `node effectcraft/chimerafx-helper.mjs --list` prints the effects and their parameters.
 - **Inside EffectCraft from a script.** The check above drove the desktop app over its control
   channel (`EffectCraft --control 9877`, no token in 0.26.0): `effect.helpers.scan`, `file.import
